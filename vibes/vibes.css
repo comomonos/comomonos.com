@@ -1,0 +1,209 @@
+body {
+  --night: #110932;
+  --line: #473072;
+  --muted: #d3c6ee;
+  background:
+    radial-gradient(ellipse at 2% 54%, #8f1a8c44, transparent 40%),
+    radial-gradient(ellipse at 97% 60%, #124bbb66, transparent 45%),
+    var(--night);
+}
+.masthead { border-color: #582ba3; }
+.brand { color: #ffe579; text-shadow: 0 2px #c73197; }
+nav a[aria-current] { color: #6bffed; }
+.social a:first-child { color: #ff87c6; }
+.social a:last-child { color: #70ebff; }
+.launch {
+  border-bottom: 5px solid;
+  border-image: linear-gradient(90deg, #ff2793 17%, #ff8921 33%, #fff736 50%, #21f3cc 70%, #b341ff 85%) 1;
+}
+.launch h1 {
+  width: fit-content;
+  margin: 0 0 .11em -.025em;
+  font-size: clamp(7rem, 14vw, 13rem);
+  line-height: .72;
+  text-transform: uppercase;
+  transform: rotate(-4deg) skewX(-10deg);
+  background: linear-gradient(#fffac4 22%, #ffe447 22% 52%, #ffad1b 52% 65%, #fa6044 65%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 .035em #ff237c) drop-shadow(0 .03em #930679) drop-shadow(.024em .03em #07051c);
+}
+.launch .wrap { padding-bottom: min(4.5vw, 80px); }
+.launch p { font-size: clamp(min(3.2vw, 1.5rem), 2.45vw, 2.5rem); }
+.launch .actions { margin-top: clamp(18px, 1.6vw, 28px); }
+button {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  touch-action: manipulation;
+}
+button[hidden] { display: none; }
+button:focus-visible { outline: 3px dashed var(--gold); outline-offset: 3px; }
+#bananas {
+  color: white;
+  --face: #cf0a7d;
+  --rim: #ff76cb;
+  --edge: #900965;
+}
+#bananas:is(:hover, :focus-visible) { --face: #ac0b7a; --rim: #fff3a7; --edge: #ffb82e; }
+.banana-burst {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.banana-burst img { position: absolute; object-fit: contain; }
+
+/* The four neon colors rotate when the flask is pressed. */
+.experiments {
+  --pink: #ff477e;
+  --purple: #b584ff;
+  --yellow: #ffb82c;
+  --green: #2be4c6;
+  position: relative;
+  isolation: isolate;
+  padding-block: 36px 0;
+}
+.experiments::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc((100% - 100vw) / 2);
+  z-index: -1;
+  background: url(stars.svg) center top / 530px 337px;
+  mask-image: linear-gradient(to bottom, #0007 0%, #000 44%, #0003 75%, transparent);
+}
+main { overflow-x: clip; }
+.experiments h2 { text-shadow: 0 3px #8f328e; }
+.experiments .more { color: #7ee8ff; }
+.experiments .more:hover { color: var(--gold); }
+#mix {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--green);
+  filter: drop-shadow(0 3px #7040c4);
+}
+#mix[hidden] { display: none; }
+#mix svg { height: 100%; color: inherit; }
+#mix:hover { transform: rotate(12deg); color: var(--gold); }
+.game:nth-child(4n+1) { --shell: var(--pink); }
+.game:nth-child(4n+2) { --shell: var(--purple); }
+.game:nth-child(4n+3) { --shell: var(--yellow); }
+.game:nth-child(4n) { --shell: var(--green); }
+.machine { color: var(--shell); }
+.ashgate { container-type: inline-size; }
+.ashgate span {
+  position: absolute;
+  inset: 1% 0 auto;
+  text-align: center;
+  font: 400 20cqw/1 var(--pixel);
+  text-transform: uppercase;
+  color: #ffde84;
+  text-shadow: 0 .06em #e76139, 0 .11em #7e2931;
+}
+.ashgate small { font-size: .6em; color: #ff9174; }
+.ashgate.dmg span { color: white; text-shadow: 0 .06em #999, 0 .11em #555; }
+
+@media (min-width: 991px) {
+  .experiments .games { grid-template-columns: 5fr 3fr 3fr 3fr; }
+}
+@media (min-width: 631px) and (max-width: 960px) {
+  .launch .scene { object-position: 53% center; }
+}
+@media (max-width: 630px) {
+  .launch { background: #16033c; padding-bottom: 60vw; }
+  .launch .wrap { padding: 20px 0 0; }
+  .launch .scene { height: 70vw; object-position: 81% center; mask-image: linear-gradient(transparent, black 17%); }
+  .launch h1 { font-size: clamp(6.5rem, 28vw, 8rem); margin-inline: auto; }
+  .launch p { font-size: clamp(1.375rem, 6vw, 1.875rem); }
+}
+@media (max-width: 370px) {
+  .experiments .section-head h2 { font-size: 1.8rem; gap: 2px; }
+  .experiments .more svg { display: none; }
+}
+@media (forced-colors: active) {
+  .launch h1 { color: CanvasText; filter: none; }
+}
+
+/* The stage stretches across the viewport, with the grid under the devices. */
+.experiments .games { position: relative; isolation: isolate; }
+.experiments .games::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 100vw;
+  left: 50%;
+  translate: -50%;
+  top: calc(-28 * var(--dot));
+  height: calc(410 * var(--dot));
+  background: url(horizon.svg) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 14% 82%, transparent);
+}
+.experiments .machine { filter: drop-shadow(0 6px #0f042e) drop-shadow(0 6px 12px #160032b3); }
+
+/* The footer border forms the ground beneath the courier. */
+.runway {
+  position: relative;
+  height: 108em;
+  font-size: 1px;
+  pointer-events: none;
+  overflow: hidden;
+  border-bottom: 4px solid;
+  border-image: linear-gradient(90deg, #ff2793, #ffb82c, #2be4c6, #b584ff) 1;
+}
+footer.wrap { border: 0; }
+.actor, .pickup {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.actor::before {
+  content: "";
+  position: absolute;
+  inset: auto 16% -1em;
+  height: 3em;
+  border-radius: 50%;
+  background: #10042185;
+}
+.airborne::before { transform: scaleX(.55); opacity: .5; }
+.sprite {
+  display: block;
+  background-size: auto 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 1em #130526) drop-shadow(0 0 2em #ff99e566);
+}
+.crab .sprite { font-size: 2em; }
+.pickup {
+  bottom: 49em;
+  width: 27em;
+  height: 27em;
+  background: url(/assets/banana.svg) center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2em #2f073c) drop-shadow(0 0 6em #ffb62099);
+}
+.pickup.caught { background: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pickup.caught::after {
+    content: "+100";
+    font: 26em/1 var(--pixel);
+    color: #fff990;
+    text-shadow: 0 .1em #58095a;
+    position: absolute;
+    animation: points .6s ease-out both;
+  }
+}
+@keyframes points {
+  from { transform: translate(-15%, 0); }
+  to { transform: translate(-15%, -140%); opacity: 0; }
+}
+@media (max-width: 630px) {
+  .runway { font-size: .85px; }
+}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vibes • Comomonos</title>
+  <meta name="description" content="Explore the Comomonos playground for games, prototypes and wild experiments. Hop aboard the banana rocket.">
+  <meta property="og:image" content="https://comomonos.com/assets/banana-rocket.webp">
+  <meta name="theme-color" content="#0c0c1d">
+  <link rel="canonical" href="https://comomonos.com/vibes/">
+  <link rel="icon" href="/assets/monkey.svg">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/vibes/vibes.css">
+  <script type="module" src="/assets/consoles.js"></script>
+  <script src="/vibes/bananas.js" defer></script>
+  <script type="module" src="/vibes/chase.js"></script>
+  <link rel="preload" href="/assets/fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Comomonos home">
+        <img src="/assets/monkey.svg" alt="" width="46" height="42">
+        <span>Comomonos</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="/#games">Games</a>
+        <a href="/vibes/" aria-current="page">Vibes</a>
+        <a href="/#about">About</a>
+      </nav>
+      <div class="social">
+        <a href="https://comomonos.itch.io/" aria-label="Comomonos on itch.io" title="itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch"/></svg></a>
+        <a href="https://github.com/comomonos" aria-label="Comomonos on GitHub" title="GitHub"><svg aria-hidden="true"><use href="/assets/icons.svg#github"/></svg></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero launch" aria-label="Comomonos playground">
+      <img class="scene" src="/assets/banana-rocket.webp" width="2172" height="724" fetchpriority="high" alt="">
+      <div class="wrap">
+        <h1>Vibes</h1>
+        <p>Anything goes in the treehouse.</p>
+        <div class="actions">
+          <button type="button" class="button" id="bananas" hidden>
+            <img src="/assets/banana.svg" width="28" height="28" alt="">Go bananas!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap library experiments" aria-labelledby="experiments-title">
+      <div class="section-head">
+        <h2 id="experiments-title">
+          <button type="button" id="mix" aria-label="Mix the colors" hidden>
+            <svg aria-hidden="true"><use href="/assets/icons.svg#flask"/></svg>
+          </button>
+          Experiments
+        </h2>
+        <a class="more" href="/#games"><svg class="left" aria-hidden="true"><use href="/assets/icons.svg#down"/></svg>Back to games</a>
+      </div>
+      <div class="games">
+        <a class="game" aria-label="Play Gutshift (18+, gore and flashing lights)" href="/vibes/gutshift/">
+          <div class="machine advance">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#advance"/></svg>
+            <div class="cover">
+              <img src="/assets/games/gutshift.png" alt="">
+            </div>
+          </div>
+        </a>
+        <a class="game" aria-label="Play Gravebell" href="/vibes/gravebell/">
+          <div class="machine classic">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#classic"/></svg>
+            <div class="cover">
+              <img src="/assets/games/gravebell-title.png" alt="">
+            </div>
+          </div>
+        </a>
+        <a class="game" aria-label="Play Ashgate GBC" href="/vibes/ashgate-gbc/">
+          <div class="machine color">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#color"/></svg>
+            <div class="cover ashgate">
+              <img src="/assets/games/ashgate-gbc.png" alt="">
+              <span aria-hidden="true">Ashgate <small>GBC</small></span>
+            </div>
+          </div>
+        </a>
+        <a class="game" aria-label="Play Ashgate" href="/vibes/ashgate-gb/">
+          <div class="machine classic">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#classic"/></svg>
+            <div class="cover ashgate dmg">
+              <img src="/assets/games/ashgate-gb.png" alt="">
+              <span aria-hidden="true">Ashgate</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+    <div class="runway" aria-hidden="true"></div>
+  </main>
+
+  <footer class="wrap">
+    <a href="/">© Comomonos</a>
+    <a href="https://comomonos.itch.io/">itch.io</a>
+    <a href="https://github.com/comomonos">GitHub</a>
+  </footer>
+</body>
+</html>

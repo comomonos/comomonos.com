@@ -1,7 +1,127 @@
 <!doctype html>
-<html lang="en" style="background: #07060d">
-<meta charset="utf-8">
-<title>Comomonos</title>
-<link rel="canonical" href="https://comomonos.com/point-and-click-adventure/">
-<meta http-equiv="refresh" content="0; url=/point-and-click-adventure/">
-<a href="/point-and-click-adventure/">Play Comomonos</a>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comomonos • Small games for old machines</title>
+  <meta name="description" content="Play Comomonos, Grimfish, Grimgate DX and Gritmoon in your browser. Meet the troop making adventures and Game Boy games in a treehouse.">
+  <meta name="theme-color" content="#0c0c1d">
+  <link rel="canonical" href="https://comomonos.com/">
+  <meta property="og:title" content="Comomonos • Small games for old machines">
+  <meta property="og:description" content="A banana delivery, fish that fight back, a rift gate and a moon full of raiders. Pick a game and play it in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://comomonos.com/">
+  <meta property="og:image" content="https://comomonos.com/assets/moonlight.webp">
+  <link rel="icon" href="/assets/monkey.svg">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/consoles.js"></script>
+  <link rel="preload" href="/assets/fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Comomonos home">
+        <img src="/assets/monkey.svg" alt="" width="46" height="42">
+        <span>Comomonos</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#games">Games</a>
+        <a href="/vibes/">Vibes</a>
+        <a href="#about">About</a>
+      </nav>
+      <div class="social">
+        <a href="https://comomonos.itch.io/" aria-label="Comomonos on itch.io" title="itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch"/></svg></a>
+        <a href="https://github.com/comomonos" aria-label="Comomonos on GitHub" title="GitHub"><svg aria-hidden="true"><use href="/assets/icons.svg#github"/></svg></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Comomonos studio">
+      <img class="scene" src="/assets/moonlight.webp" width="2172" height="724" fetchpriority="high" alt="">
+      <div class="wrap">
+        <h1><img src="/assets/wordmark.png" width="198" height="34" alt="Comomonos"></h1>
+        <p>Small games for old machines.</p>
+        <div class="actions">
+          <a class="button" href="/point-and-click-adventure/">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#play"/></svg>
+            Meet the troop!
+          </a>
+          <a class="button secondary" href="#games">Browse games
+            <svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap library" id="games" aria-labelledby="games-title">
+      <div class="section-head">
+        <h2 id="games-title"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg>Our games</h2>
+        <a class="more" href="https://comomonos.itch.io/">View on itch.io <svg aria-hidden="true"><use href="/assets/icons.svg#external"/></svg></a>
+      </div>
+      <div class="games">
+        <a class="game" aria-label="Play Comomonos on itch.io" href="https://comomonos.itch.io/comomonos">
+          <div class="machine pc">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#pc"/></svg>
+            <div class="cover">
+              <img src="/assets/games/comomonos.png" alt="">
+            </div>
+          </div>
+        </a>
+        <a class="game" aria-label="Play Grimfish on itch.io" href="https://comomonos.itch.io/grimfish">
+          <div class="machine color lagoon">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#color"/></svg>
+            <div class="cover">
+              <img src="/assets/games/grimfish.png" alt="">
+            </div>
+          </div>
+        </a>
+        <a class="game" aria-label="Play Grimgate DX on itch.io" href="https://comomonos.itch.io/grimgate-dx">
+          <div class="machine color violet">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#color"/></svg>
+            <div class="cover">
+              <img src="/assets/games/grimgate-dx.png" alt="">
+            </div>
+          </div>
+        </a>
+        <a class="game" aria-label="Play Gritmoon on itch.io" href="https://comomonos.itch.io/gritmoon">
+          <div class="machine classic">
+            <svg aria-hidden="true"><use href="/assets/machines.svg#classic"/></svg>
+            <div class="cover sand">
+              <img src="/assets/games/gritmoon.png" alt="">
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <a href="/vibes/" class="vibes-link">
+        <img src="/assets/banana.svg" width="48" height="48" alt="">
+        <div>
+          <h3>Vibes</h3>
+          <p>Games, prototypes and whatever else the troop dreams up.</p>
+        </div>
+        <span class="more">Explore Vibes <svg class="right" aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></span>
+      </a>
+    </section>
+
+    <section class="wrap about" id="about" aria-labelledby="about-title">
+      <div>
+        <h2 id="about-title"><svg aria-hidden="true"><use href="/assets/icons.svg#heart"/></svg>Meet the troop</h2>
+        <p>We’re Comomonos. We make tiny game for old devices. Come visit <a href="/point-and-click-adventure/">our treehouse</a> and you’ll find two games hidden inside a classic point and click adventure packed with secrets.</p>
+      </div>
+      <ul class="troop">
+        <li><img class="dago" src="/assets/troop/dago.png" width="102" height="162" alt="">Dago</li>
+        <li><img src="/assets/troop/kartones.png" width="72" height="93" alt="">Kartones</li>
+        <li><img src="/assets/troop/lobo.png" width="87" height="93" alt="">Lobo</li>
+        <li><img src="/assets/troop/samu.png" width="81" height="90" alt="">Samu</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span>© Comomonos</span>
+    <a href="https://comomonos.itch.io/">itch.io</a>
+    <a href="https://github.com/comomonos">GitHub</a>
+  </footer>
+</body>
+</html>
