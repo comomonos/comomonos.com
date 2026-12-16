@@ -1,0 +1,5 @@
+# Keep the existing static site and omit repository-only guidance.
+theme: null
+exclude:
+  - AGENTS.md
+  - .agents/
