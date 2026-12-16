@@ -202,8 +202,9 @@ nav a { padding-block: 10px; }
 .sand { background: #f8d18b; }
 
 /* With scripts disabled the screen stays inside the flat SVG bezel. */
-.game:is(:hover, :focus-visible, :active) .cover::after {
+.cover::after {
   content: "▶ Play";
+  display: none;
   position: absolute;
   left: 50%;
   top: 57%;
@@ -214,6 +215,10 @@ nav a { padding-block: 10px; }
   color: #201332;
   background: var(--gold);
   box-shadow: 0 3px #ab582f, 0 0 0 3px #170e2f;
+}
+.game:is(:hover, :focus-visible, :active) .cover::after { display: block; }
+@media (hover: none), (pointer: coarse) {
+  .cover::after { display: block; top: 72%; font-size: clamp(16px, 6cqh, 20px); }
 }
 
 /* Lab and studio */
@@ -262,8 +267,11 @@ footer > :first-child { margin-right: auto; }
   }
   .hero::after { left: 91%; bottom: 22%; animation-delay: -2.6s; }
   .machine, .brand img, .troop img, .button { transition: transform .16s ease; }
+  .game:focus-visible .machine { transform: translateY(-5px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .brand:hover img, .troop li:hover img { transform: translateY(-4px); }
-  .game:is(:hover, :focus-visible) .machine { transform: translateY(-5px); }
+  .game:hover .machine { transform: translateY(-5px); }
 }
 @keyframes firefly {
   0%, 100% { opacity: 0; }
@@ -360,4 +368,23 @@ footer > :first-child { margin-right: auto; }
   .button svg { width: 15px; }
   .actions { gap: 8px; }
   .section-head h2 { font-size: 2rem; }
+}
+
+/* A horizontal drag tilts the device. Leave vertical scrolling and zoom native. */
+.game:has(canvas) {
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (any-pointer: coarse) {
+  .brand, nav a, .social a, .section-head .more, footer a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  nav a, footer a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  footer { padding-block: 16px; }
+  .button, nav a, .brand, footer a, .more, .vibes-link { touch-action: manipulation; }
 }

@@ -5,7 +5,7 @@
     <path fill="#141121" d="M7 0h8v7h7v8h-7v7H7v-7H0V7h7z"/>
     <path fill="#383448" d="M8 1h6v7h7v6h-7v6H8v-6H1V8h7z"/>
     <path fill="#77758b" d="M8 1h6v1H9v6H8zM1 8h7v1H1zm13 0h7v1h-7z"/>
-    <path fill="#211e34" d="M10 9h2v1h1v2h-1v1h-2v-1H9v-2h1zM10 4h2v1h-2zm0 13h2v1h-2zM4 10h1v2H4zm13 0h1v2h-1z"/>
+    <path fill="#211e34" d="M9 5l2-2 2 2zm0 12h4l-2 2zM5 9v4l-2-2zm12 0l2 2-2 2z"/>
   </g>
   <g id="key">
     <path fill="#0f0a27" opacity=".4" d="M2 0h7v1h2v2h1v7h-2v2H2v-2H0V3h1V1h1z"/>
@@ -20,15 +20,7 @@
     <path fill="#fff" opacity=".25" d="M44 110h10v4H44zm14 0h10v4H58z"/>
     <path fill="#252137" d="M44 110h1v-1h8v1h1v2h-1v1h-8v-1h-1zm14 0h1v-1h8v1h1v2h-1v1h-8v-1h-1z"/>
     <path fill="#6a637c" d="M45 110h8v1h-8zm14 0h8v1h-8z"/>
-    <g fill="#282247" font-family="sans-serif" font-weight="bold" font-size="2.6" text-anchor="middle" opacity=".85">
-      <text x="49" y="117">SELECT</text><text x="63" y="117">START</text>
-      <text x="75" y="110" font-size="3.7">B</text><text x="90" y="103" font-size="3.7">A</text>
-    </g>
-    <path fill="#49092d" d="M19 27h4v4h-4z"/>
-    <path fill="#ff474e" d="M19 27h3v3h-3z"/>
-    <path fill="#fff" d="M20 27h1v1h-1z"/>
   </g>
-
   <!-- 160 × 144 displays occupy x=26..86, y=14..68. -->
   <symbol id="classic" viewBox="11 0 90 126">
     <path fill="currentColor" d="M15 0h82v2h3v109h-2v5h-3v4h-4v3h-6v2H15v-2h-3V2h3z"/>
@@ -37,11 +29,9 @@
     <path fill="#31264c" opacity=".28" d="M12 5h87v1H12zm8-5h1v5h-1zm70 0h1v5h-1zM25 2h12v2H25z"/>
     <path fill="#363246" d="M19 9h74v1h2v61h-2v3h-3v2H19v-1h-2V11h2z"/>
     <path fill="#58566a" d="M19 10h73v1h1v59h-2v3h-3v2H19z"/>
-    <path fill="#bc486e" d="M20 11h34v1H20zm58 0h13v1H78z"/>
-    <path fill="#302b5c" d="M20 12h34v1H20zm58 0h13v1H78z"/>
-    <path fill="#dad5e1" d="M56 11h7v1h-7zm8 0h3v1h-3zm4 0h8v1h-8zm-48 21h3v1h-3z"/>
+    <path fill="#bc486e" d="M20 11h71v1H20z"/>
+    <path fill="#302b5c" d="M20 12h71v1H20z"/>
     <path fill="#17152d" d="M25 13h62v56H25z"/>
-    <text x="20" y="82" font-family="sans-serif" font-weight="900" font-style="italic" font-size="5" fill="#35346e">GAME BOY</text>
     <path fill="#29233a" opacity=".3" d="M71 93h6v-2h4v-2h3v-2h3v-2h6v1h2v2h2v8h-2v2h-4v2h-4v2h-4v2h-4v2h-3v2h-6v-2h-2v-2h-2v-7h2v-2h3z"/>
     <use href="#handheld" color="#b52155"/>
     <path fill="#453e58" opacity=".83" d="M75 115h2v5h-2zm4-2h2v6h-2zm4-2h2v6h-2zm4-2h2v6h-2zm4-2h2v6h-2z"/>
@@ -52,14 +42,13 @@
     <path fill="currentColor" d="M19 0h74v2h4v3h2v103h-2v5h-3v3h-4v3h-7v2h-9v2H64v2H48v-2H38v-2h-9v-2h-7v-3h-4v-3h-3v-5h-2V5h2V2h4z"/>
     <path fill="#23154d" opacity=".42" d="M95 3h2v2h2v103h-2v5h-3v3h-4v3h-7v2h-9v2H64v2H48v-2H38v-2h-9v-2h-7v-3h-4v-3h-3v-5h3v3h4v2h5v2h7v2h10v2h24v-2h10v-2h7v-2h4v-2h4v-4h2z"/>
     <path fill="#fff" opacity=".48" d="M19 0h74v2h-3v1H20v2h-3v100h-2v3h-2V5h2V2h4z"/>
-    <path fill="#fff" opacity=".25" d="M23 3h62v1H23zM19 80h6v1h-6zm48 3h16v1H67zM24 113h5v2h-5z"/>
+    <path fill="#fff" opacity=".25" d="M23 3h62v1H23z"/>
     <path fill="#151329" d="M21 5h70v2h3v65h-2v3h-4v2H77v2H35v-2H24v-2h-4v-3h-2V7h3z"/>
     <path fill="#302d42" d="M21 6h69v1h2v63h-3V11H23v10h-4V8h2z"/>
     <path fill="#080611" d="M25 13h62v56H25z"/>
-    <text x="56" y="75" text-anchor="middle" font-family="sans-serif" font-style="italic" font-size="5" font-weight="900" fill="#ece6ef">GAME BOY <tspan fill="#ff527d">C</tspan><tspan fill="#a989ff">O</tspan><tspan fill="#7ef494">L</tspan><tspan fill="#ffdf53">O</tspan><tspan fill="#52caff">R</tspan></text>
     <path fill="#27233e" opacity=".27" d="M20 90h3v-3h17v3h4v17h-4v3H23v-3h-3z"/>
     <use href="#handheld" color="#474359"/>
-    <path fill="#15162a" opacity=".7" d="M81 105h2v2h-2zm4 0h2v2h-2zm4 0h2v2h-2zm-10 4h2v2h-2zm4 0h2v2h-2zm4 0h2v2h-2zm-6 4h2v2h-2zm4 0h2v2h-2z"/>
+    <path fill="#15162a" opacity=".7" d="M75 112h2l2 6h-2zm4-2h2l2 6h-2zm4-2h2l2 6h-2zm4-2h2l2 6h-2zm4-2h2l2 6h-2z"/>
   </symbol>
 
   <!-- Wide handheld, 90 × 60 screen at the same scale as the 60 × 54 LCD. -->
@@ -72,15 +61,12 @@
     <path fill="#17112a" d="M45 22h58v2h11v2h5v3h2v62h-2v3h-5v2h-10v2H44v-2H34v-2h-5v-3h-2V29h2v-3h5v-2h11z"/>
     <path fill="#33273f" d="M45 23h58v2h10v2h4v2h2v41h-2V31H31v25h-2V29h2v-2h4v-2h10z"/>
     <path fill="#070518" d="M28 30h92v62H28z"/>
-    <text x="74" y="95" text-anchor="middle" fill="#e1dfeb" font-size="5" font-weight="900" font-style="italic" font-family="sans-serif">GAME BOY ADVANCE</text>
     <use href="#pad" x="4" y="44"/>
     <use href="#key" transform="translate(122 55) scale(.9)" color="#c6bfd5"/>
     <use href="#key" transform="translate(133 48) scale(.9)" color="#c6bfd5"/>
-    <path fill="#2f1636" opacity=".65" d="M13 71h5v5h-5zm0 10h5v5h-5zm113-5h2v8h-2zm4-2h2v9h-2zm4-2h2v9h-2zm4-2h2v9h-2z"/>
-    <path fill="#eeebff" d="M13 70h4v4h-4zm0 10h4v4h-4z"/>
-    <path fill="#493049" d="M126 34h5v5h-5z"/>
-    <path fill="#89fd4e" d="M127 35h3v3h-3z"/>
-    <path fill="#fcffcd" d="M127 35h2v1h-2z"/>
+    <path fill="#2f1636" opacity=".65" d="M126 76h2v8h-2zm4-2h2v9h-2zm4-2h2v9h-2zm4-2h2v9h-2z"/>
+    <path fill="#252137" d="M10 73l9-2v4l-9 2zm0 10l9-2v4l-9 2z"/>
+    <path fill="#6a637c" d="M11 73l7-1v1l-7 1zm0 10l7-1v1l-7 1z"/>
   </symbol>
 
   <!-- A 4:3 CRT, desktop case, keyboard and wired mouse. -->
@@ -93,21 +79,19 @@
     <path fill="#8c7e7b" d="M14 7h84v2h2v62h-2v2H14v-2h-2V9h2z"/>
     <path fill="#f9edcf" d="M98 9h2v62h-2v2H14v-2h82v-2h2z"/>
     <path fill="#40394a" d="M16 9h80v1h1v60h-1v1H16v-1h-1V10h1z"/>
-    <path fill="#877988" d="M16 75h14v2H16zm47 0h9v2h-9zm11 0h9v2h-9zm11 0h3v2h-3zm6-1h6v4h-6z"/>
-    <path fill="#dc2a68" d="M16 75h3v2h-3z"/>
-    <path fill="#879bfb" d="M19 75h3v2h-3z"/>
-    <path fill="#29302e" d="M85 74h3v3h-3z"/>
-    <path fill="#92f868" d="M85 74h2v2h-2z"/>
+    <path fill="#877988" d="M16 75h14v2H16zm47 0h9v2h-9zm11 0h9v2h-9zm17-1h6v4h-6z"/>
+    <path fill="#dc2a68" d="M16 75h7v2h-7z"/>
+    <path fill="#879bfb" d="M23 75h7v2h-7z"/>
     <path fill="#fff2d6" d="M91 74h5v3h-5z"/>
     <path fill="#887c7d" d="M6 85h100v20H6z"/>
     <path fill="#cfc4b0" d="M6 85h98v17H6z"/>
     <path fill="#f9efd6" d="M6 85h99v2H8v15H6z"/>
     <path fill="#8b7b76" d="M11 89h22v10H11zm26 0h7v7h-7zm20-1h42v12H57z"/>
     <path fill="#615b67" d="M12 90h20v7H12zm36 1h6v2h-6zm0 4h6v2h-6zm11-5h39v3H59zm0 5h39v3H59z"/>
-    <text x="22" y="96" text-anchor="middle" font-family="monospace" font-size="6" fill="#fffbe2" font-weight="bold">386</text>
+    <path stroke="#e6dbc5" stroke-dasharray="1 2" stroke-width="8" d="M12 94h20"/>
     <path fill="#f4e9d4" d="M37 89h6v6h-6zm46 1h5v3h-5zm9 5h4v2h-4z"/>
     <path fill="#bd414a" d="M38 90h4v4h-4z"/>
-    <path fill="#ffc36d" d="M48 91h3v2h-3z"/>
+    <path fill="#ffc36d" d="M48 91h6v2h-6z"/>
     <path fill="#8d7f89" d="M34 104h2v6h-2zm54 0h2v2h8v3h-2v-1h-8zM14 108h68v4h2v5h2v8H10v-8h2v-5h2z"/>
     <path fill="#e6dbc5" d="M14 107h68v5h2v5h2v5H10v-5h2v-5h2z"/>
     <path fill="#fff4e0" d="M14 107h68v1H14zm-2 6h2v5h-2z"/>
