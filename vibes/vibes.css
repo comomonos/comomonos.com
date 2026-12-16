@@ -130,9 +130,11 @@ main { overflow-x: clip; }
   .launch h1 { color: CanvasText; filter: none; }
 }
 
-/* The stage stretches across the viewport, with the grid under the devices. */
-.experiments .games { position: relative; isolation: isolate; }
-.experiments .games::before {
+/* Keep the 160-pixel scene at whole-number scales. Anchor the palms to the
+   viewport edges and the sun (x=224 of 1024) above the Advance. */
+.experiments .games { position: relative; }
+.experiments .games::before,
+.experiments .games::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -140,10 +142,31 @@ main { overflow-x: clip; }
   width: 100vw;
   left: 50%;
   translate: -50%;
-  top: calc(-28 * var(--dot));
-  height: calc(410 * var(--dot));
-  background: url(horizon.svg) center / 100% 100% no-repeat;
-  mask-image: linear-gradient(transparent, black 14% 82%, transparent);
+  image-rendering: pixelated;
+}
+.experiments .games::before {
+  --sun: 21.875%;
+  top: -32px;
+  height: 320px;
+  background-image: url(west.png), url(east.png), url(dusk.png);
+  background-size: auto 100%;
+  background-position: left, right, var(--sun) center;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  mask-image: linear-gradient(transparent 5%, black 15% 83%, transparent);
+}
+@media (min-width: 1250px) {
+  .experiments .games::before { top: -50px; height: 480px; }
+}
+@media (max-width: 990px) {
+  .experiments .games::after {
+    top: 220px;
+    bottom: -40px;
+    background: url(reef.png) center bottom / 1024px auto no-repeat;
+    mask-image: linear-gradient(transparent, black 100px, black calc(100% - 100px), transparent);
+  }
+}
+@media (max-width: 680px) {
+  .experiments .games::before { --sun: calc(50% + 576px); }
 }
 .experiments .machine { filter: drop-shadow(0 6px #0f042e) drop-shadow(0 6px 12px #160032b3); }
 
