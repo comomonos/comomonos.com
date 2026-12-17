@@ -4,15 +4,13 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("fonts/spacegrotesk.woff2") format("woff2");
-  font-weight: 300 700;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
+  /* Inherited by images, canvases and CSS backgrounds, including sprites. */
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
   --night: #0c0c1d;
   --panel: #18182f;
   --line: #323251;
@@ -28,21 +26,20 @@ body, h1, h2, h3, p, ul { margin: 0; }
 body {
   background: var(--night);
   color: var(--cream);
-  font: 500 1rem/1.5 "Space Grotesk", system-ui, sans-serif;
+  font: 400 1.5rem/1.1 var(--pixel);
 }
+button { font: inherit; }
 h1, h2, h3 { font: 400 2.125rem/.95 var(--pixel); }
 a { color: inherit; text-decoration: none; }
 a:hover, a[aria-current] { color: var(--gold); }
 a:focus-visible { outline: 3px solid var(--gold); outline-offset: 5px; }
-img { display: block; image-rendering: pixelated; }
+img { display: block; }
 svg { flex: none; fill: currentColor; width: 1em; height: 1em; }
 ::selection { color: var(--night); background: var(--gold); }
 .wrap { width: min(84%, 1200px); margin-inline: auto; }
-.left { transform: rotate(90deg); }
-.right { transform: rotate(-90deg); }
 
 /* Studio navigation */
-.masthead .wrap, .brand, nav, .social, .social a, footer {
+.masthead .wrap, .brand, nav, .social, .social a, footer p, footer div {
   display: flex;
   align-items: center;
 }
@@ -50,35 +47,48 @@ svg { flex: none; fill: currentColor; width: 1em; height: 1em; }
 .masthead .wrap { height: 76px; gap: 36px; }
 .brand { margin-right: auto; gap: 12px; font: 2rem/1 var(--pixel); letter-spacing: 1px; text-transform: uppercase; }
 .brand img { width: 46px; height: auto; }
-nav { gap: 36px; font-weight: 700; font-size: 1.0625rem; }
+nav { gap: 36px; font-size: 1.625rem; }
 nav a { padding-block: 10px; }
 .social { padding-left: 28px; gap: 10px; border-left: 2px solid var(--line); height: 26px; }
 .social a { justify-content: center; width: 36px; height: 42px; font-size: 24px; }
 .social a:first-child { font-size: 26px; }
 
-/* The landscape and the title remain separate so they can stack on phones. */
+/* Use whole multiples of the 480 × 160 frame. Anchor the sunset
+   at 65% as the sides are cropped. */
 .hero {
+  --pixel-size: 3px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: grid;
   align-items: center;
-  min-height: clamp(350px, 32vw, 520px);
-  background: #100e51;
+  min-height: clamp(444px, 33vw, 480px);
+  background: #100f20;
   border-bottom: 3px solid #383362;
 }
-.scene {
+.panorama {
   position: absolute;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 70% 60%;
-  image-rendering: auto;
+  z-index: -1;
+  pointer-events: none;
+  width: calc(480 * var(--pixel-size));
+  height: calc(160 * var(--pixel-size));
+  left: calc(65% - 312 * var(--pixel-size));
+  top: calc(50% - 80 * var(--pixel-size));
+  overflow: hidden;
+}
+.scene { width: 100%; height: 100%; }
+/* Eight additional pixels on each side allow movement without seams. */
+.panorama [data-depth] {
+  position: absolute;
+  left: calc(-8 * var(--pixel-size));
+  top: calc(-8 * var(--pixel-size));
+  width: calc(496 * var(--pixel-size));
+  height: calc(176 * var(--pixel-size));
 }
 .hero .wrap { padding-block: 2rem; }
-.hero h1 { width: min(46vw, 660px); margin: 0 0 -7px -1%; }
-.hero h1 img { width: 100%; height: auto; filter: drop-shadow(0 5px #080718); }
+/* The wordmark is 66 pixels wide. Enlarge it in 66px steps. */
+.hero h1 { width: 594px; margin: 0 0 -7px -1%; }
+.hero h1 img { width: 100%; height: auto; }
 .hero p {
   font: 400 clamp(1.875rem, 2.85vw, 2.75rem)/1.1 var(--pixel);
   letter-spacing: .01em;
@@ -99,8 +109,7 @@ nav a { padding-block: 10px; }
   box-shadow: inset 0 3px var(--rim), inset 0 -5px var(--edge);
   clip-path: var(--corners);
   color: #22162b;
-  font-weight: 700;
-  font-size: 1.0625rem;
+  font-size: 1.625rem;
 }
 .button svg { width: 19px; height: 19px; }
 .button:hover, .button:focus-visible { color: #140c19; --face: #ffe881; }
@@ -124,16 +133,48 @@ nav a { padding-block: 10px; }
 .secondary:hover, .secondary:focus-visible { color: var(--gold); --rim: var(--gold); }
 .secondary svg { width: 16px; height: 16px; }
 
-/* Game covers */
-.library { padding-block: 44px 60px; container-type: inline-size; }
-.section-head, .section-head h2, .about h2, .more {
+/* Each room has a tiled wall behind fixed-size furniture. Keep the floor
+   at the bottom no matter how many rows of machines fit in the room. */
+.cabin, .basement {
+  --unit: 3px;
+  --hatch: calc(50% + 24 * var(--unit));
+  --fixtures: 0px;
+}
+.cabin {
+  background:
+    url(rooms/hatch.png) var(--hatch) bottom / calc(144 * var(--unit)) auto no-repeat,
+    url(rooms/boards.png) center bottom / calc(192 * var(--unit)) auto repeat-x,
+    url(rooms/rafters.png) center var(--fixtures) / calc(192 * var(--unit)) auto repeat-x,
+    url(rooms/loft.png) center var(--fixtures) / calc(320 * var(--unit)) auto no-repeat,
+    url(rooms/shelf.png) left bottom calc(36 * var(--unit)) / calc(60 * var(--unit)) auto no-repeat,
+    url(rooms/console.png) right bottom calc(36 * var(--unit)) / calc(60 * var(--unit)) auto no-repeat,
+    #201725 url(rooms/planks.png) center top / calc(192 * var(--unit)) auto;
+  padding-bottom: calc(36 * var(--unit));
+}
+.basement {
+  /* The Advance canvas has transparent margins for tilting. */
+  overflow: hidden;
+  overflow: clip;
+  scroll-margin-top: calc(36 * var(--unit));
+  background:
+    url(rooms/concrete.png) center bottom / calc(160 * var(--unit)) auto repeat-x,
+    url(rooms/ladder.png) var(--hatch) top / calc(68 * var(--unit)) auto no-repeat,
+    url(rooms/rungs.png) var(--hatch) top / calc(68 * var(--unit)) auto repeat-y,
+    url(rooms/pipes.png) center top / calc(160 * var(--unit)) auto repeat-x,
+    url(rooms/switches.png) var(--switches, left bottom calc(34 * var(--unit))) / calc(62 * var(--unit)) auto no-repeat,
+    url(rooms/boss.png) var(--boss, right) bottom calc(34 * var(--unit)) / calc(66 * var(--unit)) auto no-repeat,
+    url(rooms/lab.png) center var(--fixtures) / calc(350 * var(--unit)) auto no-repeat,
+    #17162c url(rooms/bricks.png) center top / calc(160 * var(--unit)) auto;
+}
+.library { padding-top: 48px; container-type: inline-size; }
+.section-head, .section-head h2, .more {
   display: flex;
   align-items: center;
 }
-.section-head { justify-content: space-between; margin-bottom: 24px; }
-.section-head h2, .about h2 { gap: 16px; font-size: 3rem; }
+.section-head { justify-content: space-between; margin-bottom: 28px; text-shadow: 0 3px #100f20; }
+.section-head h2 { gap: 16px; font-size: 3rem; }
 .section-head h2 svg { width: 42px; color: var(--gold); }
-.more { gap: 10px; font-weight: 700; color: #cccde5; width: fit-content; }
+.more { gap: 10px; color: #ffdfb6; width: fit-content; }
 .more svg { width: 15px; height: 15px; }
 
 /* Shared display scale across both libraries. The widest row is a 400px
@@ -160,7 +201,6 @@ nav a { padding-block: 10px; }
   /* Match the display cutouts in machines.svg. */
   grid-template-columns: 15fr 60fr 15fr;
   grid-template-rows: 14fr 54fr 58fr;
-  filter: drop-shadow(0 6px #070617);
 }
 .machine canvas {
   position: absolute;
@@ -203,7 +243,7 @@ nav a { padding-block: 10px; }
 
 /* With scripts disabled the screen stays inside the flat SVG bezel. */
 .cover::after {
-  content: "▶ Play";
+  content: "> Play";
   display: none;
   position: absolute;
   left: 50%;
@@ -221,153 +261,285 @@ nav a { padding-block: 10px; }
   .cover::after { display: block; top: 72%; font-size: clamp(16px, 6cqh, 20px); }
 }
 
-/* Lab and studio */
-.vibes-link {
-  display: flex;
-  align-items: center;
-  padding: 25px 28px;
-  gap: 22px;
-  margin-top: 32px;
-  background: #201b40;
-  clip-path: var(--corners);
+/* Room 2 */
+.basement .game:nth-child(4n+1) .machine { color: #ff477e; }
+.basement .game:nth-child(4n+2) .machine { color: #b584ff; }
+.basement .game:nth-child(4n+3) .machine { color: #ffb82c; }
+.basement .game:nth-child(4n) .machine { color: #2be4c6; }
+@media (min-width: 991px) {
+  .basement .games { grid-template-columns: 5fr 3fr 3fr 3fr; }
 }
-.vibes-link p { margin-top: 5px; color: var(--muted); }
-.vibes-link .more { margin-left: auto; white-space: nowrap; color: var(--gold); }
-.vibes-link:hover, .vibes-link:focus-visible { background: #302658; color: var(--gold); }
-.about {
-  padding-block: 60px;
-  border-top: 2px solid var(--line);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 7%;
+#mix {
+  width: 44px;
+  height: 44px;
+  border: none;
+  padding: 0;
+  background: none;
+  touch-action: manipulation;
+  cursor: pointer;
 }
-.about h2 svg { width: 34px; color: #ff857a; }
-.about p { color: var(--muted); margin-top: 1em; font-size: 1.0625rem; }
-.about a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
-.troop { list-style: none; display: flex; justify-content: space-around; align-items: end; padding: 0; }
-.troop li { text-align: center; color: #e6deff; font: 1.625rem var(--pixel); }
-.troop img { margin: 0 auto 12px; }
-footer { gap: 26px; padding-block: 28px; border-top: 2px solid var(--line); color: var(--muted); font-size: .9375rem; }
-footer > :first-child { margin-right: auto; }
+#mix svg { display: block; width: 100%; height: 100%; color: #60efcb; }
+#mix:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+#mix:hover svg { color: var(--gold); }
+.ashgate { container-type: inline-size; }
+.ashgate span {
+  position: absolute;
+  inset: 1% 0 auto;
+  text-align: center;
+  font: 400 20cqw/1 var(--pixel);
+  text-transform: uppercase;
+  color: #ffde84;
+  text-shadow: 0 .06em #e76139, 0 .11em #7e2931;
+}
+.ashgate small { font-size: .6em; color: #ff9174; }
+.ashgate.dmg span { color: white; text-shadow: 0 .06em #999, 0 .11em #555; }
 
+/* One em is one sprite pixel. The still tableau also works without scripts. */
+.runway { overflow: hidden; contain: layout paint; padding-bottom: calc(5 * var(--unit)); }
+.chase {
+  position: relative;
+  font-size: 2px;
+  height: 76em;
+}
+.chase span {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  background-repeat: no-repeat;
+  background-size: auto 100%;
+  transform: translateX(var(--x)) scaleX(var(--direction, 1));
+}
+.crab {
+  --x: -37em;
+  z-index: 1;
+  margin-left: -9em;
+  width: 18em;
+  height: 31em;
+  background-image: url(rooms/crab.png);
+}
+.crab.lit { background-image: url(rooms/crab-lit.png); }
+.crab[data-sign]::after {
+  content: "";
+  position: absolute;
+  left: -3em;
+  bottom: 0;
+  width: 24em;
+  height: 14em;
+  background: url(rooms/claws.svg) 0 0 / auto 100% no-repeat;
+  animation: pinch .64s steps(4) infinite;
+}
+.crab[data-sign="snap"]::after { animation-duration: .36s; }
+@keyframes pinch { to { background-position-x: -96em; } }
+.courier {
+  --x: 0em;
+  margin-left: -20em;
+  width: 41em;
+  height: 60em;
+  background-image: url(rooms/courier.png?frames=72);
+  background-position-x: -1640em;
+}
+.gopher {
+  --x: 33em;
+  margin-left: -7em;
+  width: 14em;
+  height: 16em;
+  background-image: url(rooms/gopher.png);
+  background-position-x: -56em;
+}
+.gopher::before {
+  content: "";
+  position: absolute;
+  left: -2em;
+  bottom: -1em;
+  width: 18em;
+  height: 2em;
+  background: #070718;
+  box-shadow: 0 1em #464561;
+  clip-path: polygon(0 0, 100% 0, 100% 2em, 85% 2em, 85% 3em, 15% 3em, 15% 2em, 0 2em);
+}
+.parcel {
+  margin-left: -10em;
+  width: 20em;
+  height: 20em;
+  background-image: url(rooms/parcel.svg);
+}
+.courier[data-sign]::after {
+  content: attr(data-sign);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) scaleX(var(--direction, 1));
+  color: var(--gold);
+  text-shadow: 0 2px #0c0c1d;
+  font: 40px/.8 var(--pixel);
+}
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-  .hero::before, .hero::after {
+  .dashing::before {
     content: "";
     position: absolute;
-    z-index: -1;
-    left: 18%;
-    bottom: 10%;
-    width: 4px;
-    height: 4px;
-    background: #fff18a;
-    box-shadow: 0 0 6px 2px #ffa329;
-    animation: firefly 5s ease-in-out infinite;
+    right: 90%;
+    bottom: 1em;
+    width: 2em;
+    height: 2em;
+    background: #777095;
+    box-shadow: -3em -2em #535173, -6em 0 #373555;
+    animation: dust .32s steps(4) forwards;
   }
-  .hero::after { left: 91%; bottom: 22%; animation-delay: -2.6s; }
-  .machine, .brand img, .troop img, .button { transition: transform .16s ease; }
+  #mix:hover svg { transform: rotate(12deg); }
+}
+@keyframes dust {
+  to { transform: translate(-9em, -3em); opacity: 0; }
+}
+
+/* Studio credit */
+footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding-block: 28px;
+  color: var(--muted);
+  font-size: 1.375rem;
+}
+footer p { gap: 8px; color: var(--cream); font: 1.625rem/1 var(--pixel); }
+footer p svg { width: 20px; height: 18px; color: #ff857a; }
+footer div { justify-self: end; gap: 24px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Deep links, including /vibes/, should arrive directly on their floor. */
+  html:focus-within { scroll-behavior: smooth; }
+  .machine, .brand img, .button { transition: transform .16s ease; }
   .game:focus-visible .machine { transform: translateY(-5px); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .brand:hover img, .troop li:hover img { transform: translateY(-4px); }
+  .brand:hover img { transform: translateY(-4px); }
   .game:hover .machine { transform: translateY(-5px); }
 }
-@keyframes firefly {
-  0%, 100% { opacity: 0; }
-  45% { opacity: 1; transform: translate(10px, -14px); }
-  80% { opacity: 0; transform: translate(25px, -11px); }
-}
 
-@media (min-width: 1950px) {
-  .hero { background: var(--night); }
-  .scene {
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    max-width: 1950px;
-    mask-image: linear-gradient(to right, transparent, black 12% 88%, transparent);
-  }
+@media (min-width: 1441px) {
+  .hero { --pixel-size: 4px; min-height: 592px; }
 }
+@media (min-width: 1921px) {
+  .hero { background: #0c0b21; }
+  .panorama { left: calc(50% - 960px); }
+  .panorama::before, .panorama::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    width: 128px;
+    background: url(heroes/edge.png) left top / 128px 16px repeat-y;
+  }
+  .panorama::before { left: 0; }
+  .panorama::after { right: 0; transform: scaleX(-1); }
+}
+@media (max-width: 1320px) { .hero h1 { width: 528px; } }
+@media (max-width: 1210px) { .hero h1 { width: 462px; } }
 @media (max-width: 1150px) {
   .wrap { width: 90%; }
   .games { --gap: 16px; }
-  .about { gap: 4%; }
+  .cabin, .basement { --unit: 2px; }
   .button { padding-inline: 18px; min-height: 52px; }
 }
+@media (max-width: 1080px) { .hero h1 { width: 396px; } }
 @media (max-width: 990px) {
   .masthead .wrap, nav { gap: 24px; }
+  .cabin, .basement { --fixtures: 90px; --hatch: calc(50% + 64px); }
+  .cabin .library { padding-top: 24px; }
+  .section-head { margin-bottom: 52px; }
   .social { padding-left: 18px; }
   .games {
     --gap: 24px;
     --dot: min(1px, (100cqw - var(--gap)) / 800);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hero { min-height: 320px; }
-  .hero h1 { width: 49vw; }
-  .button { font-size: .9375rem; gap: 8px; padding-inline: 16px; }
+  .button { font-size: 1.375rem; gap: 8px; padding-inline: 16px; }
   .actions { gap: 12px; }
-  .about { grid-template-columns: 1fr; gap: 0; }
-  .troop { width: min(100%, 530px); margin-inline: auto; }
 }
+@media (max-width: 960px) {
+  .hero { --pixel-size: 2px; min-height: 320px; }
+}
+@media (max-width: 860px) { .hero h1 { width: 330px; } }
+@media (max-width: 800px) { .hero p { font-size: 1.5rem; } }
 @media (max-width: 760px) {
   .masthead .wrap { height: 64px; }
   .brand { gap: 7px; font-size: 1.625rem; }
   .brand img { width: 37px; }
-  nav { font-size: .9375rem; gap: 20px; }
+  nav { font-size: 1.375rem; gap: 20px; }
   .social { display: none; }
-  .hero { min-height: 290px; }
-  .hero h1 { width: 47vw; margin-bottom: 0; }
-  .hero p { font-size: 1.625rem; }
-  .button { padding-inline: 13px; font-size: .875rem; min-height: 48px; }
+  .hero h1 { margin-bottom: 0; }
+  .button { padding-inline: 13px; font-size: 1.25rem; min-height: 48px; }
   .actions { gap: 9px; }
   .games { --gap: 16px; }
-  .section-head h2, .about h2 { font-size: 2.5rem; gap: 12px; }
+  .section-head h2 { font-size: 2.5rem; gap: 12px; }
   .section-head h2 svg { width: 34px; }
-  .more { font-size: .875rem; gap: 8px; }
-  .library, .about { padding-block: 34px; }
-  .vibes-link { padding: 20px; gap: 15px; }
-  .vibes-link p { font-size: .9375rem; }
+  .more { font-size: 1.375rem; gap: 8px; }
+  .cabin, .basement { --fixtures: 68px; }
+  .cabin .library { padding-top: 12px; }
+  .basement .library { padding-top: 34px; }
 }
 
+@media (max-width: 740px) { .hero h1 { width: 264px; } }
+@media (max-width: 690px) { .hero p { font-size: 1.4rem; } }
 @media (max-width: 630px) {
-  .hero { background: #100c51; text-align: center; padding-bottom: clamp(210px, 56vw, 300px); }
-  .scene { height: clamp(250px, 66vw, 350px); bottom: 0; object-position: 93% center; mask-image: linear-gradient(transparent, black 23%); }
-  .hero .wrap { padding: 34px 0 5px; }
-  .hero h1 { width: min(100%, 440px); margin-inline: auto; }
+  .hero { text-align: center; padding-bottom: 320px; }
+  .panorama {
+    top: auto;
+    bottom: 0;
+    left: max(calc(50% - 706px), calc(100% - 960px));
+  }
+  /* The last 16 rows of the title sky dither into the moving scene. */
+  .hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    bottom: 288px;
+    width: 100%;
+    height: 320px;
+    background: url(heroes/dusk-title.png) center bottom / 960px 320px;
+    pointer-events: none;
+  }
+  .hero .wrap { padding: 34px 0 12px; }
+  .hero h1 { width: 396px; margin-inline: auto; }
   .hero p { font-size: clamp(1.5rem, 6vw, 1.875rem); }
   .actions { justify-content: center; margin-top: 20px; gap: 12px; }
   .button { min-height: 48px; }
-  .vibes-link { display: grid; grid-template-columns: auto 1fr; }
-  .vibes-link img { align-self: start; width: 34px; height: auto; }
-  .vibes-link .more { grid-column: 2; margin-left: 0; }
-  .section-head h2, .about h2 { font-size: 2.25rem; gap: 10px; }
-  .section-head { margin-bottom: 18px; }
+  .section-head h2 { font-size: 2.25rem; gap: 10px; }
+  .section-head { margin-bottom: 48px; }
   .section-head h2 svg { width: 30px; }
-  .troop img { width: auto; height: 60px; }
-  .troop .dago { height: 108px; }
-  .troop li { font-size: 1.375rem; }
+  footer { grid-template-columns: 1fr auto; }
+  footer p { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
 }
 @media (max-width: 680px) {
+  .cabin, .basement { --hatch: calc(50% + 50vw - 62px); }
+  /* Keep the right wall free for the ladder on single-column layouts. */
+  .basement { --switches: left 42%; --boss: left; }
   .games { --dot: min(1px, 100cqw / 400); grid-template-columns: 1fr; }
 }
 @media (max-width: 500px) {
   .masthead .wrap { gap: 8px; }
-  nav { font-size: .875rem; gap: 15px; }
+  nav { font-size: 1.25rem; gap: 15px; }
   .brand { font-size: 1.375rem; letter-spacing: .5px; }
   .brand img { width: 32px; }
-  .library { padding-top: 28px; }
-  .more { font-size: .8125rem; gap: 6px; }
+  #mix { margin-inline: -7px; }
+  #mix svg { width: 30px; margin-inline: auto; }
+  .more { font-size: 1.25rem; gap: 6px; }
   .more svg { width: 13px; height: 13px; }
-  .about p { font-size: 1rem; }
-  footer { gap: 16px; font-size: .875rem; }
+  footer { font-size: 1.25rem; }
+  footer div { gap: 16px; }
 }
+@media (max-width: 450px) { .hero h1 { width: 330px; } }
+@media (max-width: 355px) { .brand span { display: none; } }
 @media (max-width: 370px) {
-  .brand span { display: none; }
-  .button { padding-inline: 10px; gap: 5px; font-size: .8125rem; }
+  .cabin, .basement { --hatch: calc(50% + 50vw - 46px); }
+  .hero h1 { width: min(264px, 100%); }
+  .button, .more { font-size: 1.125rem; }
+  .button { padding-inline: 10px; gap: 5px; }
   .button svg { width: 15px; }
   .actions { gap: 8px; }
   .section-head h2 { font-size: 2rem; }
+  footer p { font-size: 1.375rem; }
 }
 
 /* A horizontal drag tilts the device. Leave vertical scrolling and zoom native. */
@@ -386,5 +558,5 @@ footer > :first-child { margin-right: auto; }
     justify-content: center;
   }
   footer { padding-block: 16px; }
-  .button, nav a, .brand, footer a, .more, .vibes-link { touch-action: manipulation; }
+  .button, nav a, .brand, footer a, .more { touch-action: manipulation; }
 }

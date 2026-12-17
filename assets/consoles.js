@@ -4,13 +4,24 @@ import { build } from './hardware.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const touchUI = matchMedia('(hover: none), (pointer: coarse)');
 
+// The flask changes the shells downstairs only.
+const experiments = document.querySelector('#experiments');
+const mix = experiments.querySelector('#mix');
+mix.hidden = false;
+mix.addEventListener('click', () => {
+  const machines = [...experiments.querySelectorAll('.machine')];
+  const colors = machines.map(machine => getComputedStyle(machine).color);
+  machines.forEach((machine, i) => {
+    machine.style.color = colors[(i + 1) % colors.length];
+  });
+});
+
 // Draw in the local coordinates of the recessed panel. The art and the prompt
 // share the exact same projection as the corners of the bezel.
 function display(ctx, {w,h}, cover, prompt) {
   const image = cover.querySelector('img');
   const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
   const sw = w / scale, sh = h / scale;
-  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, (image.naturalWidth-sw)/2, (image.naturalHeight-sh)/2, sw, sh, 0, 0, w, h);
   ctx.textAlign = 'center';
   const dmg = cover.classList.contains('dmg');
@@ -75,8 +86,11 @@ async function mount(device) {
   const [width,cx] = sizes[type];
   const margin = 12;
   const height = 126;
-  canvas.width = (width + margin * 2) * 5;
-  canvas.height = (height + margin * 2) * 5;
+  // A 60 × 54 unit LCD maps to 160 × 144 pixels, the Advance to 240 × 160.
+  const scale = 160 / 60;
+  canvas.width = (width + margin * 2) * scale;
+  canvas.height = (height + margin * 2) * scale;
+  ctx.imageSmoothingEnabled = false;
   canvas.style.width = (100 + 200 * margin / width) + '%';
   canvas.style.height = (100 + 200 * margin / height) + '%';
 
@@ -107,7 +121,7 @@ async function mount(device) {
     const project = ([x,y,z]) => rotate([x-cx, y-height/2, z]);
     ctx.resetTransform();
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.setTransform(5,0,0,5,canvas.width/2,canvas.height/2);
+    ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
     ctx.lineWidth = .16;
     ctx.lineJoin = 'round';
     for (const layer of layers) {
@@ -121,7 +135,6 @@ async function mount(device) {
         ctx.save();
         ctx.clip();
         ctx.transform(a,b,c,d,points[0][0],points[0][1]);
-        ctx.imageSmoothingEnabled = false;
         ctx.drawImage(map,dx,dy);
         ctx.restore();
       } else {
@@ -217,7 +230,7 @@ async function mount(device) {
     hovered = !touchUI.matches && card.matches(':hover');
     settle();
   });
-  document.querySelector('#mix')?.addEventListener('click', () => requestAnimationFrame(rebuild));
+  if (experiments.contains(device)) mix.addEventListener('click', rebuild);
   rebuild();
   device.replaceChildren(canvas);
   document.fonts.ready.then(render);
