@@ -1,0 +1,4 @@
+interface:
+  display_name: "Comomonos Cartridge Player"
+  short_description: "Maintain the shared mGBA player, input and displays"
+  default_prompt: "Use $maintain-comomonos-player to change the shared web player and test the affected devices."

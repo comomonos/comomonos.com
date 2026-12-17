@@ -1,30 +1,20 @@
 ---
 name: host-comomonos-game
-description: Install or update a playable static web export in comomonos.com, including Vibes game folders, missing index.html launchers, ROMs and WebAssembly dependencies.
+description: Install or replace a game ROM or standalone web export on comomonos.com while preserving public links, downloads and browser saves.
 ---
 
 # Host a game build
 
-Use this for self-hosted games. For an external itch.io destination, only the [gallery card](../add-comomonos-game/SKILL.md) is needed.
+## Game Boy family
 
-## Inspect the export
+Package one distributable ROM according to [CONTRIBUTING.md](../../../CONTRIBUTING.md). Use the actual build, compare the bytes with the supplied cartridge and preserve any relevant license notices. Use the shared mGBA runtime in [assets/player/mgba/](../../../assets/player/mgba/). A new game only needs its [game folder](../add-comomonos-game/SKILL.md) and [guide](../write-comomonos-guide/SKILL.md).
 
-Identify its entry page, runtime, content files, license notices and any applicable content warning. Check existing paths before replacing files. Work from the supplied or official export. Keep the game’s source project and intermediate build products outside the website.
+Use lowercase `.gb`, `.gbc` or `.gba`. Keep the folder slug and extension stable across updates. Confirm that saves made before the change still open and that two different games cannot share battery data. Test the direct URL on reload, gameplay input, restart, the ROM download and any guide downloads.
 
-For a new experiment, put the playable contents directly in `vibes/<slug>/`, with `index.html` at that level. Link to `/vibes/<slug>/` so relative requests resolve inside the game directory. Preserve the route for an existing build.
+Keep [existing experiment redirects](../../../vibes/) pointing to `/#play/<slug>`. Their backup download links need the current ROM filename. For exports with embedded ROMs, check for the original binary before extracting anything. Inspect large files with bounded output. Preserve extra downloads when replacing a game, including Gravebell's source archive and single-file offline player. Test the latter from disk without a network.
 
-## Match the runtime
+## Other platforms
 
-- **Single HTML export** — Gravebell and Gutshift have assets embedded in large HTML files. Keep the export intact, naming the entry file `index.html`. Inspect the head or search with bounded output to avoid dumping embedded data.
-- **Game Boy or Color ROM** — `vibes/ashgate-gb/` and `vibes/ashgate-gbc/` show a working binjgb launcher. For a compatible ROM missing a page, reuse the matching launcher, controller markup, stylesheets, scripts, WASM and both license files. Replace the sample ROM, title, description and key guide. Set `ROM_FILENAME` before the scripts to the exact case-sensitive filename. Choose a unique filename because `simple.js` uses it for local saves.
-- **WebAssembly export** — Keep the loader and matching binaries together with any data files or workers. `point-and-click-adventure/` loads `game.js` and `game.wasm` with a custom canvas and progress indicator. Its byte count belongs to that specific build. Use the export’s own loader contract for other engines.
+For a standalone export, put the web build under its game folder, for example `games/<slug>/web/index.html`, and set the card's `url` to `/games/<slug>/web/`. Preserve established routes such as `/point-and-click-adventure/`. Keep its hero and external card links distinct.
 
-If an entry page is missing, inspect the matching runtime or upstream build instructions before adapting a launcher. A ROM for another platform requires a compatible runtime. Flag any missing artifact that prevents actual play.
-
-## Test the direct URL
-
-Open the folder URL over HTTP and reload it directly. Check that the title screen appears, input works and the game starts. Inspect the network panel for missing assets, case errors, HTML returned in place of a binary and requests escaping the game folder. Test supported touch controls in portrait and landscape.
-
-GitHub Pages filters some filenames during publication. If the export needs a directory such as `_framework`, include its exact path in `_config.yml` and verify the resulting artifact. Preserve the agent file exclusions.
-
-Finish the [gallery card](../add-comomonos-game/SKILL.md) and follow it to the same working URL.
+Keep each build's loader, data, workers, WASM and licenses together. If the launcher is missing, inspect the matching runtime before adapting one. Check root-relative asset requests, content types, direct reload, console errors and touch play. Jekyll processes JSON and YAML under `games/` as data. Verify the [actual Pages build](../../../AGENTS.md#verify-the-published-site) especially for nested exports and filenames starting with underscores.

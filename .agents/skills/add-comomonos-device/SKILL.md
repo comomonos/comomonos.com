@@ -1,25 +1,27 @@
 ---
 name: add-comomonos-device
-description: Add a new hardware platform to the Comomonos game galleries or change a low-poly device, keeping the canvas, SVG fallback, cover and pixel scale aligned.
+description: Draw a new pixel art device or update a gallery sprite, keeping the screen opening, cover and shared pixel scale aligned.
 ---
 
-# Add a device model
+# Add a device sprite
 
-Check [the existing platform list](../add-comomonos-game/SKILL.md) first. A new game on supported hardware only needs card markup.
+Check [the metadata reference](../../../CONTRIBUTING.md#metadata-reference) first. Use an existing sprite when the hardware is supported. Game Boy cartridges use the [shared player](../maintain-comomonos-player/SKILL.md) for close-ups.
 
-## Use one coordinate system
+Select the sprite with the game's `device` in `metadata.json`. Both [Pages](../../../_includes/cards.html) and the [local preview](../../../_tools/preview.js) use that ID. Register new device names and supported extensions in [the checker](../../../_tools/check_games.py). A new sprite alone does not provide emulation for a different console.
 
-Pick a unique machine class and use it as the SVG symbol ID and renderer type. Define the silhouette, horizontal center, view box and screen rectangle in model units. All current view boxes are 126 units tall. Start with the nearest existing model and keep the shared pixel scale.
+## Use one pixel grid
 
-| Example | View box | Screen x, y, width, height | Width and center in `sizes` |
-| --- | --- | --- | --- |
-| Classic or Color | `11 0 90 126` | `26 14 60 54` | `[90,56]` |
-| Advance | `-1 0 150 126` | `29 31 90 60` | `[150,74]` |
-| PC | `5 0 102 126` | `16 10 80 60` | `[102,56]` |
+In `assets/machines.svg`, give each symbol the same ID as its machine class. Draw the silhouette, shadows, highlights and controls on integer coordinates using horizontal and vertical steps. One view box unit is one sprite pixel. Reuse shared details from the definitions at their native size. Use `currentColor` for recolorable plastic and a dark rim around the screen.
 
-1. In `assets/machines.svg`, add a symbol with the chosen view box and screen opening. Use `currentColor` for recolorable shells.
-2. In `assets/site.css`, size the machine using the same `--dot` multiplier as the others. The 126-unit height maps to 336 units of CSS scale. Set the three grid columns and rows to the margins and screen dimensions. For the Advance those are `30fr 90fr 30fr` and `31fr 60fr 35fr`.
-3. Register the model width and horizontal center in `assets/consoles.js`. Add a branch to `build()` in `assets/hardware.js` before the shared Classic/Color fallback. Draw back to front and call `lcd(x,y,w,h,z)` at the actual depth of the recess.
-4. Reuse the faceted controls and low-resolution materials. Textures belong on front-facing caps. Keep printed labels and decorative dots off the hardware. The projected screen carries the game artwork and Play prompt.
+| Hardware | Sprite size | Screen x, y, width, height |
+| --- | --- | --- |
+| Classic | 120 × 176 | 20, 24, 80, 72 |
+| Color | 120 × 176 | 20, 20, 80, 72 |
+| Advance | 208 × 176 | 44, 47, 120, 80 |
+| PC | 152 × 176 | 20, 24, 112, 84 |
 
-Check the model at rest, tilted both ways and focused head-on. Verify that the screen stays inside its bezel, the canvas clears the outer edges, and the fallback image fits the same opening. Test that the flask only changes the colors of the basement devices and inspect the desktop, tablet and phone grids. Keep screen scaling consistent across devices when making room for a wider model.
+In `assets/site.css`, multiply the width and height by the shared `--dot`. Set the three grid columns and rows to the margins and screen dimensions. For the Advance those are `44fr 120fr 44fr` and `47fr 80fr 49fr`. Keep the cover in the middle cell. Check the widest row when changing grid proportions or breakpoints.
+
+Draw only the hardware. Use matte colors, short stepped corners and a broad plum shadow along the bottom edge. Leave off reflections, stickers, charms, scenery and text.
+
+Use the same SVG and cover markup with or without JavaScript. Check the shadow, short shake on hover or keyboard focus, reduced motion, alignment and tap target. Verify that the flask only changes basement colors and that no cards overlap on a phone, tablet or desktop. The close-up player has a separate bezel and LCD effect in `assets/player/`.

@@ -1,0 +1,235 @@
+/* The room stays in pixel art. The lens, plastic and keys use physical light and texture. */
+html.playing { overflow: hidden; }
+#player, .player-panel {
+  background: var(--night);
+  color: var(--cream);
+  border: none;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+#player {
+  /* A cartridge may replace these colors for the duration of its session. */
+  --paper: #19172e;
+  --ink: var(--cream);
+  --accent: var(--gold);
+  --trim: #413c62;
+  --border: #67618c;
+  --shade: #09071fc9;
+  --toolbar: var(--cream);
+  --highlight: var(--gold);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  grid-template-rows: minmax(0,1fr);
+  --wood: clamp(384px, 40vw, 768px);
+  background:
+    radial-gradient(ellipse at 50% 40%, #0c081949, #0806196e 52%, #060514d6),
+    url(../rooms/boards.png) center bottom / var(--wood) auto repeat-x,
+    url(../rooms/rafters.png) center top / var(--wood) auto repeat-x,
+    url(../rooms/loft.png) center top / min(1450px, 115vw) auto no-repeat,
+    url(../rooms/shelf.png) left bottom 8vh / min(21vw, 290px) auto no-repeat,
+    url(../rooms/console.png) right bottom 8vh / min(21vw, 290px) auto no-repeat,
+    #201725 url(../rooms/planks.png) center top / var(--wood) auto;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#player[open] { display: grid; }
+#player::backdrop { background: #08071dba; }
+#player [hidden] { display: none !important; }
+#player :is(button,a) { cursor: pointer; touch-action: manipulation; }
+#player svg { pointer-events: none; }
+#player :where(button:not(.button)) { color: inherit; border: 0; padding: 0; background: none; }
+#player :is(button,a):focus-visible { outline: 3px solid var(--highlight); outline-offset: -2px; }
+.pause-menu, .player-message {
+  position: absolute;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--border);
+  text-align: center;
+}
+.pause-menu {
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  z-index: 1;
+  box-shadow: 0 0 0 100vmax #0c081d70;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--shade) 56%, transparent);
+}
+#player .pause-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 24px;
+}
+#player .pause-menu :where(#resume) { color: var(--accent); }
+#player #restart { border-top: 2px solid var(--trim); }
+#player .pause-menu button:is(:hover,:focus-visible), #player .close-panel:is(:hover,:focus-visible) {
+  background: var(--ink);
+  color: var(--paper);
+  outline-color: var(--paper);
+}
+.player-message {
+  max-width: min(420px, 90vw);
+  font-size: 1.375rem;
+  padding: 10px 24px;
+}
+.play-space:has(.pause-menu:not([hidden])) .player-message { display: none; }
+.player-panel {
+  width: min(480px, 94vw);
+  max-width: none;
+  max-height: 94%;
+  padding: clamp(14px, 4vw, 30px);
+  border: 3px solid var(--border);
+  box-shadow: 0 6px var(--shade);
+  background: var(--paper);
+  color: var(--ink);
+}
+.player-panel::backdrop { background: var(--shade,#09071fc9); }
+.player-panel ::selection { color: var(--paper); background: var(--ink); }
+.player-panel h3 { color: var(--accent); font-size: 2.25rem; }
+.player-panel p { margin-block: 14px; font-size: 1.35rem; }
+.player-panel .pad-status { color: var(--accent); }
+.player-panel form { display: flex; gap: 12px; }
+.player-panel .button {
+  --face: var(--button,var(--ink));
+  --edge: var(--border);
+  --rim: var(--border);
+  color: var(--button-ink,var(--paper));
+  width: 100%;
+  margin-top: 20px;
+  border: 0;
+  min-height: 48px;
+}
+.player-panel .button[value="cancel"] { --face: var(--trim); color: var(--ink); }
+#player .player-panel .button:is(:hover,:focus-visible) {
+  --face: var(--accent);
+  --rim: var(--ink);
+  color: var(--paper);
+  outline-color: var(--ink);
+}
+.player-bar {
+  position: absolute;
+  inset: max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
+  z-index: 2;
+  display: flex;
+  color: var(--toolbar);
+  pointer-events: none;
+}
+#player .player-bar :is(button,a) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  padding-inline: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  text-shadow: 0 2px 3px var(--shade);
+}
+.player-bar svg { width: 20px; height: 20px; }
+#game-itch svg, #rotate svg { width: 24px; height: 24px; }
+#pause { margin-left: auto; }
+#player .player-bar :is(button,a):hover { color: var(--highlight); }
+#player button:disabled { opacity: .48; }
+#show-controls svg { width: 25px; height: 20px; }
+@media (max-width: 660px), (max-height: 520px) {
+  .player-bar { inset: env(safe-area-inset-top) max(3px,env(safe-area-inset-right)) auto max(3px,env(safe-area-inset-left)); }
+}
+@media (max-width: 470px) {
+  .player-bar { gap: 1px; }
+  #leave-game span { display: none; }
+  #player .player-bar :is(button,a) { min-width: 0; flex: 0 1 44px; padding: 0; }
+}
+.help {
+  width: min(94vw,512px);
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0,1fr);
+  --gutter: clamp(12px,4vw,25px);
+  font-size: clamp(20px,5.6vw,24px);
+}
+.help[open] { display: grid; }
+.help header {
+  display: flex;
+  padding: 8px 10px 8px var(--gutter);
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  background: var(--trim);
+  border-bottom: 2px solid var(--border);
+}
+.help header h3 { color: inherit; }
+#player .close-panel { width: 44px; height: 44px; font-size: 38px; }
+.panel-body {
+  padding: 8px var(--gutter) 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--border) transparent;
+  user-select: text;
+}
+.help table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9em; }
+.help :is(th,td) { padding: .45em .2em; border-bottom: 2px solid var(--trim); }
+.help th, .help h4 { color: var(--accent); font-weight: normal; }
+.help h4 { margin: 12px 0 4px; font-size: 1.15em; }
+.help p { margin: .45em 0; font-size: .94em; line-height: 1.15; }
+.instructions p { margin-top: 0; }
+#guide { width: min(94vw,712px); }
+.instructions:has(article) { padding: 0; }
+.instructions article {
+  padding: var(--gutter);
+  font-size: .94em;
+  line-height: 1.15;
+}
+.instructions article p { color: inherit; font: inherit; margin: 0 0 .7em; }
+.instructions article h4, .instructions article h5 {
+  color: inherit;
+  font-weight: normal;
+  margin: 1em 0 .35em;
+  line-height: 1;
+}
+.instructions article h4 { font-size: 1.65em; }
+.instructions article h5, .instructions .guide-scenes + h4 { font-size: 1.35em; }
+.instructions article strong, .instructions .guide-scenes h4 { color: var(--accent); font-weight: normal; }
+.guide-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr));
+  gap: .75em;
+  margin-block: 1em;
+}
+.guide-scenes section { min-width: 0; }
+.instructions .guide-scenes h4 { font-size: 1.35em; margin-top: .5em; }
+.instructions .guide-scenes img { width: min(100%,320px); }
+.instructions .guide-scenes p { margin: 0; }
+.instructions img { max-width: 100%; height: auto; margin-inline: auto; }
+.instructions .lead-image { float: left; margin: 0 .75em .4em 0; }
+.illustrated { display: grid; grid-template-columns: max-content 1fr; gap: .8em .7em; list-style: none; padding: 0; }
+.illustrated li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: max-content 1fr;
+  grid-template-columns: subgrid;
+  align-items: start;
+  column-gap: .7em;
+}
+.illustrated span { display: flex; gap: 4px; }
+.instructions .illustrated p { margin: 0; }
+.illustrated strong { display: block; color: var(--accent); font-size: 1.1em; font-weight: normal; }
+@media (max-width: 600px) {
+  .illustrated img, .instructions .lead-image { max-width: 48px; }
+}
+
+.instructions article a { color: var(--accent); text-decoration: underline; }

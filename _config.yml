@@ -1,5 +1,11 @@
-# Keep the existing static site and omit repository-only guidance.
+# Pages uses each games/<slug>/metadata.json as data and serves the folder's files.
 theme: null
+data_dir: games
 exclude:
   - AGENTS.md
   - .agents/
+  - .github/
+  - CONTRIBUTING.md
+  - _tools/
+  # home.html renders this file at / with both galleries already populated.
+  - index.html

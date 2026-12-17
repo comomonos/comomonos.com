@@ -1,0 +1,16 @@
+---
+name: maintain-comomonos-player
+description: Modify or debug the shared Comomonos mGBA browser player, including the LCD, close-up hardware, controls, sound, save migration and navigation.
+---
+
+# Maintain the shared player
+
+Use [assets/consoles.js](../../../assets/consoles.js) for gallery metadata and [assets/player/](../../../assets/player/) for runtime behavior. Keep per-game content in [game folders](../../../games/). Preserve the distinction between the ROM type and the selected shell.
+
+- `player.js` handles deep links, focus, guide loading, pause, restart, rotation and closing. The guide and ROM are separate lazy requests. Check return to the correct section for direct links as well as card launches.
+- `emulator.js` loads mGBA and handles frames, sound and battery storage. The stable identity is `<slug>.<extension>/sram`. Preserve the legacy JSON `/extram` and standalone Advance import paths. Use isolated test saves. Check reload and restart.
+- `screen.js` has WebGL and software paths. Verify 160 × 144 for GB and GBC and 240 × 160 for GBA. Switching a `.gb` device updates the shell and palette in place, even when paused. Native Color and Advance keep their own colors.
+- `input.js` merges keyboard, controller and individual touch sources. Test simultaneous movement and action, short taps, releasing on blur and Xbox View/Menu in standard and raw mappings. Advance adds shoulder buttons.
+- `handheld.css` covers DMG and Color. The horizontal DMG has Select and Start under the D-pad and Color has them under A and B. `advance.css` covers wide and folding layouts. Check physical button travel, labels, thumb targets and toolbar overlap.
+
+Follow the [preview checks](../../../AGENTS.md#preview-and-verify). Test a narrow phone, landscape and a desktop where rotation is offered. Verify original ROM bytes on download, audio mute, tab backgrounding, back navigation and reopening. Keep runtime credits and license notices current.

@@ -1,103 +1,101 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-  <!-- Shared controls. The case color comes from the card. -->
-  <g id="pad">
-    <path fill="#0b061e" opacity=".4" d="M6 1h10v6h6v10h-6v6H6v-6H0V7h6z"/>
-    <path fill="#141121" d="M7 0h8v7h7v8h-7v7H7v-7H0V7h7z"/>
-    <path fill="#383448" d="M8 1h6v7h7v6h-7v6H8v-6H1V8h7z"/>
-    <path fill="#77758b" d="M8 1h6v1H9v6H8zM1 8h7v1H1zm13 0h7v1h-7z"/>
-    <path fill="#211e34" d="M9 5l2-2 2 2zm0 12h4l-2 2zM5 9v4l-2-2zm12 0l2 2-2 2z"/>
-  </g>
-  <g id="key">
-    <path fill="#0f0a27" opacity=".4" d="M2 0h7v1h2v2h1v7h-2v2H2v-2H0V3h1V1h1z"/>
-    <path fill="#10091e" d="M3 0h6v1h2v2h1v5h-1v2H9v1H3v-1H1V8H0V3h1V1h2z"/>
-    <path fill="currentColor" d="M3 1h6v1h1v1h1v5H9v1H3V8H1V3h1V2h1z"/>
-    <path fill="#fff" opacity=".36" d="M3 1h6v1H4v1H3v1H2V2h1z"/>
-  </g>
-  <g id="handheld">
-    <use href="#pad" x="21" y="88"/>
-    <use href="#key" x="69" y="94"/>
-    <use href="#key" x="84" y="87"/>
-    <path fill="#fff" opacity=".25" d="M44 110h10v4H44zm14 0h10v4H58z"/>
-    <path fill="#252137" d="M44 110h1v-1h8v1h1v2h-1v1h-8v-1h-1zm14 0h1v-1h8v1h1v2h-1v1h-8v-1h-1z"/>
-    <path fill="#6a637c" d="M45 110h8v1h-8zm14 0h8v1h-8z"/>
-  </g>
-  <!-- 160 × 144 displays occupy x=26..86, y=14..68. -->
-  <symbol id="classic" viewBox="11 0 90 126">
-    <path fill="currentColor" d="M15 0h82v2h3v109h-2v5h-3v4h-4v3h-6v2H15v-2h-3V2h3z"/>
-    <path fill="#1e153e" opacity=".35" d="M97 2h3v109h-2v5h-3v4h-4v3h-6v2H15v-2h-2v-2h72v-2h5v-3h4v-6h2V5h1z"/>
-    <path fill="#fff" opacity=".63" d="M15 0h82v2H17v1h-2v118h-3V2h3z"/>
-    <path fill="#31264c" opacity=".28" d="M12 5h87v1H12zm8-5h1v5h-1zm70 0h1v5h-1zM25 2h12v2H25z"/>
-    <path fill="#363246" d="M19 9h74v1h2v61h-2v3h-3v2H19v-1h-2V11h2z"/>
-    <path fill="#58566a" d="M19 10h73v1h1v59h-2v3h-3v2H19z"/>
-    <path fill="#bc486e" d="M20 11h71v1H20z"/>
-    <path fill="#302b5c" d="M20 12h71v1H20z"/>
-    <path fill="#17152d" d="M25 13h62v56H25z"/>
-    <path fill="#29233a" opacity=".3" d="M71 93h6v-2h4v-2h3v-2h3v-2h6v1h2v2h2v8h-2v2h-4v2h-4v2h-4v2h-4v2h-3v2h-6v-2h-2v-2h-2v-7h2v-2h3z"/>
-    <use href="#handheld" color="#b52155"/>
-    <path fill="#453e58" opacity=".83" d="M75 115h2v5h-2zm4-2h2v6h-2zm4-2h2v6h-2zm4-2h2v6h-2zm4-2h2v6h-2z"/>
-    <path fill="#645c74" d="M51 122h10v3H51z"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" shape-rendering="crispEdges">
+  <!-- One unit is one pixel. The shell takes its color from the gallery. -->
+  <defs>
+    <g id="pad">
+      <path fill="#191429" d="M11 0h10v1h1v9h9v1h1v12h-1v1h-9v9h-1v1H11v-1h-1v-9H1v-1H0V11h1v-1h9V1h1z"/>
+      <path fill="#3c3048" d="M12 2h8v10h10v8H20v10h-8V20H2v-8h10z"/>
+      <path fill="#584058" d="M12 2h8v2h-8zM2 12h10v2H2zm18 0h10v2H20z"/>
+    </g>
+    <g id="key">
+      <path fill="#1c1329" d="M6 0h8v1h2v1h2v2h1v2h1v10h-1v2h-1v2h-2v1h-2v1H6v-1H4v-1H2v-2H1v-2H0V6h1V4h1V2h2V1h2z"/>
+      <path fill="currentColor" d="M7 2h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H7v-1H5v-1H4v-1H3v-2H2V7h1V5h1V4h1V3h2z"/>
+    </g>
+    <path id="small" fill="#36283f" d="M0 4h3V3h3V2h3V1h3V0h3v5h-3v1H9v1H6v1H3v1H0z"/>
+    <path id="slot" fill="#37203b" opacity=".8" d="M0 0h3v3h1v3h1v3h1v3H3V9H2V6H1V3H0z"/>
+    <g id="lcd">
+      <path fill="#151224" d="M18 18h84v76H18z"/>
+      <path fill="#ff6551" d="M12 43h4v4h-4z"/>
+    </g>
+  </defs>
+
+  <symbol id="classic" viewBox="0 0 120 176">
+    <path fill="#121022" d="M11 3h8V1h17v2h73v1h4v2h2v3h2v141h-1v6h-2v5h-3v4h-4v3h-5v3h-7v2H10v-1H7v-2H5v-3H3V9h2V6h2V4h4z"/>
+    <path fill="currentColor" d="M11 5h98v1h3v2h2v2h1v139h-1v6h-2v5h-3v3h-4v3h-5v3h-7v2H11v-1H8v-2H6v-3H5V10h1V8h2V6h3z"/>
+    <path fill="#351735" opacity=".34" d="M110 6h2v2h2v2h1v139h-1v6h-2v5h-3v3h-4v3h-5v3h-7v2H11v-1H8v-2H6v-3h87v-2h6v-2h4v-3h3v-4h2v-5h2z"/>
+    <path fill="#ffdf97" opacity=".35" d="M11 5h98v3H11v2H8v95H5V10h1V8h2V6h3z"/>
+    <path fill="#542442" opacity=".47" d="M5 11h110v2H5zM16 5h2v6h-2zm84 0h2v6h-2z"/>
+    <path fill="#373047" d="M14 17h92v1h2v2h1v72h-1v4h-2v3h-3v2h-4v1H14v-1h-2v-2h-1V20h1v-2h2z"/>
+    <use xlink:href="#lcd" y="4"/>
+    <use xlink:href="#pad" x="14" y="112"/>
+    <g color="#b9314c">
+      <use xlink:href="#key" x="65" y="121"/>
+      <use xlink:href="#key" x="88" y="110"/>
+    </g>
+    <use xlink:href="#small" x="37" y="151"/>
+    <use xlink:href="#small" x="58" y="151"/>
+    <use xlink:href="#slot" x="78" y="148"/>
+    <use xlink:href="#slot" x="83" y="146"/>
+    <use xlink:href="#slot" x="88" y="144"/>
+    <use xlink:href="#slot" x="93" y="142"/>
+    <use xlink:href="#slot" x="98" y="140"/>
+    <use xlink:href="#slot" x="103" y="138"/>
   </symbol>
 
-  <symbol id="color" viewBox="11 0 90 126">
-    <path fill="currentColor" d="M19 0h74v2h4v3h2v103h-2v5h-3v3h-4v3h-7v2h-9v2H64v2H48v-2H38v-2h-9v-2h-7v-3h-4v-3h-3v-5h-2V5h2V2h4z"/>
-    <path fill="#23154d" opacity=".42" d="M95 3h2v2h2v103h-2v5h-3v3h-4v3h-7v2h-9v2H64v2H48v-2H38v-2h-9v-2h-7v-3h-4v-3h-3v-5h3v3h4v2h5v2h7v2h10v2h24v-2h10v-2h7v-2h4v-2h4v-4h2z"/>
-    <path fill="#fff" opacity=".48" d="M19 0h74v2h-3v1H20v2h-3v100h-2v3h-2V5h2V2h4z"/>
-    <path fill="#fff" opacity=".25" d="M23 3h62v1H23z"/>
-    <path fill="#151329" d="M21 5h70v2h3v65h-2v3h-4v2H77v2H35v-2H24v-2h-4v-3h-2V7h3z"/>
-    <path fill="#302d42" d="M21 6h69v1h2v63h-3V11H23v10h-4V8h2z"/>
-    <path fill="#080611" d="M25 13h62v56H25z"/>
-    <path fill="#27233e" opacity=".27" d="M20 90h3v-3h17v3h4v17h-4v3H23v-3h-3z"/>
-    <use href="#handheld" color="#474359"/>
-    <path fill="#15162a" opacity=".7" d="M75 112h2l2 6h-2zm4-2h2l2 6h-2zm4-2h2l2 6h-2zm4-2h2l2 6h-2zm4-2h2l2 6h-2z"/>
+  <symbol id="color" viewBox="0 0 120 176">
+    <path fill="#121022" d="M22 2h76v1h8v2h5v2h3v3h2v5h1v136h-1v6h-3v5h-4v4h-6v3h-9v2H82v2H38v-2H26v-2h-9v-3h-6v-4H7v-5H4v-6H3V15h1v-5h2V7h3V5h5V3h8z"/>
+    <path fill="currentColor" d="M22 4h76v1h8v2h4v2h3v3h2v139h-1v5h-3v5h-4v4h-6v2h-9v2H81v2H39v-2H28v-2h-9v-2h-6v-4H9v-5H6v-5H5V12h2V9h3V7h4V5h8z"/>
+    <path fill="#251334" opacity=".37" d="M110 9h3v3h2v139h-1v5h-3v5h-4v4h-6v2h-9v2H81v2H39v-2H28v-2h-9v-2h-6v-4H9v-5h4v3h6v2h9v2h11v2h40v-2h11v-2h8v-3h6v-4h4v-6h2z"/>
+    <path fill="#ffda90" opacity=".37" d="M22 4h76v1h8v2H22v1h-7v2h-4v3H8v80H5V12h2V9h3V7h4V5h8z"/>
+    <path fill="#251e35" d="M18 10h84v1h5v2h2v3h1v76h-1v4h-3v2h-7v2H87v2H33v-2H21v-2h-7v-2h-3v-4h-1V16h1v-3h2v-2h5z"/>
+    <use xlink:href="#lcd"/>
+    <use xlink:href="#pad" x="14" y="112"/>
+    <g color="#48304b">
+      <use xlink:href="#key" x="65" y="121"/>
+      <use xlink:href="#key" x="88" y="110"/>
+    </g>
+    <path fill="#322339" d="M39 150h12v1h2v4h-2v1H39v-1h-2v-4h2zm21 0h12v1h2v4h-2v1H60v-1h-2v-4h2z"/>
+    <path fill="#361a3f" opacity=".76" d="M82 147h3v3h-3zm6-2h3v3h-3zm6-2h3v3h-3zm6-2h3v3h-3zM84 153h3v3h-3zm6-2h3v3h-3zm6-2h3v3h-3zm6-2h3v3h-3zM86 159h3v3h-3zm6-2h3v3h-3zm6-2h3v3h-3z"/>
   </symbol>
 
-  <!-- Wide handheld, 90 × 60 screen at the same scale as the 60 × 54 LCD. -->
-  <symbol id="advance" viewBox="-1 0 150 126">
-    <path fill="#8e84bb" d="M8 28h3v-4h5v-2h22v12H8zm132 0h-3v-4h-5v-2h-22v12h30z"/>
-    <path fill="#f3edfe" d="M12 25h5v-2h16v2H18v2h-6zm124 0h-5v-2h-16v2h15v2h6z"/>
-    <path fill="currentColor" d="M41 18h66v2h11v3h4v5h16v3h4v6h3v9h2v35h-2v9h-3v6h-4v4h-8v2h-15v3H96v2H52v-2H33v-3H18v-2h-8v-4H6v-6H3v-9H1V46h2v-9h3v-6h4v-3h16v-5h4v-3h11z"/>
-    <path fill="#200932" opacity=".45" d="M142 37h3v9h2v35h-2v9h-3v6h-4v4h-8v2h-15v3H96v2H52v-2H33v-3H18v-2h-8v-4H6v-6h4v3h6v2h12v2h12v2h12v2h44v-2h12v-2h12v-2h11v-2h5v-4h3V79h2V47h1z"/>
-    <path fill="#fff" opacity=".4" d="M41 18h66v2H41zm-10 3h10v2H31zm-5 3h4v6H12v3H9v5H6v9H4v32H1V46h2v-9h3v-6h4v-3h16zm96 4h16v3h-16z"/>
-    <path fill="#17112a" d="M45 22h58v2h11v2h5v3h2v62h-2v3h-5v2h-10v2H44v-2H34v-2h-5v-3h-2V29h2v-3h5v-2h11z"/>
-    <path fill="#33273f" d="M45 23h58v2h10v2h4v2h2v41h-2V31H31v25h-2V29h2v-2h4v-2h10z"/>
-    <path fill="#070518" d="M28 30h92v62H28z"/>
-    <use href="#pad" x="4" y="44"/>
-    <use href="#key" transform="translate(122 55) scale(.9)" color="#c6bfd5"/>
-    <use href="#key" transform="translate(133 48) scale(.9)" color="#c6bfd5"/>
-    <path fill="#2f1636" opacity=".65" d="M126 76h2v8h-2zm4-2h2v9h-2zm4-2h2v9h-2zm4-2h2v9h-2z"/>
-    <path fill="#252137" d="M10 73l9-2v4l-9 2zm0 10l9-2v4l-9 2z"/>
-    <path fill="#6a637c" d="M11 73l7-1v1l-7 1zm0 10l7-1v1l-7 1z"/>
+  <symbol id="advance" viewBox="0 0 208 176">
+    <path fill="#181227" d="M5 62V44h2v-5h5v-4h8v-2h32v29zm198 0V44h-2v-5h-5v-4h-8v-2h-32v29z"/>
+    <path fill="#dfb498" d="M7 62V44h2v-4h5v-3h8v-2h27v27zm194 0V44h-2v-4h-5v-3h-8v-2h-27v27z"/>
+    <path fill="#121022" d="M66 25h76v1h12v2h9v3h6v4h5v4h9v2h7v3h6v4h5v5h4v8h2v49h-2v8h-3v7h-4v6h-5v5h-6v4h-7v3h-12v2H40v-2H28v-3h-7v-4h-6v-5h-5v-6H6v-7H3v-8H1V61h2v-8h4v-5h5v-4h6v-3h7v-2h9v-4h5v-4h6v-3h9v-2h12z"/>
+    <path fill="currentColor" d="M66 27h76v1h12v2h8v3h6v4h5v4h10v2h7v3h5v4h5v5h3v7h2v47h-2v8h-3v7h-4v6h-5v5h-6v4h-7v2h-11v2H41v-2H30v-2h-7v-4h-6v-5h-5v-6H8v-7H5v-8H3V62h2v-7h3v-5h5v-4h5v-3h7v-2h10v-4h5v-4h6v-3h8v-2h12z"/>
+    <path fill="#321535" opacity=".36" d="M195 50h5v5h3v7h2v47h-2v8h-3v7h-4v6h-5v5h-6v4h-7v2h-11v2H41v-2H30v-2h-7v-4h-6v-5h-5v-6h5v5h7v4h10v2h138v-2h10v-4h7v-6h5v-8h4v-9h2V60h-2v-6h-3z"/>
+    <path fill="#ffda90" opacity=".38" d="M66 27h76v1h12v2h-12v1H66v1H54v2h-8v3h-6v4h-5v3H25v2h-7v3h-5v4h-3v5H7v9H6v27H3V62h2v-7h3v-5h5v-4h5v-3h7v-2h10v-4h5v-4h6v-3h8v-2h12z"/>
+    <path fill="#292037" d="M56 35h96v2h9v2h6v3h2v85h-2v3h-6v2h-9v2H56v-2h-9v-2h-6v-3h-2V42h2v-3h6v-2h9z"/>
+    <path fill="#131123" d="M42 45h124v84H42z"/>
+    <path fill="#ffb562" d="M176 53h4v4h-4z"/>
+    <path fill="#191429" d="M16 66h10v9h9v12h-9v9H16v-9H7V75h9z"/>
+    <path fill="#3c3048" d="M18 68h6v9h9v6h-9v9h-6v-9H9v-6h9z"/>
+    <g color="#ed9654">
+      <use xlink:href="#key" x="172" y="84"/>
+      <use xlink:href="#key" x="183" y="64"/>
+    </g>
+    <use xlink:href="#small" x="11" y="102"/>
+    <use xlink:href="#small" x="18" y="113"/>
+    <use xlink:href="#slot" x="173" y="111"/>
+    <use xlink:href="#slot" x="178" y="109"/>
+    <use xlink:href="#slot" x="183" y="107"/>
+    <use xlink:href="#slot" x="188" y="105"/>
   </symbol>
 
-  <!-- A 4:3 CRT, desktop case, keyboard and wired mouse. -->
-  <symbol id="pc" viewBox="5 0 102 126">
-    <path fill="#827585" d="M26 80h60v6H26z"/>
-    <path fill="#c6b9aa" d="M33 81h46v5H33z"/>
-    <path fill="#ab9d93" d="M10 1h92v2h2v76h-3v3H11v-3H8V3h2z"/>
-    <path fill="#e2d7be" d="M10 2h91v75h-2v2H10z"/>
-    <path fill="#fff7db" d="M10 1h92v2H11v75H8V3h2z"/>
-    <path fill="#8c7e7b" d="M14 7h84v2h2v62h-2v2H14v-2h-2V9h2z"/>
-    <path fill="#f9edcf" d="M98 9h2v62h-2v2H14v-2h82v-2h2z"/>
-    <path fill="#40394a" d="M16 9h80v1h1v60h-1v1H16v-1h-1V10h1z"/>
-    <path fill="#877988" d="M16 75h14v2H16zm47 0h9v2h-9zm11 0h9v2h-9zm17-1h6v4h-6z"/>
-    <path fill="#dc2a68" d="M16 75h7v2h-7z"/>
-    <path fill="#879bfb" d="M23 75h7v2h-7z"/>
-    <path fill="#fff2d6" d="M91 74h5v3h-5z"/>
-    <path fill="#887c7d" d="M6 85h100v20H6z"/>
-    <path fill="#cfc4b0" d="M6 85h98v17H6z"/>
-    <path fill="#f9efd6" d="M6 85h99v2H8v15H6z"/>
-    <path fill="#8b7b76" d="M11 89h22v10H11zm26 0h7v7h-7zm20-1h42v12H57z"/>
-    <path fill="#615b67" d="M12 90h20v7H12zm36 1h6v2h-6zm0 4h6v2h-6zm11-5h39v3H59zm0 5h39v3H59z"/>
-    <path stroke="#e6dbc5" stroke-dasharray="1 2" stroke-width="8" d="M12 94h20"/>
-    <path fill="#f4e9d4" d="M37 89h6v6h-6zm46 1h5v3h-5zm9 5h4v2h-4z"/>
-    <path fill="#bd414a" d="M38 90h4v4h-4z"/>
-    <path fill="#ffc36d" d="M48 91h6v2h-6z"/>
-    <path fill="#8d7f89" d="M34 104h2v6h-2zm54 0h2v2h8v3h-2v-1h-8zM14 108h68v4h2v5h2v8H10v-8h2v-5h2z"/>
-    <path fill="#e6dbc5" d="M14 107h68v5h2v5h2v5H10v-5h2v-5h2z"/>
-    <path fill="#fff4e0" d="M14 107h68v1H14zm-2 6h2v5h-2z"/>
-    <path stroke="#887d80" stroke-width="2" stroke-dasharray="3 1" d="M17 110h48m3 0h12m-64 3h50m2 0h13m-66 3h49m4 0h13m-67 3h12m26 0h14m2 0h14"/>
-    <path fill="#978b88" d="M28 118h22v2H28zm65-9h8v2h2v11h-2v2h-8v-2h-2v-11h2z"/>
-    <path fill="#f1e7d4" d="M93 109h7v2h1v9h-2v1h-6v-2h-2v-8h2z"/>
-    <path fill="#a89889" d="M96 109h1v5h4v1H91v-1h5z"/>
+  <symbol id="pc" viewBox="0 0 152 176">
+    <path fill="#131124" d="M15 8h122v2h5v3h2v100h-2v3h-5v2h-15v5h22v2h3v20h-3v2H8v-2H5v-20h3v-2h22v-5H15v-2h-5v-3H8V13h2v-3h5z"/>
+    <path fill="#9b6362" d="M33 118h86v5H33z"/>
+    <path fill="#db9f79" d="M16 10h120v2h4v3h2v96h-2v3h-5v2H17v-2h-5v-3h-2V15h2v-3h4zM8 125h136v19H8z"/>
+    <path fill="#f3c58f" d="M16 10h118v2h2v98H13v-2h-3V15h2v-3h4zM8 125h131v15H8z"/>
+    <path fill="#9f6765" d="M21 19h110v1h4v3h1v82h-1v3h-4v2H21v-2h-4v-3h-1V23h1v-3h4z"/>
+    <path fill="#1e182f" d="M22 21h108v1h3v2h1v81h-1v3h-3v1H22v-1h-3v-3h-1V24h1v-2h3z"/>
+    <path fill="#714357" d="M113 111h13v3h-13zM14 128h11v10H14zm16 1h28v2H30zm0 5h28v2H30zM86 128h47v9H86z"/>
+    <path fill="#ce553c" d="M16 129h7v6h-7z"/>
+    <path fill="#22182f" d="M89 130h41v3H89z"/>
+    <path fill="#90db9a" d="M115 111h6v2h-6z"/>
+    <path fill="#131124" d="M23 148h106v3h3v6h2v6h2v9H16v-9h2v-6h2v-6h3z"/>
+    <path fill="#a16b68" d="M25 150h102v3h3v6h2v5h2v6H18v-6h2v-5h2v-6h3z"/>
+    <path fill="#efbb89" d="M25 150h102v3h3v6h2v5h2v2H18v-2h2v-5h2v-6h3z"/>
+    <path fill="#895065" d="M28 153h97v2H28zm-3 4h102v2H25zm-2 4h22v2H23zm28 0h49v2H51zm55 0h23v2h-23z"/>
+    <path fill="#efbb89" d="M34 152h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2zm10 0h2v8h-2z"/>
   </symbol>
 </svg>

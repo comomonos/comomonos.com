@@ -152,7 +152,6 @@ nav a { padding-block: 10px; }
   padding-bottom: calc(36 * var(--unit));
 }
 .basement {
-  /* The Advance canvas has transparent margins for tilting. */
   overflow: hidden;
   overflow: clip;
   scroll-margin-top: calc(36 * var(--unit));
@@ -177,37 +176,34 @@ nav a { padding-block: 10px; }
 .more { gap: 10px; color: #ffdfb6; width: fit-content; }
 .more svg { width: 15px; height: 15px; }
 
-/* Shared display scale across both libraries. The widest row is a 400px
-   Advance and three 240px handhelds. Never scale the devices independently. */
+/* Use each machine's intrinsic width so wide shells can go in any position.
+   The minimum card widths cap each row at four, two or one device. */
 .games {
-  --gap: 22px;
-  --dot: min(1px, (100cqw - 3 * var(--gap)) / 1120);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --dot: 1.5px;
+  --gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  margin-inline: calc(var(--gap) / -2);
   gap: 30px var(--gap);
 }
 .game {
   display: grid;
+  min-width: 20%;
   place-self: center;
   padding-block: 8px;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
 }
 .machine {
   position: relative;
-  container-type: size;
   place-self: center;
-  width: calc(240 * var(--dot));
-  height: calc(336 * var(--dot));
+  width: calc(120 * var(--dot));
+  height: calc(176 * var(--dot));
   display: grid;
-  /* Match the display cutouts in machines.svg. */
-  grid-template-columns: 15fr 60fr 15fr;
-  grid-template-rows: 14fr 54fr 58fr;
-}
-.machine canvas {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  pointer-events: none;
+  grid-template-columns: 20fr 80fr 20fr;
+  grid-template-rows: 24fr 72fr 80fr;
+  filter: drop-shadow(0 calc(4 * var(--dot)) 0 #090719cc) drop-shadow(0 5px 9px #06051ab3);
 }
 .machine svg {
   position: absolute;
@@ -216,59 +212,46 @@ nav a { padding-block: 10px; }
   height: 100%;
   shape-rendering: crispEdges;
 }
+.machine.color { grid-template-rows: 20fr 72fr 84fr; color: #8062d2; }
 .machine.pc {
-  width: calc(272 * var(--dot));
-  grid-template-columns: 11fr 80fr 11fr;
-  grid-template-rows: 10fr 60fr 56fr;
+  width: calc(152 * var(--dot));
+  grid-template-columns: 20fr 112fr 20fr;
+  grid-template-rows: 24fr 84fr 68fr;
 }
 .machine.advance {
-  width: calc(400 * var(--dot));
-  grid-template-columns: 30fr 90fr 30fr;
-  grid-template-rows: 31fr 60fr 35fr;
+  width: calc(208 * var(--dot));
+  grid-template-columns: 44fr 120fr 44fr;
+  grid-template-rows: 47fr 80fr 49fr;
 }
-.classic { color: #d6d3ce; }
-.lagoon { color: #20cbc5; }
-.violet { color: #a474ee; }
+.machine.classic { color: #ebc69e; }
 .cover {
   grid-area: 2 / 2;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--cream);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: #0b0810;
 }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.dmg img, .sand img { mix-blend-mode: multiply; }
-.dmg { background: #c1e385; }
-.sand { background: #f8d18b; }
-
-/* With scripts disabled the screen stays inside the flat SVG bezel. */
-.cover::after {
-  content: "> Play";
-  display: none;
-  position: absolute;
-  left: 50%;
-  top: 57%;
-  translate: -50% -50%;
-  white-space: nowrap;
-  font: 400 clamp(18px, 8cqh, 28px)/1 var(--pixel);
-  padding: .18em .5em;
-  color: #201332;
-  background: var(--gold);
-  box-shadow: 0 3px #ab582f, 0 0 0 3px #170e2f;
+.pc .cover { clip-path: var(--corners); }
+.tinted img { mix-blend-mode: multiply; }
+.game:is(:hover, :focus-visible) .machine {
+  filter: drop-shadow(0 calc(4 * var(--dot)) 0 #090719cc) drop-shadow(0 0 10px #ffc0674d);
 }
-.game:is(:hover, :focus-visible, :active) .cover::after { display: block; }
-@media (hover: none), (pointer: coarse) {
-  .cover::after { display: block; top: 72%; font-size: clamp(16px, 6cqh, 20px); }
+@media (min-width: 1410px), (min-width: 951px) and (max-width: 990px), (min-width: 466px) and (max-width: 680px) {
+  .games { --dot: 2px; }
 }
-
 /* Room 2 */
-.basement .game:nth-child(4n+1) .machine { color: #ff477e; }
-.basement .game:nth-child(4n+2) .machine { color: #b584ff; }
-.basement .game:nth-child(4n+3) .machine { color: #ffb82c; }
-.basement .game:nth-child(4n) .machine { color: #2be4c6; }
-@media (min-width: 991px) {
-  .basement .games { grid-template-columns: 5fr 3fr 3fr 3fr; }
-}
+.basement .game:nth-child(4n+1) .machine { color: #d65b72; }
+.basement .game:nth-child(4n+2) .machine { color: #b194d2; }
+.basement .game:nth-child(4n+3) .machine { color: #e5a450; }
+.basement .game:nth-child(4n) .machine { color: #65bfaa; }
 #mix {
   width: 44px;
   height: 44px;
@@ -281,8 +264,8 @@ nav a { padding-block: 10px; }
 #mix svg { display: block; width: 100%; height: 100%; color: #60efcb; }
 #mix:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 #mix:hover svg { color: var(--gold); }
-.ashgate { container-type: inline-size; }
-.ashgate span {
+.titled { container-type: inline-size; }
+.titled span {
   position: absolute;
   inset: 1% 0 auto;
   text-align: center;
@@ -291,8 +274,8 @@ nav a { padding-block: 10px; }
   color: #ffde84;
   text-shadow: 0 .06em #e76139, 0 .11em #7e2931;
 }
-.ashgate small { font-size: .6em; color: #ff9174; }
-.ashgate.dmg span { color: white; text-shadow: 0 .06em #999, 0 .11em #555; }
+.titled small { font-size: .6em; color: #ff9174; }
+.titled.tinted span { color: white; text-shadow: 0 .06em #999, 0 .11em #555; }
 
 /* One em is one sprite pixel. The still tableau also works without scripts. */
 .runway { overflow: hidden; contain: layout paint; padding-bottom: calc(5 * var(--unit)); }
@@ -408,12 +391,68 @@ footer div { justify-self: end; gap: 24px; }
 @media (prefers-reduced-motion: no-preference) {
   /* Deep links, including /vibes/, should arrive directly on their floor. */
   html:focus-within { scroll-behavior: smooth; }
-  .machine, .brand img, .button { transition: transform .16s ease; }
-  .game:focus-visible .machine { transform: translateY(-5px); }
+  .brand img, .button { transition: transform .16s ease; }
+  /* Two sprite pixels land on whole CSS pixels at every gallery scale.
+     Move the case and cover together, leaving the link's hit area still. */
+  .machine.pc      { --motion: settle .28s; }
+  .machine.color   { --motion: sidestep .32s; }
+  .machine.classic, .machine.hop { --motion: hop .36s; }
+  .machine.advance { --motion: rumble .30s; }
+
+  .machine.bob     { --motion: bob .40s; }
+  .machine.shimmy  { --motion: shimmy .28s; }
+  .machine.swing   { --motion: swing .42s; }
+  .machine.dash    { --motion: dash .26s; }
+
+  .game:is(:hover, :focus-visible) .machine {
+    --step: calc(2 * var(--dot));
+    --back: calc(-2 * var(--dot));
+    animation: var(--motion) steps(1);
+  }
+}
+@keyframes settle {
+  0%, 62% { transform: translateY(var(--step)); }
+  30% { transform: translateY(var(--back)); }
+}
+@keyframes sidestep {
+  0% { transform: translateX(var(--back)); }
+  25% { transform: translate(var(--back), var(--back)); }
+  50% { transform: translate(var(--step), var(--back)); }
+  75% { transform: translateX(var(--step)); }
+}
+@keyframes hop {
+  0% { transform: translateY(var(--step)); }
+  16%, 62% { transform: translateY(var(--back)); }
+  32% { transform: translateY(calc(2 * var(--back))); }
+  80% { transform: translateY(var(--step)); }
+}
+@keyframes rumble {
+  0%, 33%, 66% { transform: translateY(var(--back)); }
+  16%, 50%, 83% { transform: translateY(var(--step)); }
+}
+@keyframes bob {
+  0% { transform: translate(var(--step), var(--back)); }
+  22% { transform: translateY(calc(2 * var(--back))); }
+  50% { transform: translate(var(--back), var(--back)); }
+  76% { transform: translateY(var(--step)); }
+}
+@keyframes shimmy {
+  0%, 50% { transform: translate(var(--back), var(--back)); }
+  25%, 75% { transform: translate(var(--step), var(--back)); }
+}
+@keyframes swing {
+  0% { transform: translate(calc(2 * var(--back)), var(--back)); }
+  22%, 60% { transform: none; }
+  38% { transform: translate(calc(2 * var(--step)), var(--back)); }
+  78% { transform: translateX(var(--back)); }
+}
+@keyframes dash {
+  0% { transform: translateX(var(--back)); }
+  24% { transform: translateX(calc(2 * var(--step))); }
+  55% { transform: translateX(var(--step)); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .brand:hover img { transform: translateY(-4px); }
-  .game:hover .machine { transform: translateY(-5px); }
 }
 
 @media (min-width: 1441px) {
@@ -449,11 +488,8 @@ footer div { justify-self: end; gap: 24px; }
   .cabin .library { padding-top: 24px; }
   .section-head { margin-bottom: 52px; }
   .social { padding-left: 18px; }
-  .games {
-    --gap: 24px;
-    --dot: min(1px, (100cqw - var(--gap)) / 800);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .games { --gap: 24px; }
+  .game { min-width: 33.333%; }
   .button { font-size: 1.375rem; gap: 8px; padding-inline: 16px; }
   .actions { gap: 12px; }
 }
@@ -515,7 +551,7 @@ footer div { justify-self: end; gap: 24px; }
   .cabin, .basement { --hatch: calc(50% + 50vw - 62px); }
   /* Keep the right wall free for the ladder on single-column layouts. */
   .basement { --switches: left 42%; --boss: left; }
-  .games { --dot: min(1px, 100cqw / 400); grid-template-columns: 1fr; }
+  .game { min-width: 51%; }
 }
 @media (max-width: 500px) {
   .masthead .wrap { gap: 8px; }
@@ -542,10 +578,8 @@ footer div { justify-self: end; gap: 24px; }
   footer p { font-size: 1.375rem; }
 }
 
-/* A horizontal drag tilts the device. Leave vertical scrolling and zoom native. */
-.game:has(canvas) {
-  touch-action: pan-y pinch-zoom;
-  -webkit-tap-highlight-color: transparent;
+@media (max-width: 313px) {
+  .games { --dot: 1px; }
 }
 @media (any-pointer: coarse) {
   .brand, nav a, .social a, .section-head .more, footer a {

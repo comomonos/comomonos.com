@@ -1,0 +1,21 @@
+---
+permalink: /
+---
+{%- comment -%}
+  Keep index.html usable on a local Python server. GitHub Pages includes it
+  here and publishes complete links and images even without JavaScript.
+  Sort by numeric order, then by slug for a stable tie break.
+{%- endcomment -%}
+{%- assign entries = '' | split: ',' -%}
+{%- for folder in site.data -%}
+  {%- if folder[1].metadata -%}
+    {%- assign key = folder[1].metadata.order | default: 1000 | plus: 100000 | append: ':' | append: folder[0] -%}
+    {%- assign entries = entries | push: key -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign entries = entries | sort -%}
+{%- capture home -%}{% include_relative index.html %}{%- endcapture -%}
+{%- capture releases -%}{% include cards.html section="games" %}{%- endcapture -%}
+{%- capture experiments -%}{% include cards.html section="experiments" %}{%- endcapture -%}
+{%- comment -%}Use join so backslashes in escaped JSON stay literal.{%- endcomment -%}
+{{ home | split: '<!-- games -->' | join: releases | split: '<!-- experiments -->' | join: experiments }}

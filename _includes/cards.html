@@ -1,0 +1,19 @@
+{%- for entry in entries -%}
+  {%- assign slug = entry | split: ':' | last -%}
+  {%- assign game = site.data[slug].metadata -%}
+  {%- if game.section != include.section -%}{%- continue -%}{%- endif -%}
+  {%- assign base = '/games/' | append: slug | append: '/' -%}
+  {%- assign rom = base | append: game.rom -%}
+  {%- assign link = game.url | default: game.itch | default: rom -%}
+          <a class="game" href="{{ link | escape }}" data-slug="{{ slug | escape }}"
+             data-game="{{ game | jsonify | escape }}"
+             aria-label="Play {{ game.title | escape }}{% if game.warning %} ({{ game.warning | escape }}){% endif %}{% if link == game.itch %} on itch.io{% endif %}">
+            <div class="machine {{ game.device | escape }}{% if game.motion %} {{ game.motion | escape }}{% endif %}"{% if game.color %} style="color: {{ game.color | escape }}"{% endif %}>
+              <svg aria-hidden="true"><use href="/assets/machines.svg#{{ game.device | escape }}"/></svg>
+              <div class="cover{% if game.tint %} tinted{% endif %}{% if game.coverTitle %} titled{% endif %}"{% if game.tint %} style="background-color: {{ game.tint | escape }}"{% endif %}>
+                <img src="{{ base }}{{ game.cover | default: 'cover.png' | escape }}" alt="">
+                {% if game.coverTitle %}<span aria-hidden="true">{{ game.coverTitle | escape }}{% if game.badge %} <small>{{ game.badge | escape }}</small>{% endif %}</span>{% endif %}
+              </div>
+            </div>
+          </a>
+{% endfor %}

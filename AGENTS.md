@@ -1,23 +1,48 @@
 # Working on comomonos.com
 
-This repository contains the static website and playable web exports. Edit the HTML, CSS and JavaScript directly. There is no package install, bundler or generated game catalog.
+The homepage, player and playable exports are static. GitHub Pages builds from `main` using Jekyll. There is no package install, JavaScript bundler or hand-maintained catalog. Only push when requested.
 
-## Adding a game
+## Choose a workflow
 
-1. Start with [add-comomonos-game](.agents/skills/add-comomonos-game/SKILL.md) for the gallery, destination, cover and device markup.
-2. For a game hosted here, also use [host-comomonos-game](.agents/skills/host-comomonos-game/SKILL.md) to install or update the playable export, including games missing an entry page.
-3. If the platform needs a new model, use [add-comomonos-device](.agents/skills/add-comomonos-device/SKILL.md). Existing devices work through HTML classes alone.
+- [Add a game](.agents/skills/add-comomonos-game/SKILL.md) for a new folder, metadata, gallery order, cover or itch.io link.
+- [Host a game](.agents/skills/host-comomonos-game/SKILL.md) for ROM updates, save compatibility and standalone web exports.
+- [Write a guide](.agents/skills/write-comomonos-guide/SKILL.md) for illustrated instructions, menus or an LCD palette.
+- [Add a device](.agents/skills/add-comomonos-device/SKILL.md) for gallery hardware sprites and pixel alignment.
+- [Maintain the shared player](.agents/skills/maintain-comomonos-player/SKILL.md) for mGBA, controls, screen rendering and close-up devices.
+- [Publish from a game repository](.agents/skills/publish-comomonos-game/SKILL.md) for packaging, GitHub Actions and website PRs.
 
-Both galleries live in `index.html`. Use `#games` for itch.io releases on the cabin floor and `#experiments` for experiments on any platform in the basement (Room 2). Keep `vibes/index.html` as a redirect to `/#experiments` and preserve playable URLs under `/vibes/<slug>/`. The “Meet the troop!” link goes to `/point-and-click-adventure/` and its Comomonos card points to itch.io.
+## Game folders
+
+Use [CONTRIBUTING.md](CONTRIBUTING.md) for the package format, metadata reference and publishing instructions. A new cartridge normally changes only `games/<slug>/`. Include the ROM, `metadata.json`, `cover.png`, `instructions.html` and all linked art and downloads. The slug sets `/#play/<slug>`. The original slug and ROM extension identify existing saves.
+
+Keep releases in `#games` and experiments in `#experiments` (Room 2). Preserve the old `/vibes/` and `/vibes/<slug>/` redirects. New cartridges need no redirects. The hero’s “Meet the troop!” link opens `/point-and-click-adventure/`. Its [gallery card](games/comomonos/metadata.json) goes to itch.io. The standalone adventure has its own runtime.
+
+## How discovery works
+
+- [\_config.yml](_config.yml) sets `data_dir: games`. Jekyll reads each metadata file as `site.data[slug].metadata` and publishes game files at their original paths.
+- [home.html](home.html) renders the root route by including [index.html](index.html) and filling the two gallery markers with [the card template](_includes/cards.html). Keep the markers intact. The build excludes the raw index to avoid duplicate routes.
+- [assets/consoles.js](assets/consoles.js) uses the embedded card data. The local Python server uses [the preview module](_tools/preview.js) to discover folders when the cards have not been rendered. Keep the two renderers in sync when changing card fields. Test Pages output without JavaScript.
+- [assets/player/](assets/player/) contains the shared engine, hardware and UI. Game-specific instructions load on demand. Do not fetch every ROM or guide on the homepage.
 
 ## Preview and verify
 
-Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root or reuse an existing server. Absolute asset paths, JavaScript modules and WebAssembly need an HTTP origin. Check [Our games](http://127.0.0.1:8000/#games), [Our experiments](http://127.0.0.1:8000/#experiments) and the [old Vibes redirect](http://127.0.0.1:8000/vibes/).
+Run `python3 _tools/check_games.py` from the root. Reuse an existing preview or run `python3 -m http.server 8000 --bind 127.0.0.1`. Open [Our games](http://127.0.0.1:8000/#games), [Our experiments](http://127.0.0.1:8000/#experiments) and the affected direct URL. The Python preview requires JavaScript and directory listings. It serves the working tree including repository-only files.
 
-- Check the new card and its neighbors on a phone, tablet and desktop. Test the first card of a new row and check for overlap or horizontal scrolling.
-- Confirm hover and keyboard focus reveal Play, Enter follows the link, one tap launches, a sideways drag tilts without launching, and vertical swipes scroll. Check reduced motion and the linked SVG fallback with JavaScript disabled.
-- Verify the actual destination, console and network requests. Keep previews, screenshots and temporary exports out of the repository.
+Check phone, tablet and desktop layouts, the first card of a new row and horizontal overflow. Check hover, focus, Enter, tap, drag cancellation, scrolling and reduced motion. Verify the destination, console and network. For cartridges, start playing, check controls, pause and reopen, compare the download with the source, and check instructions and saves. Keep screenshots and sample packages outside the repo.
 
-## Publishing
+## Verify the published site
 
-GitHub Pages publishes from `main`. A push triggers deployment. Only push when requested. Preserve `CNAME` and the exclusions in `_config.yml`. Adding `.nojekyll` would bypass those exclusions. A local Python server exposes the working tree, so check the Pages build output to verify publication boundaries.
+The [PR check](.github/workflows/check-games.yml) validates game folders and builds with the GitHub Pages image. To reproduce it locally with Docker, use a temporary destination.
+
+```sh
+site="$(mktemp -d)"
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/src:ro" -v "$site:/site" \
+  -e PAGES_REPO_NWO=comomonos/comomonos.com -e JEKYLL_ENV=production \
+  --entrypoint github-pages ghcr.io/actions/jekyll-build-pages:v1.0.13 \
+  build --source /src --destination /site
+python3 _tools/check_games.py --site "$site"
+python3 -m http.server 8001 --bind 127.0.0.1 --directory "$site"
+```
+
+Preserve `CNAME`, the exclusions in `_config.yml` and the Pages build. Adding `.nojekyll` would skip gallery generation and repository-only exclusions. Keep automation examples under `.github/examples/`. Live website checks belong under `.github/workflows/`.

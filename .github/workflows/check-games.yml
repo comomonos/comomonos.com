@@ -1,0 +1,24 @@
+name: Check game folders
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 _tools/check_games.py
+      - name: Build with the GitHub Pages image
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/site:/site" \
+            -e PAGES_REPO_NWO="$GITHUB_REPOSITORY" -e JEKYLL_ENV=production \
+            --entrypoint github-pages ghcr.io/actions/jekyll-build-pages:v1.0.13 \
+            build --source /src --destination /site
+      - run: python3 _tools/check_games.py --site "$RUNNER_TEMP/site"

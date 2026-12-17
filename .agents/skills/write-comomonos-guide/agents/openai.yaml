@@ -1,0 +1,4 @@
+interface:
+  display_name: "Comomonos Game Guides"
+  short_description: "Write illustrated instructions and style player menus"
+  default_prompt: "Use $write-comomonos-guide to update a cartridge guide and its theme."

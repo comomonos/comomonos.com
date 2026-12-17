@@ -1,0 +1,4 @@
+interface:
+  display_name: "Publish to Comomonos"
+  short_description: "Package game releases for the website using GitHub Actions"
+  default_prompt: "Use $publish-comomonos-game to prepare a game repository for website releases via GitHub Actions."

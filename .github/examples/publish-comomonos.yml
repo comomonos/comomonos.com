@@ -1,0 +1,75 @@
+# Copy into .github/workflows/ in the GAME repository. See CONTRIBUTING.md.
+name: Propose a Comomonos release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SLUG: my-game
+  SITE: comomonos/comomonos.com
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    environment: comomonos
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: project
+
+      # Insert the project's build here if the release files are generated.
+      # Only the public folder project/dist/<slug>/ will be copied.
+      - name: Check release location
+        shell: bash
+        run: |
+          [[ "$SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          test -f "project/dist/$SLUG/metadata.json"
+          test -z "$(find "project/dist/$SLUG" -type l -print -quit)"
+
+      - name: Request a short-lived token for the website
+        uses: actions/create-github-app-token@v3
+        id: website
+        with:
+          client-id: ${{ vars.COMOMONOS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COMOMONOS_APP_PRIVATE_KEY }}
+          owner: comomonos
+          repositories: comomonos.com
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ env.SITE }}
+          ref: main
+          path: website
+          token: ${{ steps.website.outputs.token }}
+
+      - name: Prepare and check the proposed game folder
+        working-directory: website
+        run: |
+          mkdir -p "games/$SLUG"
+          rsync -r --delete --exclude='.*' "../project/dist/$SLUG/" "games/$SLUG/"
+          python3 _tools/check_games.py
+          git add -A -- "games/$SLUG"
+
+      - name: Open a website pull request when the game changed
+        working-directory: website
+        env:
+          GH_TOKEN: ${{ steps.website.outputs.token }}
+        run: |
+          if git diff --cached --quiet; then
+            echo "Website already has this release."
+            exit 0
+          fi
+          branch="games/$SLUG-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update $SLUG from $GITHUB_REPOSITORY"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --repo "$SITE" --base main --head "$branch" \
+            --title "Update $SLUG" \
+            --body "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"

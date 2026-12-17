@@ -1,0 +1,308 @@
+/* AGB-001 front and side references
+   https://commons.wikimedia.org/wiki/File:Game_Boy_Advance_front.jpg
+   https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.jpg */
+[data-device="advance"] .handheld {
+  --w: 224;
+  --h: 120;
+  --limit: 4.8px;
+}
+[data-device="advance"] .housing {
+  --plastic: color-mix(in srgb,var(--shell,#574495) 80%,#180b26);
+  --dark: color-mix(in srgb,var(--plastic) 55%,#140920);
+  --lip: inset .15em .26em .4em #080319b3,-.08em -.32em .36em #0d092da6,.14em .35em .34em #fff7;
+  --silver: linear-gradient(173deg,#fffefa,#c5c6ca 59%,#9b99a1);
+  --molding:
+    url(grain.svg),
+    linear-gradient(90deg,#15082861,transparent 5%,#fff1 7%,transparent 14% 87%,#0d042529 97%,#0004),
+    radial-gradient(ellipse at 32% -12%,#fff2,transparent 66%),
+    radial-gradient(ellipse at 74% 121%,#1207296b,transparent 69%),
+    var(--plastic);
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-device="advance"] .housing::before, [data-device="advance"] .housing::after,
+[data-device="advance"] .crown, [data-device="advance"] .stripe { display: none; }
+[data-device="advance"] .chassis {
+  position: absolute;
+  inset: 0;
+  filter: saturate(1.34)
+    drop-shadow(0 .62em .16em var(--dark))
+    drop-shadow(0 .35em .1em #140d16)
+    drop-shadow(0 1.15em .8em #080421d9)
+    drop-shadow(.75em 4em 5em #090517b0);
+}
+.chassis::before, .chassis::after {
+  content: "";
+  position: absolute;
+}
+[data-layout="wide"] .chassis::before {
+  inset: 14.8% 0 15.1%;
+  border-radius: 7em 7em 10em 10em / 44% 44% 23% 23%;
+  background: linear-gradient(90deg,#a4a1ad,#f7f6f7 1.1%,#bbbabe 2.2% 97%,#fff 98.6%,#87848c);
+  box-shadow: inset 0 -2em 2em #12082363;
+}
+[data-layout="wide"] .chassis::after {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center,transparent 62%,#12082840 92%),
+    var(--molding);
+  -webkit-mask: url(agb-shell.svg) center/100% 100% no-repeat;
+  mask: url(agb-shell.svg) center/100% 100% no-repeat;
+}
+[data-device="advance"] .bezel {
+  --screen: 100em;
+  --gap: 9.5em;
+  inset: 10.8em 51em auto;
+  height: 93.6em;
+  border-radius: 22% 22% 46% 46% / 10% 10% 14% 14%;
+  background: linear-gradient(150deg,#35343a 10%,#15151b 50%,#24232b 90%);
+  box-shadow: 0 -.5em .4em #170f22ac,0 .34em .36em #ffeefc88,0 0 0 .4em var(--dark),
+    inset 0 .3em .3em #fffa,inset 0 0 0 .42em #0e0e14,inset -.26em -.4em .5em #9997a5;
+}
+[data-device="advance"] .lcd { aspect-ratio: 3/2; background: #17171b; }
+[data-device="advance"] .lens-mark {
+  width: 65em;
+  height: 6.7em;
+  bottom: 6.45%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: url(agb-mark.svg) center/contain no-repeat;
+}
+[data-device="advance"] .device-brand {
+  top: 2.1%;
+  left: 50%;
+  transform: translateX(-50%) scaleX(1.1);
+  transform-origin: center;
+  font-size: 4.5em;
+  padding: .03em .42em .09em;
+  color: #ffffff19;
+  text-shadow: -.04em -.05em .045em #1c061789,.05em .06em .045em #ffffff98;
+  border-radius: 1em;
+  box-shadow: inset .08em .12em .12em #190e2959,inset -.04em -.09em .08em #fff5;
+}
+[data-device="advance"] .power {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  top: 10%;
+  left: 106%;
+  font-size: 3em;
+  font-weight: bold;
+  color: #ffffff20;
+  text-shadow: -.065em -.07em .065em #2f102d9c,.035em .05em .06em #fff9;
+}
+[data-device="advance"] .power::before {
+  width: 4em;
+  height: 4em;
+  margin: 0;
+  background: radial-gradient(circle at 43% 38%,#e0ffbc,#72ff4e 24%,#12b438 47%,#06452c 71%);
+  box-shadow: 0 0 .28em .55em #190c23a1,0 .35em .4em .6em #fffa,0 0 2em #66fc6a80;
+}
+[data-device="advance"] .power::after { content: "POWER"; }
+[data-device="advance"] .speaker {
+  height: 20em;
+  width: 26.6em;
+  right: 14.5em;
+  bottom: 23em;
+  transform: rotate(-12deg);
+  background: none;
+}
+[data-device="advance"] .speaker::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 1.55em;
+  border-radius: 3em;
+  --slit: #100819df;
+  background: var(--slit);
+  box-shadow: 0 4.7em var(--slit),0 9.4em var(--slit),0 14.1em var(--slit),0 18.8em var(--slit);
+  filter: drop-shadow(0 -.22em .2em #1f081cac) drop-shadow(0 .28em .22em #fff6);
+}
+[data-device="advance"] .pad { width: 33em; left: 11.7%; top: 41%; }
+[data-device="advance"] .rocker {
+  background-image: url(rocker-silver.svg);
+}
+[data-device="advance"] .rocker i {
+  background: linear-gradient(165deg,#777781,#c7c7cb 40%,#aaa8b1 78%,#fdfaff);
+  clip-path: polygon(50% 3%,97% 93%,4% 93%);
+}
+#player[data-device="advance"] .touch-deck :is([data-key="A"],[data-key="B"]) { width: 17.45em; }
+[data-device="advance"] [data-key="A"] { left: 93%; top: 38.3%; }
+[data-device="advance"] [data-key="B"] { left: 83.5%; top: 44.6%; }
+[data-device="advance"] .touch-deck button span {
+  --surface: radial-gradient(ellipse at 45% 28%,#e2e1df,#c9c8ca 62%,#9c9aa8 88%);
+  --flank: #928f99;
+  --base: #514d5a;
+  color: #c3c2c7;
+  font-size: 47cqw;
+  text-shadow: -.85cqw -1.5cqw 1.2cqw #4b4959,1.3cqw 2cqw 1cqw #fff;
+}
+
+/* Contacts on the left sit in two sloped channels, Start above Select. */
+#player[data-device="advance"] .touch-deck :is([data-key="select"],[data-key="start"]) {
+  width: 29em;
+  height: 13.5em;
+  left: 14.5%;
+  top: 67%;
+  --angle: 12deg;
+  --rubber: var(--silver);
+}
+#player[data-device="advance"] .touch-deck [data-key="select"] { top: 79.5%; }
+[data-device="advance"] .touch-deck :is([data-key="select"],[data-key="start"])::before {
+  width: 100%;
+  left: 0;
+  height: 9.5em;
+  background: #32102915;
+  box-shadow: inset .32em .48em .66em #19071e59,0 .32em .32em #fff6;
+}
+[data-device="advance"] .touch-deck :is([data-key="select"],[data-key="start"])::after {
+  left: auto;
+  right: .6em;
+  height: 8.3em;
+  width: 8.3em;
+  top: calc(50% + 2.05em);
+  transform: translateY(-57%);
+  box-shadow: inset .22em .32em .28em #fffb,0 .62em #74717c,0 .5em .28em 1em #150822bc,.2em .9em .45em 1em #fff5;
+}
+[data-device="advance"] .touch-deck :is([data-key="select"],[data-key="start"]).held::after {
+  transform: translateY(-47%) scale(.97);
+  box-shadow: inset 0 .37em .4em #20132d70,0 .1em #74717c,0 .16em .28em 1em #150822bc,.2em .55em .45em 1em #fff5;
+}
+[data-device="advance"] .key-label {
+  top: 50%;
+  left: 35%;
+  font-size: 3.18em;
+  color: #ffffff35;
+  text-shadow: -.04em -.05em .06em #2a0a23ac,.04em .04em .06em #fff7;
+  transform: translate(-50%,-76%) rotate(var(--angle));
+  transform-origin: center;
+}
+#player[data-device="advance"] .shoulder {
+  left: 12.6%;
+  top: 6.8%;
+  width: 40em;
+  height: max(44px,12em);
+  color: #777682;
+  text-shadow: 0 .24em .2em #fff;
+}
+#player[data-device="advance"] [data-key="R"] { left: 87.4%; }
+.shoulder::after {
+  content: attr(data-key);
+  position: absolute;
+  inset: 50% 0 auto;
+  font: bold 3.1em/1.94 Arial,sans-serif;
+  border-radius: 4em 4em 1em 1em;
+  background: var(--silver);
+  box-shadow: inset .1em .35em .35em #fffc,inset 0 -.36em .45em #5049579c,0 .28em .2em #200f309c;
+  transform: translateY(-72%) rotate(-7deg);
+}
+[data-key="R"]::after { transform: translateY(-72%) rotate(7deg); }
+.shoulder.held::after { translate: 0 .36em; filter: brightness(.81); }
+@media (prefers-reduced-motion:no-preference) {
+  .touch-deck .shoulder::after { transition: translate 115ms ease-out,filter 115ms ease-out; }
+}
+.player-panel .advance-only a { color: var(--accent); text-decoration: underline; }
+
+/* Folded control layout for narrow screens. Both halves still share
+   the same controls, renderer and live game when the window rotates. */
+[data-device="advance"] [data-layout="fold"] {
+  --w: 100;
+  --h: 164;
+  --limit: calc(480px / 82);
+}
+[data-layout="fold"] .chassis::before, [data-layout="fold"] .chassis::after {
+  inset: 0 0 auto;
+  height: 49.8%;
+  border-radius: 6em 6em 3em 3em;
+  background: var(--molding);
+  box-shadow: inset .18em .25em .42em #fffb,inset -.22em -.5em .48em #190f236b,inset -.6em -1em 1.6em #15051457;
+}
+[data-layout="fold"] .chassis::after {
+  inset: auto 0 0;
+  border-radius: 3em 3em 7em 7em;
+}
+[data-device="advance"] [data-layout="fold"] .bezel {
+  --screen: 82em;
+  --gap: 5.7em;
+  inset: 4.3em 4.4em auto;
+  height: 70.7em;
+  border-radius: 3em;
+}
+[data-layout="fold"] .lens-mark { bottom: 3.2%; width: 52em; }
+[data-device="advance"] [data-layout="fold"] .power {
+  left: 87.6%;
+  top: 118%;
+}
+[data-layout="fold"] .power::after { display: none; }
+[data-device="advance"] [data-layout="fold"] .device-brand {
+  top: 54.45%;
+  font-size: 4em;
+}
+[data-layout="fold"] .touch-deck::before {
+  content: "";
+  position: absolute;
+  left: 2em;
+  top: 78em;
+  width: 96em;
+  height: 8em;
+  border-radius: 3em;
+  background:
+    linear-gradient(90deg,transparent 28%,#130322a8 28.5%,#fff5 29%,transparent 29.5% 70%,#1a07239e 70.5%,#fff6 71%,transparent 71.5%),
+    linear-gradient(#1b102655,#fff4 21%,#fff1 39%,#0e071550 89%,#10091eaf),var(--plastic);
+  box-shadow: 0 .45em .33em #09071b82;
+}
+#player[data-device="advance"] [data-layout="fold"] .shoulder {
+  left: 16%;
+  top: 84em;
+  width: 25em;
+  max-height: 18em;
+}
+#player[data-device="advance"] [data-layout="fold"] [data-key="R"] { left: 84%; }
+[data-layout="fold"] .shoulder::after { transform: translateY(-86%); }
+[data-device="advance"] [data-layout="fold"] .pad { left: 22%; top: 69%; width: 31.7em; }
+[data-layout="fold"] [data-key="A"] { left: 86%; top: 66.5%; }
+[data-layout="fold"] [data-key="B"] { left: 66%; top: 71%; }
+[data-device="advance"] [data-layout="fold"] .speaker {
+  width: 15em;
+  height: 8.5em;
+  transform: none;
+  right: 42.5em;
+  top: 76%;
+}
+[data-layout="fold"] .speaker::before {
+  height: 1.15em;
+  box-shadow: 0 2.45em var(--slit),0 4.9em var(--slit),0 7.35em var(--slit);
+}
+#player[data-device="advance"] [data-layout="fold"] .touch-deck :is([data-key="select"],[data-key="start"]) {
+  width: 24em;
+  height: max(44px,17em);
+  top: 89%;
+  left: 36%;
+  --angle: 0deg;
+}
+#player[data-device="advance"] [data-layout="fold"] .touch-deck [data-key="start"] { left: 64%; }
+[data-device="advance"] [data-layout="fold"] .touch-deck :is([data-key="select"],[data-key="start"])::before {
+  left: 27%;
+  width: 46%;
+  height: 11em;
+  border-radius: 10em;
+}
+[data-device="advance"] [data-layout="fold"] .touch-deck :is([data-key="select"],[data-key="start"])::after {
+  top: 50%;
+  right: 50%;
+  margin-right: -4.15em;
+}
+[data-layout="fold"] .key-label { top: calc(50% + 2.9em); left: 50%; font-size: 3.3em; }
+@container stage (max-height: 470px) or (max-width: 720px) {
+  #player[data-device="advance"] [data-layout="wide"] .touch-deck :is([data-key="A"],[data-key="B"]) { width: 19.8em; }
+  [data-layout="wide"] [data-key="A"] { left: 92.4%; top: 37%; }
+  [data-layout="wide"] [data-key="B"] { left: 83.3%; top: 46%; }
+  #player[data-device="advance"] [data-layout="wide"] .touch-deck :is([data-key="select"],[data-key="start"]) {
+    width: 30em;
+    height: 16.8em;
+    top: 65.6%;
+  }
+  #player[data-device="advance"] [data-layout="wide"] .touch-deck [data-key="select"] { top: 80.5%; }
+  [data-layout="wide"] .key-label { font-size: 3.6em; }
+}
