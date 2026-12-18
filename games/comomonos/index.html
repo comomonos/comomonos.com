@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Comomonos • A tiny point and click adventure</title>
+  <meta name="description" content="Meet the troop, explore the treehouse and find two hidden games in a tiny point and click adventure.">
+  <meta name="theme-color" content="#0c0c1d">
+  <link rel="canonical" href="https://comomonos.com/games/comomonos/">
+  <link rel="icon" href="/assets/monkey.svg">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/player/player.css">
+  <link rel="stylesheet" href="adventure.css">
+  <link rel="stylesheet" href="monitor.css">
+  <script type="module" src="adventure.js"></script>
+</head>
+<body>
+  <main id="player" aria-label="Comomonos adventure">
+    <header class="player-bar">
+      <a id="leave-game" href="/#games" title="Back to games" aria-label="Back to games">
+        <svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span>
+      </a>
+      <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io" hidden>
+        <svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg>
+      </a>
+      <button id="display" aria-expanded="false" aria-label="CRT settings" aria-controls="settings" title="CRT settings">
+        <svg viewBox="0 0 20 18" aria-hidden="true">
+          <path fill-rule="evenodd" d="M1 0h18v1h1v12h-1v1h-7v2h4v2H4v-2h4v-2H1v-1H0V1h1zM2 2v10h16V2z"/>
+          <path d="M4 4h12v1H4zm0 3h12v1H4zm0 3h12v1H4z"/>
+        </svg>
+        <span>CRT</span>
+      </button>
+      <button id="fullscreen" title="Enter fullscreen" aria-label="Enter fullscreen" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path class="enter" d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/>
+          <path class="exit" d="M4 0h2v6H0V4h4zm6 0h2v4h4v2h-6zM0 10h6v6H4v-4H0zm10 0h6v2h-4v4h-2z"/>
+        </svg>
+      </button>
+    </header>
+    <div class="workspace">
+      <svg class="profile" aria-hidden="true">
+        <defs>
+          <clipPath id="bulb" clipPathUnits="objectBoundingBox">
+            <path d="M.065 .027 Q.5 -.025 .935 .027 Q.98 .032 .985 .085 Q1.015 .5 .985 .915 Q.98 .968 .935 .973 Q.5 1.025 .065 .973 Q.02 .968 .015 .915 Q-.015 .5 .015 .085 Q.02 .032 .065 .027Z"/>
+          </clipPath>
+        </defs>
+      </svg>
+      <div class="monitor">
+        <div class="foot" aria-hidden="true"></div>
+        <div class="cabinet" aria-hidden="true"></div>
+        <div class="tube">
+          <div class="lip" aria-hidden="true"></div>
+          <div class="glass">
+            <div id="stage">
+              <div id="screen">
+                <iframe title="Play Comomonos" width="320" height="200"></iframe>
+                <canvas id="output" aria-hidden="true" hidden></canvas>
+                <noscript>Enable JavaScript to play Comomonos.</noscript>
+              </div>
+            </div>
+            <div class="overlay" hidden>
+              <aside id="settings" aria-labelledby="crt-heading">
+                <header>
+                  <h1 id="crt-heading">Picture</h1>
+                  <button id="power" role="switch" aria-label="CRT filter" aria-checked="true">On</button>
+                  <button id="close" aria-label="Close settings">×</button>
+                </header>
+                <div id="tuning">
+                  <div class="presets" role="group" aria-label="Presets">
+                    <button data-preset="monitor">Monitor</button>
+                    <button data-preset="tv">TV</button>
+                    <button data-preset="arcade">Arcade</button>
+                  </div>
+                  <label>Scanlines <span aria-hidden="true"></span><input type="range" id="lines"></label>
+                  <label>RGB mask <span aria-hidden="true"></span><input type="range" id="mask"></label>
+                  <label>Glow <span aria-hidden="true"></span><input type="range" id="glow"></label>
+                  <label>Vignette <span aria-hidden="true"></span><input type="range" id="vignette"></label>
+                  <div class="readout">
+                    <span>RGB &nbsp; 320 × 200</span>
+                    <button id="reset">Reset</button>
+                  </div>
+                </div>
+                <p id="unavailable" hidden>CRT effects unavailable. Playing with original pixels.</p>
+              </aside>
+            </div>
+            <button id="wake" aria-label="Wake monitor" hidden></button>
+          </div>
+        </div>
+        <div class="console">
+          <div class="badge" aria-hidden="true"><b>COMOMONOS</b><small>VGA Color Display</small></div>
+          <div class="keys" role="group" aria-label="Monitor controls">
+            <button id="menu" aria-label="Picture menu" aria-controls="settings" aria-expanded="false" title="Picture menu"><span>MENU</span></button>
+            <button data-move="-1" aria-label="Previous setting" title="Previous setting"><span>▲</span></button>
+            <button data-move="1" aria-label="Next setting" title="Next setting"><span>▼</span></button>
+            <button data-adjust="-1" aria-label="Decrease setting" title="Decrease"><span>−</span></button>
+            <button data-adjust="1" aria-label="Increase setting" title="Increase"><span>+</span></button>
+          </div>
+          <div class="indicator" aria-hidden="true"></div>
+          <button id="standby" title="Turn monitor off" aria-label="Turn monitor off" disabled>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M6 4a7 7 0 1 0 8 0M10 1v9" fill="none" stroke="currentColor" stroke-width="2.3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
