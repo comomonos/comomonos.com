@@ -4,11 +4,11 @@ The homepage, player and playable exports are static. GitHub Pages builds from `
 
 ## Starting a fresh session
 
-Use the [README](README.md) for a runnable tour and source map. Check `git status --short --branch` and recent commits for the affected paths. Preserve existing edits. Read the relevant skill below, including when automatic skill discovery is unavailable. Everything needed for a local preview is in this checkout.
+Check `git status --short --branch` and the history of the affected area, for example `git log -5 --oneline -- games/comomonos/`. Preserve existing edits. Read the relevant skill below, including when automatic skill discovery is unavailable. Everything needed for a [local preview](#preview-and-verify) is in this checkout.
 
 The treehouse is the visual reference. Use native pixel art for the rooms and gallery, then realistic hardware for the close-up players. Keep the device itself clickable, the screens unobstructed and the UI usable by touch. “Meet the troop!” launches the adventure. The chase and “Made with ♥ big chunky pixels” credit finish the page.
 
-Keep decisions that will matter in the next clone with the code. Update the relevant skill when a design choice or workflow changes, [CONTRIBUTING.md](CONTRIBUTING.md) for publishing changes and the README for new entry points. Record the reason for a non-obvious change and any remaining verification in the commit or PR. Keep chat transcripts, credentials and machine-specific paths out of the repo.
+Write [README.md](README.md) for people who want to play the games or run the site. Keep agent instructions here and detailed workflows in the relevant skills. Update [CONTRIBUTING.md](CONTRIBUTING.md) when publishing changes. Record the reason for a non-obvious change and any remaining verification in the commit or PR. Keep chat transcripts, credentials and machine-specific paths out of the repo.
 
 ## Choose a workflow
 
