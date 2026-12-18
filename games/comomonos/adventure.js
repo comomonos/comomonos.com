@@ -11,9 +11,9 @@ const power = find('#power');
 const sliders = [...panel.querySelectorAll('input')];
 const buttons = [...panel.querySelectorAll('[data-preset]')];
 const presets = {
-  monitor: {lines:32, mask:18, glow:24, vignette:22},
-  tv:      {lines:42, mask:28, glow:80, vignette:52},
-  arcade:  {lines:64, mask:58, glow:46, vignette:32}
+  monitor: {lines:32, mask:18, glow:24, vignette:22, curve:55},
+  tv:      {lines:42, mask:28, glow:80, vignette:52, curve:90},
+  arcade:  {lines:64, mask:58, glow:46, vignette:32, curve:72}
 };
 const key = 'player/comomonos/crt';
 let saved;
@@ -206,8 +206,8 @@ update();
 
 // The original SDL export sizes itself to its window and letterboxes to an
 // integer scale. Give it a 320 × 200 window, isolated from the toolbar's keys.
-// Scale the entire input surface with the image so clicks and taps line up.
-let source, lastWidth, lastHeight;
+// SDL receives coordinates inside the iframe, before its CSS transform.
+let source, lastWidth, lastHeight, area;
 function layout() {
   // Zooming out on a 1x monitor can make the backing buffer smaller than
   // the game. Keep at least one device pixel per native pixel.
@@ -227,6 +227,8 @@ function layout() {
   const scale = Math.max(1,Math.floor(Math.min(lastWidth/320,lastHeight/200)));
   const x = Math.floor((lastWidth - 320 * scale) / 2);
   const y = Math.floor((lastHeight - 200 * scale) / 2);
+  const dx = frame.width / lastWidth, dy = frame.height / lastHeight;
+  area = {cx:(x + 160*scale)*dx, cy:(y + 100*scale)*dy, rx:160*scale*dx, ry:100*scale*dy};
   const sx = width / (320 * scale), sy = height / (200 * scale);
   frame.style.transform = 'translate(' + (-x*sx) + 'px,' + (-y*sy) + 'px) scale(' +
     sx*lastWidth/frame.width + ',' + sy*lastHeight/frame.height + ')';
@@ -240,6 +242,14 @@ layout();
 frame.addEventListener('load', () => {
   const runtime = frame.contentWindow;
   if (!runtime.MainLoop) return;
+  function mapPointer(event) {
+    if (!output.hidden && area && document.fullscreenElement !== frame && event.target === source) {
+      filter?.mapPointer(event,area);
+    }
+  }
+  for (const type of ['pointerenter','pointermove','pointerdown','pointerup','mousemove']) {
+    runtime.addEventListener(type,mapPointer,true);
+  }
   // Asyncify can temporarily own the loop while the game waits. Pause at
   // the next frame boundary so its pending wake-up cannot undo standby.
   runtime.MainLoop.preMainLoop.push(() => {

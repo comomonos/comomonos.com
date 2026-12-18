@@ -1,5 +1,4 @@
-// Sample the centres of SDL's integer-scaled pixels, even at fractional
-// browser zoom. Keep the beam straight so the software cursor stays accurate.
+// The beam and SDL input both map a point on the glass to the same texel.
 const vertex = `
 attribute vec2 point;
 varying vec2 uv;
@@ -8,11 +7,12 @@ void main() {
   uv = vec2(.5 + .5 * point.x, .5 - .5 * point.y);
 }`;
 
+const cornerRadius = 6;
 const fragment = `
 precision highp float;
 varying vec2 uv;
 uniform sampler2D frame;
-uniform vec2 source, origin;
+uniform vec2 source, origin, bend;
 uniform float scale, density;
 uniform float lines, mask, glow, vignette;
 const vec2 size = vec2(320., 200.);
@@ -23,7 +23,21 @@ vec3 samplePixel(vec2 p) {
 }
 
 void main() {
-  vec2 pixel = uv * size;
+  // The face of the tube bulges at both axes. Bow the raster inwards at
+  // the corners, keeping the full image and the centre of each edge.
+  vec2 glass = uv * 2. - 1.;
+  vec2 raster = glass * (1. + bend * glass.yx * glass.yx);
+  vec2 pixel = (raster * .5 + .5) * size;
+  // Round the corners in game pixels. Feather just the beam boundary,
+  // independently of the scale of the monitor.
+  const float radius = ${cornerRadius}.;
+  vec2 q = abs(pixel - .5 * size) - .5 * size + radius;
+  float edge = radius - length(max(q, 0.)) - min(max(q.x, q.y), 0.);
+  float coverage = smoothstep(-.75, .75, edge * density);
+  if (coverage == 0.) {
+    gl_FragColor = vec4(0.);
+    return;
+  }
   vec2 p = floor(pixel);
   vec2 d = fract(pixel) - .5;
   vec3 c = samplePixel(p);
@@ -42,14 +56,14 @@ void main() {
   vec3 phosphor = 1. - step(.5, abs(stripe - vec3(0., 1., 2.)));
   c *= 1. + (phosphor - .3333) * mask * smoothstep(1.5, 3., density) * .75;
 
-  vec2 corner = uv * 2. - 1.;
-  float falloff = .5 * dot(corner, corner);
+  float falloff = .5 * dot(glass, glass);
   c *= 1. - .85 * vignette * falloff * falloff;
-  gl_FragColor = vec4(c, 1.);
+  c *= .70 + .30 * smoothstep(0., 5., edge);
+  gl_FragColor = vec4(c * coverage, coverage);
 }`;
 
 export function crt(output) {
-  const gl = output.getContext('webgl', {alpha:false, antialias:false, depth:false});
+  const gl = output.getContext('webgl', {alpha:true, antialias:false, depth:false});
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
@@ -71,9 +85,35 @@ export function crt(output) {
   for (const p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER]) gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
   for (const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
   const uniform = key => gl.getUniformLocation(program,key);
+  let bendX, bendY;
   return {
     tune(settings) {
       for (const key of ['lines','mask','glow','vignette']) gl.uniform1f(uniform(key),settings[key] / 100);
+      const curve = settings.curve / 100;
+      bendX = .065 * curve;
+      bendY = .14 * curve;
+      gl.uniform2f(uniform('bend'),bendX,bendY);
+    },
+    mapPointer(event, area) {
+      const x = (event.clientX - area.cx) / area.rx;
+      const y = (event.clientY - area.cy) / area.ry;
+      const u = x * (1 + bendX * y * y);
+      const v = y * (1 + bendY * x * x);
+      if (event.type === 'pointerdown') {
+        const dx = Math.max(0, (Math.abs(u) - 1) * 160 + cornerRadius);
+        const dy = Math.max(0, (Math.abs(v) - 1) * 100 + cornerRadius);
+        if (Math.hypot(dx,dy) > cornerRadius) {
+          event.stopPropagation();
+          return;
+        }
+      }
+      if (!bendX) return;
+      // Preserve the original pointer ID, capture, pressure and user gesture
+      // for SDL audio and fullscreen. Only the canvas coordinates change.
+      Object.defineProperties(event, {
+        clientX: {value: area.cx + u * area.rx},
+        clientY: {value: area.cy + v * area.ry}
+      });
     },
     resize(source,scale,x,y) {
       gl.viewport(0,0,output.width,output.height);

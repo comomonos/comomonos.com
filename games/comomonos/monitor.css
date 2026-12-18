@@ -127,14 +127,12 @@
   z-index: 1;
 }
 .monitor .glass::after { z-index: 2; }
-#screen.filtered { border-radius: 3% / 5%; box-shadow: 0 0 1.1em #111526; }
-#screen.filtered::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 1.4em #01020c66;
-}
+/* The shader leaves the unlit corners transparent. Keep the SDL canvas
+   available for input without showing its flat image behind the glass. */
+#screen.filtered { background: transparent; }
+#screen.filtered iframe { opacity: 0; }
+#screen.filtered iframe:fullscreen { opacity: 1; }
+#screen.filtered iframe:-webkit-full-screen { opacity: 1; }
 .console {
   position: absolute;
   inset: 72.65em 4.8em auto;
