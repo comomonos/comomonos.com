@@ -295,6 +295,7 @@ function launch(game, leave) {
     try {
       const machine = await boot(game,audio,signal,warn);
       if (!machine || signal.aborted) return;
+      video.setNativeColor(machine.nativeColor);
       if (!warning) message.hidden = true;
       emulator = machine;
       update();

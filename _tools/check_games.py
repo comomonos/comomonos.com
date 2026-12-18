@@ -1,5 +1,6 @@
 """Check game folders and optionally verify the site emitted by GitHub Pages."""
 import argparse
+import filecmp
 import json
 import re
 from html.parser import HTMLParser
@@ -143,12 +144,24 @@ def check_build(site, games):
     check_vibes(site)
     for slug in games:
         require(check(site / "games" / slug) == games[slug], f"Missing published files for {slug}")
+        if "rom" in games[slug]:
+            path = Path("games", slug, games[slug]["rom"])
+            require(filecmp.cmp(ROOT / path, site / path, shallow=False), f"Published {path} differs")
+    for name in ("game.js", "game.wasm", "runtime.html", "index.html"):
+        path = Path("games/comomonos", name)
+        require(filecmp.cmp(ROOT / path, site / path, shallow=False), f"Published {path} differs")
     for private in ("AGENTS.md", "CONTRIBUTING.md", ".agents", "_tools", ".github", "_includes", "home.html"):
         require(not (site / private).exists(), f"Unexpected publication of {private}")
     require((site / "CNAME").read_bytes() == (ROOT / "CNAME").read_bytes(), "CNAME differs")
 
 
 def main():
+    require(not (ROOT / ".nojekyll").exists(), "Pages must build the galleries with Jekyll")
+    require(not (ROOT / "point-and-click-adventure").exists(), "Keep the adventure in games/comomonos")
+    adventure = ROOT / "games/comomonos"
+    size = (adventure / "game.wasm").stat().st_size
+    require(f"var BYTES = {size}," in (adventure / "runtime.html").read_text(),
+            "The adventure loading size differs from game.wasm")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, help="directory containing a local Pages build")
     args = parser.parse_args()

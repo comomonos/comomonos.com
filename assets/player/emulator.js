@@ -133,6 +133,8 @@ function cartridge(m, path, rom, audio, warn) {
   restore();
   if (advance) m._mgbawasm_reset();
   return {
+    // A dual-mode cartridge can ship as .gb and share saves across shells.
+    nativeColor: !advance && (rom[0x143] === 0x80 || rom[0x143] === 0xc0),
     key(name, pressed) {
       if (pressed) mask |= keys[name];
       else mask &= ~keys[name];

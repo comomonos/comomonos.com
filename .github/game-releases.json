@@ -1,0 +1,18 @@
+{
+  "comomonos": {
+    "sha256": "b94e543ca37ce9e85ddb3248df1e3fe5f37cfaf3c5e6df24b40e77b9c9b4e487",
+    "tag": "v1.1.1"
+  },
+  "grimfish": {
+    "sha256": "5959c9698a8ae7e0c1542c1fcd69b4a3b7f2464d7c53b9694ad532e48faeed9f",
+    "tag": "v0.5.0"
+  },
+  "grimgate-dx": {
+    "sha256": "425e332eb51a42237160b3c2e7cfb1b2f278df7cf5d78fb5d866b217daf40d7d",
+    "tag": "v0.5.0"
+  },
+  "gritmoon": {
+    "sha256": "82f1141d594632307844d8495a0dc599f1f1829acc883737d129c1ece3172269",
+    "tag": "v0.3"
+  }
+}

@@ -9,7 +9,13 @@ The homepage, player and playable exports are static. GitHub Pages builds from `
 - [Write a guide](.agents/skills/write-comomonos-guide/SKILL.md) for illustrated instructions, menus or an LCD palette.
 - [Add a device](.agents/skills/add-comomonos-device/SKILL.md) for gallery hardware sprites and pixel alignment.
 - [Maintain the shared player](.agents/skills/maintain-comomonos-player/SKILL.md) for mGBA, controls, screen rendering and close-up devices.
-- [Publish from a game repository](.agents/skills/publish-comomonos-game/SKILL.md) for packaging, GitHub Actions and website PRs.
+- [Publish releases](.agents/skills/publish-comomonos-game/SKILL.md) for automatic imports, GitHub Actions, onboarding and rollback.
+
+## Automatic game releases
+
+[Sync game releases](.github/workflows/sync-releases.yml) checks Comomonos, Gritmoon, Grimfish and Grimgate DX on an hourly schedule. [The importer](_tools/sync_releases.py) updates existing binaries and [release digests](.github/game-releases.json). This list only controls automatic imports. Jekyll discovers games independently.
+
+Keep the game folders, CRT launcher, art and instructions under website control. Leave experiments and standalone Vibes exports out of release automation. Never deploy from a game repository straight to website `main`. See [setup, checks and recovery](CONTRIBUTING.md#automatic-game-releases). Run `python3 -B -m unittest discover -s _tools` for importer changes. Keep credentials out of PR workflows.
 
 ## Game folders
 

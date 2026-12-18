@@ -9,7 +9,7 @@ Use [assets/consoles.js](../../../assets/consoles.js) for gallery metadata and [
 
 - `player.js` handles deep links, focus, guide loading, pause, restart, rotation and closing. The guide and ROM are separate lazy requests. Check return to the correct section for direct links as well as card launches.
 - `emulator.js` loads mGBA and handles frames, sound and battery storage. The stable identity is `<slug>.<extension>/sram`. Preserve the legacy JSON `/extram` and standalone Advance import paths. Use isolated test saves. Check reload and restart.
-- `screen.js` has WebGL and software paths. Verify 160 × 144 for GB and GBC and 240 × 160 for GBA. Switching a `.gb` device updates the shell and palette in place, even when paused. Native Color and Advance keep their own colors.
+- `screen.js` has WebGL and software paths. Verify 160 × 144 for GB and GBC and 240 × 160 for GBA. Switching a `.gb` device updates the shell and palette in place, even when paused. Dual-mode ROMs such as Gritmoon v0.3 use the header's Color flag, regardless of extension. Color shows native pixels, Classic maps brightness to four green shades. Test the previous version's save and preserve the original `.gb` key.
 - `input.js` merges keyboard, controller and individual touch sources. Test simultaneous movement and action, short taps, releasing on blur and Xbox View/Menu in standard and raw mappings. Advance adds shoulder buttons.
 - `handheld.css` covers DMG and Color. The horizontal DMG has Select and Start under the D-pad and Color has them under A and B. `advance.css` covers wide and folding layouts. Check physical button travel, labels, thumb targets and toolbar overlap.
 

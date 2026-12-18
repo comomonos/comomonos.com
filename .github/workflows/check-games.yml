@@ -1,6 +1,10 @@
 name: Check game folders
 
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/**', '_tools/**']
 
 permissions:
   contents: read
@@ -9,10 +13,16 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - run: python3 -B -m unittest discover -s _tools
       - run: python3 _tools/check_games.py
+      - run: node _tools/check_cartridges.cjs
+      - name: Validate the adventure runtime without executing the downloaded code
+        run: |
+          node --check games/comomonos/game.js
+          node -e "new WebAssembly.Module(require('node:fs').readFileSync('games/comomonos/game.wasm'))"
       - name: Build with the GitHub Pages image
         run: |
           mkdir -p "$RUNNER_TEMP/site"

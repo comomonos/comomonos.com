@@ -1,0 +1,143 @@
+name: Sync game releases
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      game:
+        type: choice
+        description: Latest stable release to check
+        options: [all, gritmoon, comomonos, grimfish, grimgate-dx]
+        default: all
+      preview:
+        type: boolean
+        description: Validate changes without opening or merging a PR
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: sync-game-releases
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'comomonos/comomonos.com' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (vars.COMOMONOS_APP_CLIENT_ID != '' && vars.COMOMONOS_SYNC_PAUSED != 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        game: ${{ fromJSON(inputs.game && inputs.game != 'all' && format('["{0}"]', inputs.game) || '["gritmoon","comomonos","grimfish","grimgate-dx"]') }}
+    env:
+      GAME: ${{ matrix.game }}
+    steps:
+      - name: Confirm the source and installation
+        env:
+          CLIENT_ID: ${{ vars.COMOMONOS_APP_CLIENT_ID }}
+        run: |
+          case "$GAME" in
+            gritmoon|comomonos|grimfish|grimgate-dx) ;;
+            *) exit 1 ;;
+          esac
+          test -n "$CLIENT_ID" || { echo "::error::Set up the website release App as described in CONTRIBUTING.md"; exit 1; }
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # A previous game in this run may already have merged.
+          ref: main
+          persist-credentials: false
+
+      - name: Read one game's releases
+        id: source
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.COMOMONOS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COMOMONOS_APP_PRIVATE_KEY }}
+          owner: comomonos
+          repositories: ${{ matrix.game }}
+          permission-contents: read
+
+      - name: Verify the release and import only the expected files
+        id: import
+        env:
+          GH_TOKEN: ${{ steps.source.outputs.token }}
+        run: python3 -B _tools/sync_releases.py "$GAME" --github-output "$GITHUB_OUTPUT"
+
+      - name: Validate changes before requesting website access
+        if: steps.import.outputs.tag
+        env:
+          FILES: ${{ steps.import.outputs.paths }}
+        run: |
+          read -ra paths <<< "$FILES"
+          git add -- "${paths[@]}"
+          git diff --cached --stat
+          git diff --cached --check
+          python3 -B _tools/check_games.py
+          python3 -B -m unittest discover -s _tools
+
+      - name: Request website access for this update
+        id: site
+        if: steps.import.outputs.tag && !inputs.preview
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.COMOMONOS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COMOMONOS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Propose the verified release
+        id: propose
+        if: steps.site.outputs.token
+        env:
+          GH_TOKEN: ${{ steps.site.outputs.token }}
+          TAG: ${{ steps.import.outputs.tag }}
+        run: |
+          branch="releases/$GAME-$TAG"
+          title="Update $GAME to $TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$title"
+          gh auth setup-git
+          # Never replace an existing branch or merge somebody else's changes.
+          git push origin "HEAD:refs/heads/$branch"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=main -f head="$branch" \
+            -f title="$title" -f body="Verified $GAME $TAG against the published asset digest." --jq .number)
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the website PR build on the exact commit
+        if: steps.propose.outputs.pr
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.propose.outputs.sha }}
+        run: |
+          while true; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check-games.yml/runs?event=pull_request&head_sha=$SHA" \
+              --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$result" in
+              success) break ;;
+              pending) sleep 10 ;;
+              *) echo "::error::Website PR build returned $result"; exit 1 ;;
+            esac
+          done
+
+      - name: Merge only the checked commit
+        if: steps.propose.outputs.pr
+        env:
+          GH_TOKEN: ${{ steps.site.outputs.token }}
+          SHA: ${{ steps.propose.outputs.sha }}
+          PR: ${{ steps.propose.outputs.pr }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          test "$base" = "$(git rev-parse HEAD^)"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
+            -f sha="$SHA" -f merge_method=squash --jq '.merged' | grep -qx true

@@ -22,7 +22,10 @@ uniform bool monochrome;
 uniform vec3 ink[4];
 void main() {
   vec3 c = texture2D(frame,uv).rgb;
-  if (monochrome) c = c.r < .16 ? ink[0] : c.r < .5 ? ink[1] : c.r < .84 ? ink[2] : ink[3];
+  if (monochrome) {
+    float light = dot(c,vec3(.25,.625,.125));
+    c = light < 1./6. ? ink[0] : light < .5 ? ink[1] : light < 5./6. ? ink[2] : ink[3];
+  }
   vec2 pixel = fract(uv * nativeSize);
   // Cover a quarter of each cell, including fractional output scales.
   vec2 span = nativeSize / resolution;
@@ -111,7 +114,8 @@ function software(canvas, display, width, height) {
       image.data.set(frame);
       if (ink) {
         for (let i=0;i<frame.length;i+=4) {
-          const color = ink[Math.round(frame[i]/85)];
+          const light = (2 * frame[i] + 5 * frame[i+1] + frame[i+2]) / 8;
+          const color = ink[Math.round(light/85)];
           image.data[i]=color[0]; image.data[i+1]=color[1]; image.data[i+2]=color[2];
         }
       }
@@ -130,7 +134,7 @@ export function screen(display, type, signal) {
     return canvas;
   }
   let frame, renderer, observer;
-  let device = type, colorPalette = color;
+  let device = type, colorPalette = color, nativeColor = false;
   const canvas = surface();
   const gl = canvas.getContext('webgl', {alpha:false, antialias:false, preserveDrawingBuffer:true});
   if (gl) {
@@ -150,7 +154,7 @@ export function screen(display, type, signal) {
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
     }
-    const palette = device === 'classic' ? mono : colorPalette;
+    const palette = device === 'classic' ? mono : nativeColor ? null : colorPalette;
     renderer.configure(type === 'classic' ? palette : null);
     if (frame) renderer.render(frame);
   }
@@ -166,6 +170,10 @@ export function screen(display, type, signal) {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }, {once:true});
   return {
+    setNativeColor(enabled) {
+      nativeColor = enabled;
+      if (type === 'classic') refresh();
+    },
     setColorPalette(shades) {
       colorPalette = shades;
       // The guide may arrive after the player has already switched to Color.

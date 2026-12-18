@@ -5,6 +5,8 @@ description: Install or replace a game ROM, homepage web export or standalone Vi
 
 # Host a game build
 
+Check [automatic releases](../../../CONTRIBUTING.md#automatic-game-releases) first. Use the [publishing skill](../publish-comomonos-game/SKILL.md) for an enrolled game. The website imports only release binaries and records the upstream digest. A manual binary replacement without the matching release record can leave the site out of sync.
+
 ## Game Boy family
 
 Package one distributable ROM according to [CONTRIBUTING.md](../../../CONTRIBUTING.md). Use the actual build, compare the bytes with the supplied cartridge and preserve any relevant license notices. Use the shared mGBA runtime in [assets/player/mgba/](../../../assets/player/mgba/). A new game only needs its [game folder](../add-comomonos-game/SKILL.md) and [guide](../write-comomonos-guide/SKILL.md).
