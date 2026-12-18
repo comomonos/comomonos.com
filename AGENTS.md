@@ -15,7 +15,13 @@ The homepage, player and playable exports are static. GitHub Pages builds from `
 
 Use [CONTRIBUTING.md](CONTRIBUTING.md) for the package format, metadata reference and publishing instructions. A new cartridge normally changes only `games/<slug>/`. Include the ROM, `metadata.json`, `cover.png`, `instructions.html` and all linked art and downloads. The slug sets `/#play/<slug>`. The original slug and ROM extension identify existing saves.
 
-Keep releases in `#games` and experiments in `#experiments` (Room 2). Preserve the old `/vibes/` and `/vibes/<slug>/` redirects. New cartridges need no redirects. The hero’s “Meet the troop!” link opens `/point-and-click-adventure/`. Its [gallery card](games/comomonos/metadata.json) goes to itch.io. The standalone adventure has its own runtime.
+Keep releases in `#games` and experiments in `#experiments` (Room 2). The hero’s “Meet the troop!” link opens `/point-and-click-adventure/`. Its [gallery card](games/comomonos/metadata.json) goes to itch.io. The standalone adventure has its own runtime.
+
+## Vibes
+
+Keep `/vibes/` independent and unlinked from the main site. For rough prototypes, put the complete static export under `vibes/<folder>/` with its own `index.html`. [vibes.html](vibes.html) generates the directory on GitHub Pages. Leave `vibes/index.html` free for that output. The Python source preview shows a plain directory listing. Check the styled list in the Pages build.
+
+The original Ashgate GB, Ashgate GBC, Gravebell and Gutshift pages in `vibes/` coexist with the shared-player editions in `games/`. Keep their files and URLs independent. See [the Vibes instructions](CONTRIBUTING.md#standalone-vibes-projects).
 
 ## How discovery works
 

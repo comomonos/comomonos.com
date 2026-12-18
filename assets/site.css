@@ -389,7 +389,7 @@ footer p svg { width: 20px; height: 18px; color: #ff857a; }
 footer div { justify-self: end; gap: 24px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Deep links, including /vibes/, should arrive directly on their floor. */
+  /* Deep links should arrive directly on their floor. */
   html:focus-within { scroll-behavior: smooth; }
   .brand img, .button { transition: transform .16s ease; }
   /* Two sprite pixels land on whole CSS pixels at every gallery scale.

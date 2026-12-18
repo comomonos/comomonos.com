@@ -2,6 +2,14 @@
 
 Add one folder under [games/](games/). GitHub Pages discovers it when the change reaches `main`. There is no catalog to register, custom launcher to build or homepage to edit.
 
+## Standalone Vibes projects
+
+For rough prototypes outside the homepage galleries, copy a complete web build to `vibes/<folder>/`. Include a plain `index.html` and use relative paths for the project's own CSS, JavaScript and other assets. No metadata, cover, ROM or shared player is required.
+
+For example, `vibes/my-demo/index.html` becomes `https://comomonos.com/vibes/my-demo/`. GitHub Pages automatically lists each direct project folder with an entry page at `https://comomonos.com/vibes/`. Nested folders stay inside their project. The directory is unlisted on the homepage. Anyone with the URL can open it, so publish only trusted, public files.
+
+Test the project URL directly in the [local preview](#check-the-folder). The raw server shows the filesystem listing. Check the [Pages output](AGENTS.md#verify-the-published-site) for the styled directory, navigation without JavaScript and any missing assets. Submit the folder in a website PR. The cartridge workflow below targets `games/`.
+
 ## Package a cartridge
 
 Choose a stable folder name using lowercase letters, digits and hyphens. The example below opens at `https://comomonos.com/#play/my-game`.

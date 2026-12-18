@@ -4,7 +4,7 @@ import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = set("title section order device rom cover instructions itch url warning color shell motion "
@@ -103,13 +103,28 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.cards = []
+        self.links = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == "section":
             self.section = attrs.get("id")
+        if tag == "a" and attrs.get("href"):
+            self.links.append(attrs["href"])
         if tag == "a" and "data-slug" in attrs:
             self.cards.append((self.section, attrs["data-slug"], json.loads(attrs["data-game"]), attrs["href"]))
+
+
+def check_vibes(site):
+    directory = Page()
+    directory.feed((site / "vibes/index.html").read_text())
+    projects = [path for path in (ROOT / "vibes").glob("*/index.html")
+                if not path.parent.name.startswith((".", "_"))]
+    expected = sorted(f"/vibes/{path.parent.name}/" for path in projects)
+    links = sorted(unquote(urljoin("/vibes/", href)) for href in directory.links)
+    require(links == expected, "Published Vibes links differ from the standalone project folders")
+    for path in projects:
+        require((site / path.relative_to(ROOT)).is_file(), f"Missing published project {path.parent.name}")
 
 
 def check_build(site, games):
@@ -122,6 +137,10 @@ def check_build(site, games):
                 href = game.get("url") or game.get("itch") or f"/games/{slug}/{game['rom']}"
                 expected.append((section, slug, game, href))
     require(page.cards == expected, "Published cards, order or links differ from metadata")
+    home_paths = (urlsplit(urljoin("/", href)).path for href in page.links)
+    require(not any(path == "/vibes" or path.startswith("/vibes/") for path in home_paths),
+            "Keep Vibes unlisted on the homepage")
+    check_vibes(site)
     for slug in games:
         require(check(site / "games" / slug) == games[slug], f"Missing published files for {slug}")
     for private in ("AGENTS.md", "CONTRIBUTING.md", ".agents", "_tools", ".github", "_includes", "home.html"):
