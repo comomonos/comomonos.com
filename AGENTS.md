@@ -15,7 +15,7 @@ The homepage, player and playable exports are static. GitHub Pages builds from `
 
 Use [CONTRIBUTING.md](CONTRIBUTING.md) for the package format, metadata reference and publishing instructions. A new cartridge normally changes only `games/<slug>/`. Include the ROM, `metadata.json`, `cover.png`, `instructions.html` and all linked art and downloads. The slug sets `/#play/<slug>`. The original slug and ROM extension identify existing saves.
 
-Keep releases in `#games` and experiments in `#experiments` (Room 2). The hero’s “Meet the troop!” link and the [gallery card](games/comomonos/metadata.json) both open [the adventure](games/comomonos/) at `/games/comomonos/`. Keep the old `/point-and-click-adventure/` redirect. The standalone adventure has its own SDL runtime, CRT display and itch.io link in the player header.
+Keep releases in `#games` and experiments in `#experiments` (Room 2). The hero’s “Meet the troop!” link and the [gallery card](games/comomonos/metadata.json) both open [the adventure](games/comomonos/) at `/games/comomonos/`. The standalone adventure has its own SDL runtime, CRT display and itch.io link in the player header.
 
 ## Vibes
 
