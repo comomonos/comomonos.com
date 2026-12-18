@@ -2,8 +2,18 @@
 
 The homepage, player and playable exports are static. GitHub Pages builds from `main` using Jekyll. There is no package install, JavaScript bundler or hand-maintained catalog. Only push when requested.
 
+## Starting a fresh session
+
+Use the [README](README.md) for a runnable tour and source map. Check `git status --short --branch` and recent commits for the affected paths. Preserve existing edits. Read the relevant skill below, including when automatic skill discovery is unavailable. Everything needed for a local preview is in this checkout.
+
+The treehouse is the visual reference. Use native pixel art for the rooms and gallery, then realistic hardware for the close-up players. Keep the device itself clickable, the screens unobstructed and the UI usable by touch. “Meet the troop!” launches the adventure. The chase and “Made with ♥ big chunky pixels” credit finish the page.
+
+Keep decisions that will matter in the next clone with the code. Update the relevant skill when a design choice or workflow changes, [CONTRIBUTING.md](CONTRIBUTING.md) for publishing changes and the README for new entry points. Record the reason for a non-obvious change and any remaining verification in the commit or PR. Keep chat transcripts, credentials and machine-specific paths out of the repo.
+
 ## Choose a workflow
 
+- [Maintain the homepage](.agents/skills/maintain-comomonos-homepage/SKILL.md) for treehouse art, parallax, rooms, gallery interaction and the chase.
+- [Maintain the adventure CRT](.agents/skills/maintain-comomonos-crt/SKILL.md) for the standalone monitor, OSD, SDL frame capture and pointer alignment.
 - [Add a game](.agents/skills/add-comomonos-game/SKILL.md) for a new folder, metadata, gallery order, cover or itch.io link.
 - [Host a game](.agents/skills/host-comomonos-game/SKILL.md) for ROM updates, save compatibility and standalone web exports.
 - [Write a guide](.agents/skills/write-comomonos-guide/SKILL.md) for illustrated instructions, menus or an LCD palette.
@@ -38,7 +48,7 @@ The original Ashgate GB, Ashgate GBC, Gravebell and Gutshift pages in `vibes/` c
 
 ## Preview and verify
 
-Run `python3 _tools/check_games.py` from the root. Reuse an existing preview or run `python3 -m http.server 8000 --bind 127.0.0.1`. Open [Our games](http://127.0.0.1:8000/#games), [Our experiments](http://127.0.0.1:8000/#experiments) and the affected direct URL. The Python preview requires JavaScript and directory listings. It serves the working tree including repository-only files.
+Run `python3 _tools/check_games.py` from the root for a quick folder check or `sh _tools/check.sh` for all offline CI checks. Reuse an existing preview or run `python3 -m http.server 8000 --bind 127.0.0.1`. Open [Our games](http://127.0.0.1:8000/#games), [Our experiments](http://127.0.0.1:8000/#experiments) and the affected direct URL. The Python preview requires JavaScript and directory listings. It serves the working tree including repository-only files.
 
 Check phone, tablet and desktop layouts, the first card of a new row and horizontal overflow. Check hover, focus, Enter, tap, drag cancellation, scrolling and reduced motion. Verify the destination, console and network. For cartridges, start playing, check controls, pause and reopen, compare the download with the source, and check instructions and saves. Keep screenshots and sample packages outside the repo.
 

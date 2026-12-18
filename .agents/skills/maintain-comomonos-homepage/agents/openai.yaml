@@ -1,0 +1,4 @@
+interface:
+  display_name: "Comomonos Treehouse"
+  short_description: "Edit the treehouse, room art and animated chase"
+  default_prompt: "Use $maintain-comomonos-homepage to update the treehouse and check the artwork at phone and desktop sizes."

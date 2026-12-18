@@ -1,0 +1,4 @@
+interface:
+  display_name: "Comomonos Adventure CRT"
+  short_description: "Work on the adventure monitor, CRT effects and input"
+  default_prompt: "Use $maintain-comomonos-crt to update the adventure monitor and verify both the picture and pointer alignment."

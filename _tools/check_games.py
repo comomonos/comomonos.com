@@ -150,7 +150,10 @@ def check_build(site, games):
     for name in ("game.js", "game.wasm", "runtime.html", "index.html"):
         path = Path("games/comomonos", name)
         require(filecmp.cmp(ROOT / path, site / path, shallow=False), f"Published {path} differs")
-    for private in ("AGENTS.md", "CONTRIBUTING.md", ".agents", "_tools", ".github", "_includes", "home.html"):
+    for doc in ("README", "AGENTS", "CONTRIBUTING"):
+        for suffix in (".md", ".html"):
+            require(not (site / (doc + suffix)).exists(), f"Unexpected publication of {doc}{suffix}")
+    for private in (".agents", "_tools", ".github", "_includes", "home.html"):
         require(not (site / private).exists(), f"Unexpected publication of {private}")
     require((site / "CNAME").read_bytes() == (ROOT / "CNAME").read_bytes(), "CNAME differs")
 

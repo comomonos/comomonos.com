@@ -2,6 +2,7 @@
 theme: null
 data_dir: games
 exclude:
+  - README.md
   - AGENTS.md
   - .agents/
   - .github/

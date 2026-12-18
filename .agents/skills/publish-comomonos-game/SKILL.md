@@ -7,6 +7,12 @@ description: Import stable GitHub releases into comomonos.com, onboard a project
 
 Read [Automatic game releases](../../../CONTRIBUTING.md#automatic-game-releases) and the [workflow](../../../.github/workflows/sync-releases.yml). Check the source's release job, the latest published asset and [recorded tag and SHA-256](../../../.github/game-releases.json). A tag can exist before a release succeeds.
 
+## Existing installation
+
+The website already uses the Comomonos Release Sync GitHub App. Keep its credentials in website Actions. The adventure repository's old direct deployment was removed. Use the [workflow history](https://github.com/comomonos/comomonos.com/actions/workflows/sync-releases.yml) and [release records](../../../.github/game-releases.json) to establish current state before changing configuration.
+
+The initial [preview](https://github.com/comomonos/comomonos.com/actions/runs/50280167756) and [live run](https://github.com/comomonos/comomonos.com/actions/runs/50280411152) found all four games current. That verified read access and the unchanged case. To confirm the write path, look for a later release PR, its check on the exact head, the merge, Pages deployment and the actual served bytes. A green run with no changes cannot establish that sequence. Use a real release for verification.
+
 ## Existing imports
 
 1. Reproduce in a disposable website checkout. Use the [importer](../../../_tools/sync_releases.py) with the selected slug. Supply an official asset, tag and GitHub digest together for an offline import. Never put tokens on the command line.
