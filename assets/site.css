@@ -248,6 +248,10 @@ nav a { padding-block: 10px; }
   .games { --dot: 2px; }
 }
 /* Room 2 */
+/* Experiments mix wide Advance shells with narrow Game Boys: centre each row with one fixed gap instead of
+   spreading the leftover space, so the rows line up on the room's middle. */
+.basement .games { justify-content: center; align-items: center; column-gap: calc(var(--gap) * 2); }
+.basement .game { min-width: 0; }
 .basement .game:nth-child(4n+1) .machine { color: #d65b72; }
 .basement .game:nth-child(4n+2) .machine { color: #b194d2; }
 .basement .game:nth-child(4n+3) .machine { color: #e5a450; }

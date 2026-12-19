@@ -1,7 +1,7 @@
 {
   "title": "Catmouflage",
   "section": "experiments",
-  "order": 50,
+  "order": 15,
   "device": "advance",
   "rom": "catmouflage.gba",
   "cover": "cover.png",
