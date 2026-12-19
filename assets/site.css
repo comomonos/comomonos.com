@@ -252,6 +252,14 @@ nav a { padding-block: 10px; }
    spreading the leftover space, so the rows line up on the room's middle. */
 .basement .games { justify-content: center; align-items: center; column-gap: calc(var(--gap) * 2); }
 .basement .game { min-width: 0; }
+/* Game Boy Advance shells take the first rows; the Game Boy and Game Boy Color shells start a new row below them.
+   The empty break line would add a second row gap, so the cards carry the row spacing as margins instead. */
+@media (min-width: 681px) {
+  .basement .games { row-gap: 0; }
+  .basement .game { margin-block: 15px; }
+  .basement .games::after { content: ""; flex-basis: 100%; order: 1; }
+  .basement .game:not(:has(.advance)) { order: 2; }
+}
 .basement .game:nth-child(4n+1) .machine { color: #d65b72; }
 .basement .game:nth-child(4n+2) .machine { color: #b194d2; }
 .basement .game:nth-child(4n+3) .machine { color: #e5a450; }
