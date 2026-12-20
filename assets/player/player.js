@@ -1,9 +1,11 @@
 import { audioControls } from './audio.js';
+import { displayOptions } from './display.js';
 import { boot } from './emulator.js';
 import { inputs } from './input.js';
-import { dismissOutside, preferenceSwitch } from './panels.js';
+import { dismissOutside } from './panels.js';
 import { screenScale } from './scale.js';
 import { screen } from './screen.js';
+import { saveStates } from './states.js';
 
 const root = document.querySelector('#player');
 const find = selector => root.querySelector(selector);
@@ -76,13 +78,13 @@ async function loadGuide(instructions, signal) {
 function launch(game, leave) {
   const session = new AbortController();
   const {signal} = session;
-  const preference = 'player/device/' + game.type;
-  const sound = audioControls(root,preference,signal);
+  const sound = audioControls(root,signal);
   const lcd = find('.lcd');
   const restart = find('#restart');
   const download = find('#download');
   const message = find('.player-message');
   const pause = find('#pause');
+  const showStates = find('#show-states');
   const pauseMenu = find('.pause-menu');
   const resume = find('#resume');
   const listen = (target, type, fn) => target.addEventListener(type,fn,{signal});
@@ -105,7 +107,10 @@ function launch(game, leave) {
   else itch.removeAttribute('href');
   // A monochrome cartridge can start in either shell shown in the gallery.
   const machine = game.artwork.parentElement;
-  root.dataset.device = game.type === 'classic' && game.device === 'color' ? 'color' : game.type;
+  const defaultDevice = game.type === 'classic' && game.device === 'color' ? 'color' : game.type;
+  const options = displayOptions(root,fit,signal);
+  const modelForGame = () => game.type === 'classic' ? options.settings.model || defaultDevice : game.type;
+  root.dataset.device = modelForGame();
   // The plastic follows the gallery device, independently of the LCD palette.
   const model = getComputedStyle(machine);
   root.style.setProperty('--shell',game.shell || model.color);
@@ -113,9 +118,10 @@ function launch(game, leave) {
   pauseMenu.hidden = true;
   lcd.classList.add('starting');
 
-  const playing = () => emulator && fits && !paused && !panel && !signal.aborted;
+  const playing = () => emulator && fits && !paused && !panel && !document.hidden && !signal.aborted;
   const input = inputs(root,signal,playing,(active,previous) => {
     if (!emulator) return;
+    if (active.size) states.input();
     for (const key of previous) if (!active.has(key)) emulator.key(key,false);
     for (const key of active) if (!previous.has(key)) emulator.key(key,true);
   });
@@ -130,15 +136,38 @@ function launch(game, leave) {
   const upright = advance ? 'fold' : 'portrait';
   const horizontal = advance ? 'wide' : 'landscape';
   for (const element of root.querySelectorAll('.advance-only')) element.hidden = !advance;
-  const scale = screenScale(nativeWidth,nativeHeight,fit,preference,signal);
-  let preferredLayout;
+  const scale = screenScale(nativeWidth,nativeHeight,fit,options,signal);
+  const video = screen(lcd,game.type,signal);
+  const switchDevice = find('#switch-device');
+  switchDevice.hidden = game.type !== 'classic';
+  function setDevice(type) {
+    root.dataset.device = type;
+    const classic = type === 'classic';
+    switchDevice.querySelector('use').setAttribute('href','/assets/icons.svg#switch-' + (classic ? 'color' : 'classic'));
+    switchDevice.querySelector('span').textContent = classic ? 'Switch to Game Boy Color' : 'Switch to Game Boy Classic';
+    video.setDevice(type);
+  }
+  if (!switchDevice.hidden) {
+    setDevice(root.dataset.device);
+    listen(switchDevice,'click',() => options.set('model',root.dataset.device === 'classic' ? 'color' : 'classic'));
+  }
+  const portrait = () => stage.clientHeight >= stage.clientWidth;
   function fit() {
+    // A save preview always maps one game pixel to one display pixel,
+    // independently of the scale chosen for live play.
+    root.style.setProperty('--save-width',nativeWidth / devicePixelRatio + 'px');
+    root.style.setProperty('--save-height',nativeHeight / devicePixelRatio + 'px');
+    if (root.dataset.device !== modelForGame()) setDevice(modelForGame());
     const width = stage.clientWidth, height = stage.clientHeight;
-    const tall = advance ? width < height && width < 760
+    const tall = options.mobile ? portrait() : advance ? width < height && width < 760
       : height >= 920 || width < (height < 500 ? height : height * 1.2);
     const previous = device.dataset.layout;
     const layouts = tall ? [upright,horizontal] : [horizontal,upright];
-    const size = scale.fit(housing,layouts,preferredLayout);
+    const orientation = options.settings.orientation;
+    const preferred = orientation ? (orientation === 'portrait' ? upright : horizontal)
+      : options.mobile ? layouts[0] : null;
+    const size = scale.fit(housing,layouts,preferred);
+    video.resize(size,options.useShader(size.enoughPixels));
     if (fits !== size.fits) {
       fits = size.fits;
       if (emulator) update();
@@ -146,7 +175,7 @@ function launch(game, leave) {
     }
     if (previous !== size.layout && panel?.id === 'controls') input.report();
     rotate.disabled = !size.canRotate;
-    rotate.title = size.canRotate ? '' : scale.hidden()
+    rotate.title = size.canRotate ? '' : options.hidden()
       ? 'Show the device to rotate it.'
       : 'The other orientation needs more room.';
     const next = size.layout === upright ? 'landscape' : 'portrait';
@@ -157,36 +186,25 @@ function launch(game, leave) {
   size.observe(stage);
   signal.addEventListener('abort', () => size.disconnect(), {once:true});
   listen(rotate,'click',() => {
-    preferredLayout = device.dataset.layout === upright ? horizontal : upright;
-    fit();
+    const vertical = device.dataset.layout !== upright;
+    const followScreen = options.mobile && vertical === portrait();
+    options.set('orientation',followScreen ? null : vertical ? 'portrait' : 'landscape');
   });
   const transition = zoom(game,false);
   transition?.finished.then(() => transition.cancel(),()=>{});
   lcd.focus({preventScroll:true});
 
-  const shader = preferenceSwitch(find('#lcd-shader'),preference + '/shader',true,enabled => video.setShader(enabled),signal);
-  const video = screen(lcd,game.type,signal,shader());
+  const states = saveStates(root,game,video,signal,warn);
   applyTheme(game,video);
   find('#show-info').addEventListener('click',() => loadGuide(game.instructions,signal),{once:true,signal});
-  const switchDevice = find('#switch-device');
-  switchDevice.hidden = game.type !== 'classic';
-  if (!switchDevice.hidden) {
-    function setDevice(type) {
-      root.dataset.device = type;
-      const classic = type === 'classic';
-      switchDevice.querySelector('use').setAttribute('href','/assets/icons.svg#switch-' + (classic ? 'color' : 'classic'));
-      switchDevice.querySelector('span').textContent = classic ? 'Switch to Game Boy Color' : 'Switch to Game Boy Classic';
-      video.setDevice(type);
-    }
-    setDevice(root.dataset.device);
-    listen(switchDevice,'click',() => {
-      setDevice(root.dataset.device === 'classic' ? 'color' : 'classic');
-      fit();
-    });
-  }
   function notice(text) {
     message.hidden = false;
     message.textContent = text;
+  }
+  function ready() {
+    lcd.classList.remove('starting');
+    pause.disabled = false;
+    showStates.disabled = !emulator.revision;
   }
   function tick(now) {
     if (!playing()) return;
@@ -195,8 +213,9 @@ function launch(game, leave) {
     const pixels = emulator.step(ms);
     if (pixels) {
       video.draw(pixels);
-      lcd.classList.remove('starting');
+      if (pause.disabled) ready();
     }
+    states.frame(ms);
     last = now;
     animation = requestAnimationFrame(tick);
   }
@@ -224,6 +243,7 @@ function launch(game, leave) {
   }
   function toggle() {
     paused = !paused;
+    if (paused) states.autosave();
     update();
     (paused ? resume : lcd).focus();
   }
@@ -239,14 +259,14 @@ function launch(game, leave) {
     leave();
   });
   listen(root,'keydown',event => {
-    if (panel || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (panel || event.target.closest('dialog') !== root || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       if (!event.repeat) leave();
       return;
     }
     if (event.repeat) return;
-    if (event.code === 'KeyP') toggle();
+    if (event.code === 'KeyP') pause.click();
     if (event.code === 'KeyM') sound.toggleMute();
   });
   for (const button of root.querySelectorAll('[aria-haspopup="dialog"][aria-controls]')) {
@@ -257,24 +277,31 @@ function launch(game, leave) {
       update();
       child.returnValue = '';
       child.showModal();
+      if (button === showStates) states.open();
       if (child.id === 'controls') input.report();
       child.querySelector('.panel-body')?.scrollTo(0,0);
     });
     listen(child,'close',() => {
+      if (panel !== child) return; // The startup save picker handles its own dismissal.
       panel = null;
-      if (button === restart && child.returnValue === 'restart') start();
+      if (button === showStates && child.returnValue === 'loaded') paused = false;
+      if (button === restart && child.returnValue === 'restart') start(true);
       else update();
       if (fits) (paused ? resume : lcd).focus({preventScroll:true});
       else find('#show-display').focus({preventScroll:true});
     });
   }
   listen(document,'visibilitychange',() => {
-    if (document.hidden && !paused) {
+    if (document.hidden && emulator && !paused) {
+      states.autosave();
       paused = true;
-      update();
     }
+    update();
   });
-  listen(window,'pagehide',() => emulator?.flush());
+  listen(window,'pagehide',() => {
+    states.autosave();
+    emulator?.flush();
+  });
 
   // Unlock audio inside the original click. A deep link may need a gesture.
   try {
@@ -293,9 +320,10 @@ function launch(game, leave) {
       message.hidden = true;
     },4000);
   }
-  async function start() {
-    restart.disabled = true;
+  async function start(restarting = false) {
+    pause.disabled = showStates.disabled = true;
     input.release();
+    states.stop();
     emulator?.destroy();
     emulator = null;
     paused = false;
@@ -306,22 +334,31 @@ function launch(game, leave) {
     try {
       const machine = await boot(game,output,signal,warn);
       if (!machine || signal.aborted) return;
-      video.setNativeColor(machine.nativeColor);
+      clearTimeout(loading);
       if (!warning) message.hidden = true;
+      video.setNativeColor(machine.nativeColor);
+      const choice = await states.start(machine,restarting);
+      if (signal.aborted || choice === 'cancel') {
+        machine.destroy();
+        if (!signal.aborted) leave();
+        return;
+      }
       emulator = machine;
+      if (choice === 'continue') ready();
       update();
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
+      pause.disabled = false;
       notice('Could not load the cartridge. Pause and choose Restart to retry.');
     } finally {
       clearTimeout(loading);
-      if (!signal.aborted) restart.disabled = false;
     }
   }
   start();
 
   return async function close() {
+    states.stop();
     session.abort();
     clearTimeout(loading);
     clearTimeout(warning);

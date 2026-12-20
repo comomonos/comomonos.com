@@ -68,7 +68,9 @@ Use the shared Controls panel for input mappings. The guide should explain game 
 
 See [Gritmoon](games/gritmoon/metadata.json) for a dual-mode cartridge that opens in Color, [Grimfish](games/grimfish/metadata.json) for a native Color game, [Gutshift](games/gutshift/metadata.json) for Advance and [Comomonos](games/comomonos/metadata.json) for a linked game.
 
-Keep the slug and ROM extension stable during updates. The browser uses both for saves. The filename within the folder can change. Replace a ROM only with a compatible release or plan how players will carry their progress over.
+Keep the slug and ROM extension stable during updates. The browser uses both for saves. The filename within the folder can change. Test the new cartridge with a copy of the previous release’s in-game save. If the save format changes, explain how players can carry their progress over.
+
+Manual save states and autosaves also depend on the ROM version. After a ROM update, players can still export or delete older states. To resume one, they need the matching ROM. For games that support in-game saving, encourage players to save in the game before updating.
 
 ## Check the folder
 

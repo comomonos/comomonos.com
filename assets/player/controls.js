@@ -1,5 +1,6 @@
 import { layouts, detectLayout, drawController } from './controller.js';
 import { setupDeviceMap } from './device-map.js';
+import { readPreference, writePreference } from './panels.js';
 import { bindPointers } from './pointers.js';
 
 // The keycap positions and the leaders in #controls share a 32-unit key pitch.
@@ -123,10 +124,11 @@ export function setupDiagrams(root, bindings, signal, readController) {
   const labels = drawKeyboard(root,bindings);
   const readout = root.querySelector('#pressed-keys');
   const padReadout = root.querySelector('#pressed-buttons');
-  const overrides = new Map();
+  let layout = 'auto';
   const layoutOptions = Object.entries(layouts).map(([id,layout]) => [id,layout.title]);
   const selectLayout = setupPicker(root.querySelector('#pad-layout'),'controller layout',signal,value => {
-    overrides.set(slot,value);
+    layout = value;
+    writePreference('player/layout/' + slot,value === 'auto' ? null : value);
     showLayout();
     paint();
   });
@@ -202,6 +204,7 @@ export function setupDiagrams(root, bindings, signal, readController) {
         }
       }
       rear.set(code,value);
+      writePreference('player/labels/' + slot + ':' + model,Object.fromEntries(rear));
       paint();
     });
     rearPickers.set(code,select);
@@ -289,10 +292,14 @@ export function setupDiagrams(root, bindings, signal, readController) {
   window.addEventListener('focus',schedule,{signal});
   signal.addEventListener('abort',clear,{once:true});
   function showLayout() {
-    const layout = overrides.get(slot) || 'auto';
     const next = layout === 'auto' ? detected : layout;
     const key = slot + ':' + next;
-    if (!rearLabels.has(key)) rearLabels.set(key,new Map());
+    if (!rearLabels.has(key)) {
+      const saved = readPreference('player/labels/' + key);
+      const labels = Object.entries(saved || {}).filter(([code,label]) =>
+        /^extra-\d+$/.test(code) && layouts[next].rear?.includes(label));
+      rearLabels.set(key,new Map(labels));
+    }
     const nextRear = rearLabels.get(key);
     if (rear !== nextRear) {
       rear = nextRear;
@@ -312,11 +319,13 @@ export function setupDiagrams(root, bindings, signal, readController) {
     const nextSlot = pad ? pad.index + ':' + pad.id : '';
     if (slot !== nextSlot) {
       slot = nextSlot;
+      const saved = readPreference('player/layout/' + slot);
+      layout = Object.hasOwn(layouts,saved) ? saved : 'auto';
       controllerIndex = pad?.index;
       for (const input of shown.keys()) if (!labels.has(input)) shown.delete(input);
     }
     detected = detectLayout(pad);
-    selectLayout(overrides.get(slot) || 'auto',[['auto','Auto · ' + layouts[detected].title],...layoutOptions]);
+    selectLayout(layout,[['auto','Auto · ' + layouts[detected].title],...layoutOptions]);
     showLayout();
     paint();
     schedule();

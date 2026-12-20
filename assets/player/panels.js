@@ -20,17 +20,29 @@ export function dismissOutside(dialog, signal) {
   },{signal});
 }
 
-export function preferenceSwitch(button, key, initial, change, signal) {
-  let enabled = initial;
+// Keep choices between cartridges even when the browser denies storage.
+const temporary = new Map();
+export function readPreference(key) {
+  if (temporary.has(key)) return temporary.get(key);
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+
+export function writePreference(key, value) {
   try {
-    const saved = localStorage.getItem(key);
-    if (saved !== null) enabled = saved === 'true';
-  } catch { /* Private browsing. */ }
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key,JSON.stringify(value));
+    temporary.delete(key);
+  } catch { temporary.set(key,value); }
+}
+
+export function preferenceSwitch(button, key, initial, change, signal) {
+  const saved = readPreference(key);
+  let enabled = typeof saved === 'boolean' ? saved : initial;
   button.setAttribute('aria-checked',enabled);
   button.addEventListener('click',() => {
     enabled = !enabled;
     button.setAttribute('aria-checked',enabled);
-    try { localStorage.setItem(key,String(enabled)); } catch { /* Private browsing. */ }
+    writePreference(key,enabled);
     change(enabled);
   },{signal});
   return () => enabled;

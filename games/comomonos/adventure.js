@@ -1,6 +1,7 @@
 import { crt } from './crt.js';
 import { audioControls } from '/assets/player/audio.js';
-import { dismissOutside } from '/assets/player/panels.js';
+import { displayOptions } from '/assets/player/display.js';
+import { dismissOutside, readPreference, writePreference } from '/assets/player/panels.js';
 import { screenScale } from '/assets/player/scale.js';
 
 const find = selector => document.querySelector(selector);
@@ -12,6 +13,7 @@ const frame = find('iframe');
 const output = find('#output');
 const showDisplay = find('#show-display');
 const display = find('#display');
+const options = displayOptions(player,layout);
 const audioPanel = find('#audio');
 const picture = find('#picture-settings');
 const crtFilter = find('#crt-filter');
@@ -25,9 +27,8 @@ const presets = {
   arcade:  {lines:64, mask:58, glow:46, vignette:32, curve:72}
 };
 const key = 'player/comomonos/crt';
-let saved;
-try { saved = JSON.parse(localStorage.getItem(key)); } catch { /* Storage is optional. */ }
-const settings = {enabled:saved?.enabled !== false, ...presets.monitor};
+const saved = readPreference(key);
+const settings = {...presets.monitor};
 for (const {id} of sliders) {
   if (Number.isFinite(saved?.[id])) settings[id] = Math.max(0, Math.min(100, saved[id]));
 }
@@ -35,12 +36,9 @@ for (const {id} of sliders) {
 function update(changes) {
   Object.assign(settings,changes);
   if (changes) {
-    try { localStorage.setItem(key,JSON.stringify(settings)); } catch { /* Private browsing. */ }
+    writePreference(key,settings);
+    options.set('shader',true);
   }
-  crtFilter.disabled = !filter;
-  crtFilter.setAttribute('aria-checked',settings.enabled && !!filter);
-  power.setAttribute('aria-checked',settings.enabled);
-  power.textContent = settings.enabled ? 'On' : 'Off';
   for (const slider of sliders) {
     slider.value = settings[slider.id];
     slider.style.setProperty('--value',slider.value + '%');
@@ -107,14 +105,14 @@ panel.onfocusin = event => {
   const row = buttons.includes(event.target) ? modes : event.target;
   if (rows.includes(row)) select(row);
 };
-crtFilter.onclick = power.onclick = () => update({enabled:!settings.enabled});
+power.onclick = () => options.set('shader',!options.settings.shader);
 for (const button of buttons) {
-  button.onclick = () => update({...presets[button.dataset.preset],enabled:true});
+  button.onclick = () => update(presets[button.dataset.preset]);
 }
 for (const slider of sliders) {
-  slider.oninput = () => update({[slider.id]:slider.valueAsNumber,enabled:true});
+  slider.oninput = () => update({[slider.id]:slider.valueAsNumber});
 }
-reset.onclick = () => update({...presets.monitor,enabled:true});
+reset.onclick = () => update(presets.monitor);
 
 function move(delta) {
   select(rows[(rows.indexOf(selected) + delta + rows.length) % rows.length]);
@@ -122,7 +120,7 @@ function move(delta) {
 function adjust(delta) {
   if (sliders.includes(selected)) {
     const value = Math.max(0,Math.min(100,settings[selected.id] + delta*5));
-    update({[selected.id]:value,enabled:true});
+    update({[selected.id]:value});
   } else if (selected === modes) {
     const index = buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true');
     const next = index < 0 ? (delta > 0 ? 0 : buttons.length-1) : (index + buttons.length + delta) % buttons.length;
@@ -156,7 +154,7 @@ document.addEventListener('keydown',event => {
   event.preventDefault();
 });
 
-const sound = audioControls(player,'player/comomonos/audio');
+const sound = audioControls(player);
 const standby = find('#standby');
 const wake = find('#wake');
 let resumeAudio = false;
@@ -166,7 +164,7 @@ const suspended = () => !fits || !wake.hidden || display.open || audioPanel.open
 function syncPlayback() {
   const runtime = frame.contentWindow.Module;
   const audio = runtime?.SDL3?.audioContext;
-  picture.disabled = !fits || !wake.hidden;
+  picture.disabled = !fits || !wake.hidden || crtFilter.disabled;
   if (suspended()) {
     if (audio?.state === 'running') {
       resumeAudio = true;
@@ -196,10 +194,8 @@ function toggleMonitor() {
 standby.onclick = wake.onclick = toggleMonitor;
 
 const fullscreen = find('#fullscreen');
-let hiddenBeforeFullscreen;
 function expanded(value) {
-  if (value) hiddenBeforeFullscreen = screenSize.hidden();
-  screenSize.setHidden(value || hiddenBeforeFullscreen);
+  options.setHidden(value || !options.settings.device);
   player.classList.toggle('expanded',value);
   layout();
   fullscreen.querySelector('span').textContent = value ? 'Exit fullscreen' : 'Enter fullscreen';
@@ -222,21 +218,17 @@ fetch('metadata.json').then(response => response.json()).then(({itch}) => {
   link.hidden = false;
 }).catch(() => { /* An offline listing must not prevent play. */ });
 
-let filter;
+let filter, enabled = false;
 function useOriginal(event) {
   event?.preventDefault();
   filter = null;
   output.hidden = true;
   screen.classList.remove('filtered');
-  find('#unavailable').hidden = false;
-  find('#tuning').hidden = power.hidden = true;
-  update();
+  layout();
 }
 function setup() {
   filter = crt(output);
   if (!filter) return useOriginal();
-  find('#unavailable').hidden = true;
-  find('#tuning').hidden = power.hidden = false;
   layout();
   update();
 }
@@ -248,10 +240,12 @@ update();
 // integer scale. Give it a 320 × 200 window, isolated from the toolbar's keys.
 // SDL receives coordinates inside the iframe, before its CSS transform.
 let source, lastWidth, lastHeight, area;
-const screenSize = screenScale(320,200,layout,'player/comomonos');
-find('#toggle-device').addEventListener('click',() => {
-  if (!wake.hidden) toggleMonitor();
-});
+const screenSize = screenScale(320,200,layout,options);
+for (const button of [find('#toggle-device'),find('#reset-display')]) {
+  button.addEventListener('click',() => {
+    if (!wake.hidden) toggleMonitor();
+  });
+}
 function layout() {
   // Zooming out on a 1x monitor can make the backing buffer smaller than
   // the game. Keep at least one device pixel per native pixel.
@@ -259,11 +253,18 @@ function layout() {
   frame.width = Math.ceil(320 / ratio);
   frame.height = Math.ceil(200 / ratio);
   const size = screenSize.fit(monitor);
-  if (fits !== size.fits) {
-    fits = size.fits;
-    if (!fits && !overlay.hidden) showSettings(false);
-    syncPlayback();
+  fits = size.fits;
+  enabled = options.useShader(size.enoughPixels,!!filter);
+  power.setAttribute('aria-checked',enabled);
+  power.textContent = enabled ? 'On' : 'Off';
+  power.hidden = find('#tuning').hidden = crtFilter.disabled;
+  find('#unavailable').hidden = !crtFilter.disabled;
+  if (!fits && !overlay.hidden) showSettings(false);
+  if (!enabled) {
+    output.hidden = true;
+    screen.classList.remove('filtered');
   }
+  syncPlayback();
   const {width,height} = size;
   screen.style.width = width + 'px';
   screen.style.height = height + 'px';
@@ -281,8 +282,8 @@ function layout() {
   const sx = width / (320 * scale), sy = height / (200 * scale);
   frame.style.transform = 'translate(' + (-x*sx) + 'px,' + (-y*sy) + 'px) scale(' +
     sx*lastWidth/frame.width + ',' + sy*lastHeight/frame.height + ')';
-  output.width = Math.round(width * devicePixelRatio);
-  output.height = Math.round(height * devicePixelRatio);
+  output.width = size.pixelWidth;
+  output.height = size.pixelHeight;
   filter?.resize(source,scale,x,y);
 }
 new ResizeObserver(layout).observe(player);
@@ -331,7 +332,6 @@ frame.addEventListener('load', () => {
       setup();
     }
     if (source.width !== lastWidth || source.height !== lastHeight) layout();
-    const enabled = !!filter && settings.enabled;
     if (enabled === output.hidden) {
       output.hidden = !enabled;
       screen.classList.toggle('filtered',enabled);

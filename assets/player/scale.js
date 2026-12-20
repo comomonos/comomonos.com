@@ -1,33 +1,32 @@
-import { preferenceSwitch } from './panels.js';
-
 const buttonSize = 44;
 const compactSize = 32;
 
 // Zoom or a monitor change can alter the available display pixels
 // without changing the size of the player in CSS pixels.
-export function watchDensity(refresh, signal) {
-  const resolution = matchMedia('(resolution: ' + devicePixelRatio + 'dppx)');
-  resolution.addEventListener('change',() => {
-    watchDensity(refresh,signal);
+function watchDensity(refresh, signal) {
+  let ratio, resolution;
+  function watch() {
+    ratio = devicePixelRatio;
+    resolution = matchMedia('(resolution: ' + ratio + 'dppx)');
+    resolution.addEventListener('change',check,{signal});
+  }
+  function check() {
+    if (devicePixelRatio === ratio) return;
+    resolution.removeEventListener('change',check);
+    watch();
     refresh();
-  },{once:true,signal});
+  }
+  watch();
+  // Some browsers can change the pixel ratio without notifying either
+  // ResizeObserver or the resolution query when the CSS size stays fixed.
+  const timer = setInterval(check,250);
+  signal?.addEventListener('abort',() => clearInterval(timer),{once:true});
 }
 
-export function screenScale(nativeWidth, nativeHeight, resize, preference, signal) {
+export function screenScale(nativeWidth, nativeHeight, resize, options, signal) {
   const player = document.querySelector('#player');
-  const toggle = player.querySelector('#toggle-device');
   const warning = player.querySelector('#size-warning');
-  const integer = preferenceSwitch(player.querySelector('#integer-scaling'),preference + '/integer',true,resize,signal);
   watchDensity(resize,signal);
-  function setHidden(hidden) {
-    player.classList.toggle('screen-only',hidden);
-    toggle.setAttribute('aria-checked',!hidden);
-  }
-  const hidden = () => player.classList.contains('screen-only');
-  toggle.addEventListener('click',() => {
-    setHidden(!hidden());
-    resize();
-  },{signal});
 
   // Measure the complete drawing at 1×. Its proportions live in the
   // hardware CSS, including the compact monitor's fixed-height buttons.
@@ -49,7 +48,7 @@ export function screenScale(nativeWidth, nativeHeight, resize, preference, signa
     // Fit whole game pixels on the display, then size the case in CSS units.
     // At fractional zoom an exact 480-pixel span can measure 479.99999.
     function scaleAlong(available, required) {
-      if (!integer()) return available / required;
+      if (!options.settings.integer) return available / required;
       const pixels = Math.round(available * devicePixelRatio);
       return Math.floor(pixels / required) / devicePixelRatio;
     }
@@ -69,7 +68,7 @@ export function screenScale(nativeWidth, nativeHeight, resize, preference, signa
     let best = game;
     let layout = layouts[0];
     let canRotate = false;
-    if (!hidden()) {
+    if (!options.hidden()) {
       // Prefer the normal orientation on ties. Honour manual rotation
       // while the requested case still fits.
       const choices = layouts.map(option => {
@@ -98,7 +97,11 @@ export function screenScale(nativeWidth, nativeHeight, resize, preference, signa
     player.classList.toggle('compact-tools',best.compact);
     player.style.setProperty('--scaled-width',factor * nativeWidth + 'px');
     player.style.setProperty('--scaled-height',factor * nativeHeight + 'px');
-    return {width:factor * nativeWidth, height:factor * nativeHeight, fits, layout, canRotate};
+    const pixelWidth = Math.round(factor * nativeWidth * devicePixelRatio);
+    const pixelHeight = Math.round(factor * nativeHeight * devicePixelRatio);
+    const enoughPixels = fits && pixelWidth >= 3 * nativeWidth && pixelHeight >= 3 * nativeHeight;
+    return {width:factor * nativeWidth, height:factor * nativeHeight, pixelWidth, pixelHeight,
+      fits, layout, canRotate, enoughPixels};
   }
-  return {fit,hidden,setHidden};
+  return {fit};
 }

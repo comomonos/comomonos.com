@@ -1,5 +1,5 @@
 import { setupDiagrams, setupPicker } from './controls.js';
-import { preferenceSwitch } from './panels.js';
+import { preferenceSwitch, readPreference, writePreference } from './panels.js';
 import { bindPointers } from './pointers.js';
 
 const keys = {
@@ -64,6 +64,7 @@ export function inputs(root, signal, playing, change) {
   const bindings = advance ? {...keys,KeyQ:'L',KeyE:'R',Space:'A'} : keys;
   const controls = root.querySelector('#controls');
   let controllerIndex;
+  let preferredPad = readPreference('player/controller');
   const preview = setupDiagrams(controls, bindings, signal, () => readPad(selectedController(),advance,true));
   const pad = root.querySelector('.pad');
   const overlay = root.querySelector('.touch-overlay');
@@ -134,13 +135,20 @@ export function inputs(root, signal, playing, change) {
   const choice = controls.querySelector('#pad-choice');
   const selectPad = setupPicker(choice,'controller',signal,index => {
     controllerIndex = index;
+    const pad = controllers()?.[index];
+    if (pad) {
+      preferredPad = {id:pad.id,index};
+      writePreference('player/controller',preferredPad);
+    }
     report();
   });
   function report() {
     // Gamepad slots can have holes. Keep the chosen slot until it disconnects.
     const slots = controllers();
     const pads = Array.from(slots || []).filter(pad => pad?.connected);
-    const active = pads.find(pad => pad.index === controllerIndex) || pads[0];
+    const active = pads.find(pad => pad.index === preferredPad?.index && pad.id === preferredPad.id)
+      || pads.find(pad => pad.id === preferredPad?.id)
+      || pads.find(pad => pad.index === controllerIndex) || pads[0];
     updateOverlay(active);
     controllerIndex = active?.index;
     choice.hidden = pads.length < 2;

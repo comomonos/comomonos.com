@@ -1,12 +1,14 @@
+import { readPreference, writePreference } from './panels.js';
+
 // Both players deliver a stereo mix. Keep the last audible level when muted.
-export function audioControls(player, preference, signal) {
+export function audioControls(player, signal) {
+  const preference = 'player/audio';
   const button = player.querySelector('#show-audio');
   const icons = player.querySelectorAll('#show-audio use, .volume-row use');
   const slider = player.querySelector('#volume');
   const value = player.querySelector('#audio output');
   const mute = player.querySelector('#mute');
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(preference)); } catch { /* Private browsing. */ }
+  const saved = readPreference(preference);
   let muted = saved?.muted === true;
   let volume = Number.isInteger(saved?.volume) && saved.volume > 0 && saved.volume <= 100 ? saved.volume : 100;
   let output;
@@ -33,7 +35,7 @@ export function audioControls(player, preference, signal) {
     }
   }
   function save() {
-    try { localStorage.setItem(preference,JSON.stringify({muted,volume})); } catch { /* Session only. */ }
+    writePreference(preference,{muted,volume});
   }
   function toggleMute() {
     muted = !muted;

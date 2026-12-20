@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 python3 -B -m unittest discover -s _tools
 python3 -B _tools/check_games.py
 node _tools/check_cartridges.cjs
+node _tools/check_display.mjs
+node _tools/check_states.mjs
 
 # Validate the adventure export without executing the downloaded code.
 node --check games/comomonos/game.js

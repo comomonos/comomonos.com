@@ -1,5 +1,3 @@
-import { watchDensity } from './scale.js';
-
 // Monochrome cartridges keep the same four shades in mGBA. Map those to
 // the reflective LCD or a Color compatibility palette at display time.
 const mono = [[29,45,34],[73,94,55],[142,161,78],[193,207,111]];
@@ -98,6 +96,16 @@ function shaders(gl, width, height) {
   };
 }
 
+function paintPixels(image, frame, ink) {
+  image.data.set(frame);
+  if (!ink) return;
+  for (let i=0;i<frame.length;i+=4) {
+    const light = (2 * frame[i] + 5 * frame[i+1] + frame[i+2]) / 8;
+    const color = ink[Math.round(light/85)];
+    image.data[i]=color[0]; image.data[i+1]=color[1]; image.data[i+2]=color[2];
+  }
+}
+
 // For browsers without WebGL, retain native pixels and approximate the
 // display mask with a repeating four-pixel tile above the framebuffer.
 function software(canvas, display, width, height) {
@@ -122,20 +130,13 @@ function software(canvas, display, width, height) {
       for (let x=3;x<mask.width;x+=4) overlay.fillRect(x,0,1,mask.height);
     },
     render(frame) {
-      image.data.set(frame);
-      if (ink) {
-        for (let i=0;i<frame.length;i+=4) {
-          const light = (2 * frame[i] + 5 * frame[i+1] + frame[i+2]) / 8;
-          const color = ink[Math.round(light/85)];
-          image.data[i]=color[0]; image.data[i+1]=color[1]; image.data[i+2]=color[2];
-        }
-      }
+      paintPixels(image,frame,ink);
       ctx.putImageData(image,0,0);
     }
   };
 }
 
-export function screen(display, type, signal, filtered) {
+export function screen(display, type, signal) {
   const [width,height] = type === 'advance' ? [240,160] : [160,144];
   function surface() {
     const canvas = document.createElement('canvas');
@@ -144,7 +145,7 @@ export function screen(display, type, signal, filtered) {
     display.replaceChildren(canvas);
     return canvas;
   }
-  let frame, renderer, observer;
+  let frame, renderer, filtered = false;
   let device = type, colorPalette = color, nativeColor = false;
   const canvas = surface();
   const gl = canvas.getContext('webgl', {alpha:false, antialias:false, preserveDrawingBuffer:true});
@@ -153,38 +154,42 @@ export function screen(display, type, signal, filtered) {
     canvas.addEventListener('webglcontextlost', useFallback, {signal});
   }
   function useFallback() {
-    observer?.disconnect();
     renderer = software(surface(),display,width,height);
     refresh();
   }
+  function palette() {
+    if (type !== 'classic') return null;
+    return device === 'classic' ? mono : nativeColor ? null : colorPalette;
+  }
   function refresh() {
     display.classList.toggle('unfiltered',!filtered);
-    if (display.firstElementChild === canvas) {
-      // Sample the LCD mask at physical display resolution to avoid moiré.
-      const style = getComputedStyle(display);
-      const w = Math.max(width,Math.round(parseFloat(style.width) * devicePixelRatio));
-      const h = Math.max(height,Math.round(parseFloat(style.height) * devicePixelRatio));
-      if (canvas.width !== w) canvas.width = w;
-      if (canvas.height !== h) canvas.height = h;
-    }
-    const palette = device === 'classic' ? mono : nativeColor ? null : colorPalette;
-    renderer.configure(type === 'classic' ? palette : null,filtered);
+    renderer.configure(palette(),filtered);
     if (frame) renderer.render(frame);
   }
-  if (renderer) {
-    observer = new ResizeObserver(refresh);
-    observer.observe(display);
-    watchDensity(refresh,signal);
-    refresh();
-  }
-  else useFallback();
+  if (!renderer) useFallback();
   signal.addEventListener('abort', () => {
-    observer?.disconnect();
     display.replaceChildren();
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }, {once:true});
   return {
-    setShader(enabled) {
+    preview(pixels) {
+      const thumbnail = document.createElement('canvas');
+      thumbnail.width = width;
+      thumbnail.height = height;
+      const ctx = thumbnail.getContext('2d');
+      const image = ctx.createImageData(width,height);
+      paintPixels(image,pixels,palette());
+      ctx.putImageData(image,0,0);
+      return thumbnail.toDataURL();
+    },
+    resize({pixelWidth,pixelHeight}, enabled) {
+      // Sample the grid at the same physical resolution used for scaling.
+      if (display.firstElementChild === canvas) {
+        const w = Math.max(width,pixelWidth);
+        const h = Math.max(height,pixelHeight);
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+      }
       filtered = enabled;
       refresh();
     },

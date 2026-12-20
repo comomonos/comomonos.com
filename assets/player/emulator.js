@@ -34,7 +34,7 @@ export async function boot(game, output, signal, warn) {
 const keys = {A:1, B:2, select:4, start:8, right:16, left:32, up:64, down:128, R:256, L:512};
 const samples = 4096;
 
-function cartridge(m, path, rom, output, warn) {
+export function cartridge(m, path, rom, output, warn) {
   const audio = output?.context;
   function copy(bytes) {
     const ptr = m._malloc(bytes.length);
@@ -49,12 +49,15 @@ function cartridge(m, path, rom, output, warn) {
   m._free(ptr);
   if (!loaded) throw Error('Cannot load ' + path);
   const frameBytes = m._mgbawasm_video_width() * m._mgbawasm_video_height() * 4;
+  const stateBytes = m._mgbawasm_state_size();
+  const state = m._malloc(stateBytes);
   m._mgbawasm_set_idle_optimization(1);
   const period = 1e9 / m._mgbawasm_framerate_micro();
   const sound = m._malloc(samples * 4);
   const filename = path.split('/').pop();
   const storageKey = filename + '/sram';
   let mask = 0, elapsed = 0, nextSound = 0, sinceSave = 0;
+  const queued = new Set();
   let previous, writable = true;
 
   function storageError() {
@@ -125,6 +128,8 @@ function cartridge(m, path, rom, output, warn) {
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(output);
+    queued.add(source);
+    source.onended = () => queued.delete(source);
     source.start(nextSound);
     nextSound += buffer.duration;
   }
@@ -133,7 +138,49 @@ function cartridge(m, path, rom, output, warn) {
   if (advance) for (let i=0; i<6; i++) m._mgbawasm_run_frame();
   restore();
   if (advance) m._mgbawasm_reset();
+
+  // The first 12 bytes of both bundled mGBA formats identify the state
+  // version, cartridge CRC and machine (or GBA BIOS). A ROM update can
+  // keep its battery save while needing a different set of snapshots.
+  const header = state && m._mgbawasm_state_save(state) ? m.HEAPU8.slice(state,state+12) : null;
+  const revision = header && Array.from(header,b => b.toString(16).padStart(2,'0')).join('');
+  function pixels() {
+    const ptr = m._mgbawasm_video_ptr();
+    return m.HEAPU8.subarray(ptr,ptr+frameBytes);
+  }
+  function saveState() {
+    if (!revision || !m._mgbawasm_state_save(state)) throw Error('Could not capture this game.');
+    // The core restores registers and RAM, but the last displayed frame
+    // is external to it. Keep a copy to redraw immediately, even on pause.
+    const bytes = new Uint8Array(stateBytes+frameBytes);
+    bytes.set(m.HEAPU8.subarray(state,state+stateBytes));
+    bytes.set(pixels(),stateBytes);
+    return bytes;
+  }
+  function compatible(bytes) {
+    return header && bytes instanceof Uint8Array && bytes.length === stateBytes+frameBytes &&
+      header.every((byte,i) => bytes[i] === byte);
+  }
+  function loadState(bytes) {
+    if (!compatible(bytes)) throw Error('This state needs a different game or version.');
+    const backup = saveState();
+    m.HEAPU8.set(bytes.subarray(0,stateBytes),state);
+    if (!m._mgbawasm_state_load(state)) {
+      m.HEAPU8.set(backup.subarray(0,stateBytes),state);
+      m._mgbawasm_state_load(state);
+      pixels().set(backup.subarray(stateBytes));
+      throw Error('The emulator could not load this state.');
+    }
+    mask = elapsed = nextSound = 0;
+    m._mgbawasm_set_keys(0);
+    for (const source of queued) source.stop();
+    queued.clear();
+    const frame = pixels();
+    frame.set(bytes.subarray(stateBytes));
+    return frame;
+  }
   return {
+    filename, revision, stateBytes, saveState, loadState, compatible,
     // A dual-mode cartridge can ship as .gb and share saves across shells.
     nativeColor: !advance && (rom[0x143] === 0x80 || rom[0x143] === 0xc0),
     key(name, pressed) {
@@ -151,12 +198,12 @@ function cartridge(m, path, rom, output, warn) {
         sinceSave += period;
       }
       if (sinceSave >= 1000) { flush(); sinceSave = 0; }
-      const ptr = m._mgbawasm_video_ptr();
-      return m.HEAPU8.subarray(ptr,ptr+frameBytes);
+      return pixels();
     },
     flush,
     destroy() {
       flush();
+      m._free(state);
       m._free(sound);
       m._mgbawasm_unload();
     }

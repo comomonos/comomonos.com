@@ -114,12 +114,13 @@
         <button id="leave-game" type="button" aria-label="Back to games" title="Back to games"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span></button>
         <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg></a>
         <button id="pause" type="button" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/assets/icons.svg#pause"/></svg></button>
-        <a id="download" download title="Download ROM" aria-label="Download ROM"><svg aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></a>
+        <button id="show-states" type="button" aria-label="Save states" title="Save states" aria-controls="states" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg></button>
       </div>
       <div class="bar-group">
         <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="audio" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
         <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="display" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg><span>Display</span></button>
         <button id="show-controls" type="button" aria-label="Controls" title="Controls" aria-controls="controls" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg></button>
+        <a id="download" download title="Download ROM" aria-label="Download ROM"><svg aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></a>
         <button id="show-info" type="button" aria-label="How to play" title="How to play" aria-controls="guide" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg></button>
       </div>
     </header>
@@ -172,6 +173,71 @@
       </div>
       <div class="player-message" role="status" hidden></div>
     </div>
+    <dialog id="continue-game" class="player-panel help" aria-labelledby="continue-title">
+      <header>
+        <h3 id="continue-title"></h3>
+        <form method="dialog"><button class="close-panel" aria-label="Close game">×</button></form>
+      </header>
+      <div class="panel-body">
+        <div class="last-save">
+          <div class="save-frame"><img alt=""></div>
+          <div class="save-details"><h4></h4><time></time></div>
+        </div>
+        <form method="dialog">
+          <button class="primary" value="continue" autofocus><svg aria-hidden="true"><use href="/assets/icons.svg#play"/></svg>Continue</button>
+          <button value="other" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg>Load other</button>
+          <button value="start"><svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Start over</button>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="states" class="player-panel help" aria-labelledby="states-title">
+      <header>
+        <h3 id="states-title" tabindex="-1" autofocus>Save states</h3>
+        <form method="dialog">
+          <button class="close-panel" aria-label="Close save states">×</button>
+          <button class="back-to-choice"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg>Back</button>
+        </form>
+      </header>
+      <div class="panel-body">
+        <div class="state-tools">
+          <button type="button" id="new-state" class="primary"><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg>New save</button>
+          <button type="button" id="import-state">Import</button>
+          <input id="state-file" type="file" accept=".comosave" hidden>
+        </div>
+        <button id="autosave" type="button" role="switch" aria-checked="true">
+          <span>Autosave<small>Every 30 seconds, on pause and on exit</small></span>
+        </button>
+        <p id="state-status" role="status"></p>
+        <div id="state-list"></div>
+        <template id="state-row">
+          <article>
+            <div class="state-summary">
+              <div class="save-frame"><img alt=""></div>
+              <div class="save-details">
+                <div><h4></h4><time></time><small hidden>Different game version</small></div>
+                <button type="button" data-action="load">Load</button>
+                <button type="button" data-action="manage" aria-expanded="false" title="Manage save">
+                  <svg aria-hidden="true"><use href="/assets/icons.svg#more"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="state-actions" hidden>
+              <button type="button" data-action="rename">Rename</button>
+              <button type="button" data-action="replace">Replace</button>
+              <button type="button" data-action="copy">Keep copy</button>
+              <button type="button" data-action="export">Export</button>
+              <button type="button" data-action="delete">Delete</button>
+            </div>
+            <form class="state-edit" hidden>
+              <span></span>
+              <input aria-label="Save name" maxlength="40" autocomplete="off" required hidden>
+              <button type="button" data-action="cancel">Cancel</button>
+              <button type="submit" class="primary"></button>
+            </form>
+          </article>
+        </template>
+      </div>
+    </dialog>
     <dialog id="audio" class="player-panel help options" aria-labelledby="audio-title">
       <header>
         <h3 id="audio-title" tabindex="-1" autofocus>Audio</h3>
@@ -204,10 +270,13 @@
           <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
         </button>
         <button id="lcd-shader" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg>Shader
+          <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>Shader<small hidden>Needs at least 3× scale</small></span>
         </button>
         <button id="switch-device" type="button" hidden>
           <svg aria-hidden="true"><use href="/assets/icons.svg#switch-color"/></svg><span></span>
+        </button>
+        <button id="reset-display" type="button" title="Reset display settings for all games">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Reset to defaults
         </button>
       </div>
     </dialog>
@@ -368,7 +437,7 @@
     </dialog>
     <dialog id="confirm-restart" class="player-panel" aria-labelledby="restart-title">
       <h3 id="restart-title">Restart game?</h3>
-      <p>You’ll lose unsaved progress. Your saved game will stay on this device.</p>
+      <p>Start from the beginning without loading a save state? You’ll keep your saves.</p>
       <form method="dialog">
         <button class="button" value="cancel" autofocus>Cancel</button>
         <button class="button" value="restart">Restart</button>
