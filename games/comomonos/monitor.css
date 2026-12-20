@@ -8,9 +8,14 @@
   --resin: #cdc7b6;
   --mark: #403f39;
   position: relative;
-  font-size: min(11.5px, calc(1cqw - .1px), calc((100cqh - 24px) / 90));
-  width: 100em;
-  height: 90em;
+  top: calc(var(--toolbar-space) / 2);
+  /* The 97% stage sits inside a 3.35em tube border and 1.34em lip. */
+  --w: 100;
+  --h: 90;
+  --screen: 87.9014;
+  font-size: calc(var(--scaled-width) / var(--screen));
+  width: calc(var(--w) * 1em);
+  height: calc(var(--h) * 1em + var(--extra-height,0px));
   image-rendering: auto;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -256,7 +261,7 @@
 
 /* A deeper control strip leaves room for fingers on a narrow phone. */
 @container workspace (max-width: 600px) or (max-height: 540px) {
-  .monitor { height: calc(90em + 16px); }
+  .monitor { --extra-height: 16px; }
   .console { height: calc(8em + 16px); inset-inline: 3.2em; }
   .badge { font-size: .88em; }
   .badge small { display: none; }
@@ -275,24 +280,15 @@
   #standby::after { inset-block: 2em 2.4em; }
   #standby svg { width: 3.5em; height: 3.5em; }
 }
-/* On wider displays place toolbar items in the space beside the monitor. */
-@media (min-aspect-ratio: 8/5) and (min-width: 620px) {
-  #player:not(.expanded) .player-bar { position: absolute; padding: 0; }
-  #player:not(.expanded) .workspace { grid-row: 1 / -1; }
-  .monitor { font-size: min(11.5px, (100cqh - clamp(24px, 8cqh, 72px)) / 90); }
-}
 @media (max-height: 630px) and (orientation: landscape) {
-  #leave-game span, #display span { display: none; }
-  .monitor { height: calc(82em + 15px); }
+  .monitor { --h: 82; --extra-height: 15px; }
   .foot { display: none; }
   .cabinet { bottom: 0; }
   .console { height: calc(8em + 15px); }
   .keys button span { font-size: max(8px,1.1em); }
   .keys [data-adjust] span { font-size: max(14px,1.9em); }
 }
-/* The header fullscreen control also offers the unobstructed view on
-   browsers without the Fullscreen API. */
-.expanded .monitor, .expanded .tube, .expanded .glass {
+.screen-only .tube, .screen-only .glass {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -302,7 +298,11 @@
   box-shadow: none;
   background: #07060d;
 }
-.expanded .glass { clip-path: none; }
-.expanded :is(.console,.foot,.cabinet,.lip),
-.expanded .glass::before, .expanded .glass::after { display: none; }
-.expanded #stage { width: 100%; }
+.screen-only .monitor {
+  width: var(--scaled-width);
+  height: var(--scaled-height);
+}
+.screen-only .glass { clip-path: none; }
+.screen-only :is(.console,.foot,.cabinet,.lip),
+.screen-only .glass::before, .screen-only .glass::after { display: none; }
+.screen-only #stage { width: 100%; }

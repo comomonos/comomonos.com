@@ -1,11 +1,20 @@
 import { crt } from './crt.js';
+import { audioControls } from '/assets/player/audio.js';
+import { dismissOutside } from '/assets/player/panels.js';
+import { screenScale } from '/assets/player/scale.js';
 
 const find = selector => document.querySelector(selector);
+const player = find('#player');
+const monitor = find('.monitor');
 const stage = find('#stage');
 const screen = find('#screen');
 const frame = find('iframe');
 const output = find('#output');
+const showDisplay = find('#show-display');
 const display = find('#display');
+const audioPanel = find('#audio');
+const picture = find('#picture-settings');
+const crtFilter = find('#crt-filter');
 const panel = find('#settings');
 const power = find('#power');
 const sliders = [...panel.querySelectorAll('input')];
@@ -28,7 +37,8 @@ function update(changes) {
   if (changes) {
     try { localStorage.setItem(key,JSON.stringify(settings)); } catch { /* Private browsing. */ }
   }
-  display.classList.toggle('lit',settings.enabled && !!filter);
+  crtFilter.disabled = !filter;
+  crtFilter.setAttribute('aria-checked',settings.enabled && !!filter);
   power.setAttribute('aria-checked',settings.enabled);
   power.textContent = settings.enabled ? 'On' : 'Off';
   for (const slider of sliders) {
@@ -44,7 +54,7 @@ function update(changes) {
   filter?.tune(settings);
 }
 
-// Both the bezel keys and the toolbar operate the same on-screen display.
+// The Display dialog and the bezel keys open the same on-screen controls.
 const menu = find('#menu');
 const keys = find('.keys');
 const reset = find('#reset');
@@ -52,7 +62,7 @@ const overlay = find('.overlay');
 const modes = find('.presets');
 const rows = [power,modes,...sliders,reset];
 let selected = sliders[0];
-let returnTo = display;
+let returnTo = showDisplay;
 function select(row) {
   selected = row;
   for (const item of rows) {
@@ -60,27 +70,44 @@ function select(row) {
     target.classList.toggle('selected',item === row);
   }
 }
-function showSettings(show,trigger = display) {
+function showSettings(show,trigger = showDisplay) {
   if (show) returnTo = trigger;
   overlay.hidden = !show;
   stage.inert = show;
-  for (const button of [menu,display]) button.setAttribute('aria-expanded',show);
+  menu.setAttribute('aria-expanded',show);
   if (!show) return returnTo.focus({preventScroll:true});
   if (power.hidden) return find('#close').focus();
   select(selected);
-  if (trigger === display) {
+  if (trigger === showDisplay) {
     const first = selected === modes ? modes.querySelector('[aria-pressed=true]') || buttons[0] : selected;
     first.focus({preventScroll:true});
   }
 }
-display.onclick = menu.onclick = event => showSettings(overlay.hidden,event.currentTarget);
+menu.onclick = () => showSettings(overlay.hidden,menu);
+function openPanel(dialog) {
+  if (!overlay.hidden) showSettings(false);
+  dialog.showModal();
+  dialog.querySelector('.panel-body').scrollTo(0,0);
+  syncPlayback();
+}
+showDisplay.onclick = () => openPanel(display);
+find('#show-audio').onclick = () => openPanel(audioPanel);
+dismissOutside(display);
+dismissOutside(audioPanel);
+audioPanel.onclose = display.onclose = syncPlayback;
+picture.onclick = () => {
+  display.close();
+  showSettings(true);
+};
 find('#close').onclick = () => showSettings(false);
-overlay.onclick = event => { if (event.target === overlay) showSettings(false); };
+player.addEventListener('click',event => {
+  if (!overlay.hidden && !panel.contains(event.target) && !keys.contains(event.target)) showSettings(false);
+},{capture:true});
 panel.onfocusin = event => {
   const row = buttons.includes(event.target) ? modes : event.target;
   if (rows.includes(row)) select(row);
 };
-power.onclick = () => update({enabled:!settings.enabled});
+crtFilter.onclick = power.onclick = () => update({enabled:!settings.enabled});
 for (const button of buttons) {
   button.onclick = () => update({...presets[button.dataset.preset],enabled:true});
 }
@@ -129,43 +156,56 @@ document.addEventListener('keydown',event => {
   event.preventDefault();
 });
 
-const player = find('#player');
+const sound = audioControls(player,'player/comomonos/audio');
 const standby = find('#standby');
 const wake = find('#wake');
 let resumeAudio = false;
 let pausedByMonitor = false;
-function toggleMonitor() {
-  const off = player.classList.toggle('off');
-  if (!overlay.hidden) showSettings(false);
+let fits = true;
+const suspended = () => !fits || !wake.hidden || display.open || audioPanel.open;
+function syncPlayback() {
   const runtime = frame.contentWindow.Module;
-  const audio = runtime.SDL3?.audioContext;
-  if (off) {
-    resumeAudio = audio?.state === 'running';
-    if (resumeAudio) audio.suspend();
+  const audio = runtime?.SDL3?.audioContext;
+  picture.disabled = !fits || !wake.hidden;
+  if (suspended()) {
+    if (audio?.state === 'running') {
+      resumeAudio = true;
+      audio.suspend();
+    }
   } else {
     if (pausedByMonitor) {
       pausedByMonitor = false;
       runtime.resumeMainLoop();
     }
-    if (resumeAudio) audio.resume();
+    if (resumeAudio) {
+      resumeAudio = false;
+      audio.resume();
+    }
   }
+}
+function toggleMonitor() {
+  const off = player.classList.toggle('off');
+  if (!overlay.hidden) showSettings(false);
   wake.hidden = !off;
+  syncPlayback();
   stage.inert = off;
   keys.inert = off;
-  display.disabled = off;
   standby.title = off ? 'Turn monitor on' : 'Turn monitor off';
   standby.setAttribute('aria-label',standby.title);
 }
 standby.onclick = wake.onclick = toggleMonitor;
 
 const fullscreen = find('#fullscreen');
-fullscreen.hidden = false;
+let hiddenBeforeFullscreen;
 function expanded(value) {
+  if (value) hiddenBeforeFullscreen = screenSize.hidden();
+  screenSize.setHidden(value || hiddenBeforeFullscreen);
   player.classList.toggle('expanded',value);
-  fullscreen.title = value ? 'Exit fullscreen' : 'Enter fullscreen';
-  fullscreen.setAttribute('aria-label',fullscreen.title);
+  layout();
+  fullscreen.querySelector('span').textContent = value ? 'Exit fullscreen' : 'Enter fullscreen';
 }
 fullscreen.onclick = async () => {
+  display.close();
   if (!wake.hidden) toggleMonitor();
   if (document.fullscreenElement) return document.exitFullscreen();
   if (document.fullscreenEnabled && !player.classList.contains('expanded')) {
@@ -190,7 +230,7 @@ function useOriginal(event) {
   screen.classList.remove('filtered');
   find('#unavailable').hidden = false;
   find('#tuning').hidden = power.hidden = true;
-  display.classList.remove('lit');
+  update();
 }
 function setup() {
   filter = crt(output);
@@ -208,14 +248,23 @@ update();
 // integer scale. Give it a 320 × 200 window, isolated from the toolbar's keys.
 // SDL receives coordinates inside the iframe, before its CSS transform.
 let source, lastWidth, lastHeight, area;
+const screenSize = screenScale(320,200,layout,'player/comomonos');
+find('#toggle-device').addEventListener('click',() => {
+  if (!wake.hidden) toggleMonitor();
+});
 function layout() {
   // Zooming out on a 1x monitor can make the backing buffer smaller than
   // the game. Keep at least one device pixel per native pixel.
   const ratio = Math.min(1,devicePixelRatio);
   frame.width = Math.ceil(320 / ratio);
   frame.height = Math.ceil(200 / ratio);
-  const size = Math.min(stage.clientWidth / 8, stage.clientHeight / 5);
-  const width = Math.round(size * 8), height = Math.round(size * 5);
+  const size = screenSize.fit(monitor);
+  if (fits !== size.fits) {
+    fits = size.fits;
+    if (!fits && !overlay.hidden) showSettings(false);
+    syncPlayback();
+  }
+  const {width,height} = size;
   screen.style.width = width + 'px';
   screen.style.height = height + 'px';
   if (!source) {
@@ -236,12 +285,24 @@ function layout() {
   output.height = Math.round(height * devicePixelRatio);
   filter?.resize(source,scale,x,y);
 }
-new ResizeObserver(layout).observe(stage);
+new ResizeObserver(layout).observe(player);
 layout();
 
 frame.addEventListener('load', () => {
   const runtime = frame.contentWindow;
   if (!runtime.MainLoop) return;
+  // SDL creates its own output after startup and can reopen it. Route each
+  // new playback node through the site volume once, leaving the export intact.
+  let playback;
+  function connectAudio() {
+    const node = runtime.Module.SDL3?.audio_playback?.scriptProcessorNode;
+    if (!node || node === playback) return;
+    const output = sound.connect(node.context);
+    node.disconnect();
+    node.connect(output);
+    playback = node;
+  }
+  connectAudio();
   function mapPointer(event) {
     if (!output.hidden && area && document.fullscreenElement !== frame && event.target === source) {
       filter?.mapPointer(event,area);
@@ -253,7 +314,7 @@ frame.addEventListener('load', () => {
   // Asyncify can temporarily own the loop while the game waits. Pause at
   // the next frame boundary so its pending wake-up cannot undo standby.
   runtime.MainLoop.preMainLoop.push(() => {
-    if (!wake.hidden) {
+    if (suspended()) {
       runtime.Module.pauseMainLoop();
       pausedByMonitor = true;
       return false;
@@ -262,6 +323,7 @@ frame.addEventListener('load', () => {
   // SDL presents to a non-preserved WebGL buffer. Sample it in the same
   // frame, before the browser clears it, without a second animation loop.
   runtime.MainLoop.postMainLoop.push(() => {
+    connectAudio();
     if (document.fullscreenElement === frame) return; // Native SDL fullscreen
     if (source !== runtime.Module.canvas) {
       source = runtime.Module.canvas;

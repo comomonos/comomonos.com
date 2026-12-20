@@ -1,5 +1,6 @@
 import { layouts, detectLayout, drawController } from './controller.js';
 import { setupDeviceMap } from './device-map.js';
+import { bindPointers } from './pointers.js';
 
 // The keycap positions and the leaders in #controls share a 32-unit key pitch.
 // Only local key legends go into this drawing. Device names use textContent.
@@ -38,11 +39,14 @@ function drawKeyboard(root, bindings) {
   return labels;
 }
 
-function setupTabs(root, signal) {
+function setupTabs(root, signal, onChange) {
   const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
   const panels = tabs.map(tab => root.querySelector('#' + tab.getAttribute('aria-controls')));
   const body = root.querySelector('.panel-body');
+  let current = 0;
   function select(index) {
+    if (index !== current) onChange();
+    current = index;
     tabs.forEach((tab,i) => {
       tab.setAttribute('aria-selected',i === index);
       tab.tabIndex = i === index ? 0 : -1;
@@ -61,7 +65,8 @@ function setupTabs(root, signal) {
       const {key} = event;
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(key)) return;
       event.preventDefault();
-      const next = key === 'Home' ? 0 : key === 'End' ? 1 : 1-i;
+      const step = key === 'ArrowLeft' ? -1 : 1;
+      const next = key === 'Home' ? 0 : key === 'End' ? tabs.length-1 : (i+step+tabs.length) % tabs.length;
       select(next);
       tabs[next].focus();
     }, {signal});
@@ -70,26 +75,112 @@ function setupTabs(root, signal) {
   return tabs;
 }
 
+// Keep the arrows mounted when the option list or the selection changes.
+// Switching a controller should leave keyboard focus on the same arrow.
+export function setupPicker(group, label, signal, change) {
+  const current = document.createElement('span');
+  current.setAttribute('role','status');
+  let options = [], index = -1;
+  function select(value, items = options) {
+    options = items;
+    index = options.findIndex(([key]) => key === value);
+    const text = options[index]?.[1] || '';
+    if (current.textContent !== text) current.textContent = text;
+    current.title = text;
+  }
+  function step(delta) {
+    if (options.length < 2) return;
+    const [value] = options[(index + delta + options.length) % options.length];
+    select(value);
+    change(value);
+  }
+  function arrow(delta) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label',(delta < 0 ? 'Previous ' : 'Next ') + label);
+    button.innerHTML = '<svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg>';
+    button.addEventListener('click',() => step(delta),{signal});
+    button.addEventListener('keydown',event => {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    },{signal});
+    return button;
+  }
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',label);
+  group.replaceChildren(arrow(-1),current,arrow(1));
+  return select;
+}
+
 // Keep preview input separate from the paused emulator. A short tap should
 // remain visible long enough to follow the line from the key to its action.
 export function setupDiagrams(root, bindings, signal, readController) {
   const minPressMs = 220;
-  const [keyboardTab,controllerTab] = setupTabs(root,signal);
+  const [keyboardTab,controllerTab,touchTab] = setupTabs(root,signal,resetTouch);
   const showActions = setupDeviceMap(root);
   const labels = drawKeyboard(root,bindings);
   const readout = root.querySelector('#pressed-keys');
   const padReadout = root.querySelector('#pressed-buttons');
-  const picker = root.querySelector('#pad-layout');
   const overrides = new Map();
+  const layoutOptions = Object.entries(layouts).map(([id,layout]) => [id,layout.title]);
+  const selectLayout = setupPicker(root.querySelector('#pad-layout'),'controller layout',signal,value => {
+    overrides.set(slot,value);
+    showLayout();
+    paint();
+  });
   const extraInputs = root.querySelector('.extra-inputs');
+  const rearPickers = new Map();
   const rearLabels = new Map();
   let rear = new Map();
-  picker.replaceChildren(new Option('Auto','auto'), ...Object.entries(layouts).map(
-    ([model, layout]) => new Option(layout.title,model)));
-  let model, slot, markers = [], leftStick, rightStick;
+  let model, detected, slot, markers = [], leftStick, rightStick;
   const keys = new Set();
   const shown = new Map();
   let frame, controllerIndex, padLabels = {};
+
+  const touchPanel = root.querySelector('#touch-panel');
+  const preview = touchPanel.querySelector('.touch-preview');
+  const touchButtons = preview.querySelectorAll('[data-action]');
+  const fingers = new Map();
+  let touchActions = new Set();
+  let clearTimer, tapTimer;
+  function showTouches() {
+    clearTimeout(clearTimer);
+    touchActions = new Set([...fingers.values()].flat());
+    for (const button of touchButtons) {
+      button.classList.toggle('lit',touchActions.has(button.dataset.action));
+    }
+    touchTab.classList.toggle('receiving',touchActions.size > 0);
+    paint();
+  }
+  function press(id,actions) {
+    fingers.set(id,actions);
+    showTouches();
+  }
+  function release(id) {
+    if (!fingers.delete(id)) return;
+    if (fingers.size) showTouches();
+    else clearTimer = setTimeout(showTouches,minPressMs);
+  }
+  function resetTouch() {
+    clearGestures();
+    clearTimeout(tapTimer);
+    fingers.clear();
+    showTouches();
+  }
+  const clearGestures = bindPointers(preview,preview.querySelector('.touch-screen'),signal,{
+    enabled: () => root.open && !touchPanel.hidden,
+    press, move:press, release,
+    tap(key) {
+      clearTimeout(tapTimer);
+      press('tap',[key]);
+      tapTimer = setTimeout(() => {
+        fingers.delete('tap');
+        showTouches();
+      },minPressMs);
+    }
+  });
 
   function tilt(stick, prefix) {
     const x = Number(shown.has(prefix + 'right')) - Number(shown.has(prefix + 'left'));
@@ -99,31 +190,30 @@ export function setupDiagrams(root, bindings, signal, readController) {
   // Extra button numbers aren't standardized. Only offer a diagram label
   // when the browser actually supplies an independent input for this slot.
   function showExtra(code,layout = model) {
-    const label = document.createElement('label');
-    const select = document.createElement('select');
-    select.name = code;
-    select.add(new Option('Unlabelled',''));
-    for (const name of layouts[layout].rear) select.add(new Option(name,name));
-    select.value = rear.get(code);
-    label.append('Show ' + code.replace('extra-','button ') + ' as ',select);
-    extraInputs.append(label);
-  }
-  extraInputs.addEventListener('change', event => {
-    const {name,value} = event.target;
-    for (const other of extraInputs.querySelectorAll('select')) {
-      if (value && other.name !== name && other.value === value) {
-        rear.set(other.name,'');
-        other.value = '';
+    const row = document.createElement('div');
+    const picker = document.createElement('div');
+    picker.className = 'picker';
+    const button = code.replace('extra-','button ');
+    const select = setupPicker(picker,'label for ' + button,signal,value => {
+      for (const [other,assigned] of rear) {
+        if (value && other !== code && assigned === value) {
+          rear.set(other,'');
+          rearPickers.get(other)('');
+        }
       }
-    }
-    rear.set(name,value);
-    paint();
-  }, {signal});
+      rear.set(code,value);
+      paint();
+    });
+    rearPickers.set(code,select);
+    select(rear.get(code),[['','Unlabelled'],...layouts[layout].rear.map(name => [name,name])]);
+    row.append('Show ' + button + ' as',picker);
+    extraInputs.append(row);
+  }
   function paint() {
     if (!model) return;
     const keyboard = [], pad = [];
     const active = new Set();
-    const actions = new Set();
+    const actions = new Set(touchActions);
     for (const code of shown.keys()) {
       if (layouts[model].rear && code.startsWith('extra-') && !padLabels[code] && !rear.has(code)) {
         rear.set(code,'');
@@ -174,13 +264,14 @@ export function setupDiagrams(root, bindings, signal, readController) {
     frame = null;
     keys.clear();
     shown.clear();
-    paint();
+    resetTouch();
   }
   root.addEventListener('keydown', event => {
     const code = event.code;
     if (event.defaultPrevented || !labels.has(code) || event.ctrlKey || event.altKey || event.metaKey) return;
     const activate = (code === 'Enter' || code === 'Space') && event.target.closest('button,a');
-    if (!activate && !event.target.closest('select') && (bindings[code] || code === 'Space')) event.preventDefault();
+    if (activate && event.target.closest('#touch-panel,.picker')) return;
+    if (!activate && (bindings[code] || code === 'Space')) event.preventDefault();
     if (event.repeat) return;
     // Two quick successive taps should only look like a chord if they overlap.
     for (const input of shown.keys()) {
@@ -198,12 +289,14 @@ export function setupDiagrams(root, bindings, signal, readController) {
   window.addEventListener('focus',schedule,{signal});
   signal.addEventListener('abort',clear,{once:true});
   function showLayout() {
-    const next = picker.value === 'auto' ? picker.dataset.detected : picker.value;
+    const layout = overrides.get(slot) || 'auto';
+    const next = layout === 'auto' ? detected : layout;
     const key = slot + ':' + next;
     if (!rearLabels.has(key)) rearLabels.set(key,new Map());
     const nextRear = rearLabels.get(key);
     if (rear !== nextRear) {
       rear = nextRear;
+      rearPickers.clear();
       extraInputs.replaceChildren();
       for (const code of rear.keys()) showExtra(code,next);
     }
@@ -215,12 +308,6 @@ export function setupDiagrams(root, bindings, signal, readController) {
     leftStick = root.querySelector('.left-stick');
     rightStick = root.querySelector('.right-stick');
   }
-  picker.addEventListener('change', () => {
-    overrides.set(slot,picker.value);
-    showLayout();
-    paint();
-  }, {signal});
-
   return pad => {
     const nextSlot = pad ? pad.index + ':' + pad.id : '';
     if (slot !== nextSlot) {
@@ -228,10 +315,8 @@ export function setupDiagrams(root, bindings, signal, readController) {
       controllerIndex = pad?.index;
       for (const input of shown.keys()) if (!labels.has(input)) shown.delete(input);
     }
-    const detected = detectLayout(pad);
-    picker.dataset.detected = detected;
-    picker.options[0].text = 'Auto · ' + layouts[detected].title;
-    picker.value = overrides.get(slot) || 'auto';
+    detected = detectLayout(pad);
+    selectLayout(overrides.get(slot) || 'auto',[['auto','Auto · ' + layouts[detected].title],...layoutOptions]);
     showLayout();
     paint();
     schedule();

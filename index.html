@@ -110,20 +110,26 @@
   </footer>
   <dialog id="player" aria-label="Game player">
     <header class="player-bar">
-      <button id="leave-game" type="button" aria-label="Back to games" title="Back to games"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span></button>
-      <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg></a>
-      <button id="pause" type="button" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/assets/icons.svg#pause"/></svg></button>
-      <button id="sound" type="button" aria-label="Mute" title="Mute"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
-      <button id="switch-device" type="button" aria-label="Switch to Game Boy Color" title="Switch to Game Boy Color" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#switch-color"/></svg></button>
-      <button id="rotate" type="button" aria-label="Rotate device" title="Rotate device" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#rotate"/></svg></button>
-      <a id="download" download title="Download ROM" aria-label="Download ROM"><svg aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></a>
-      <button id="show-controls" type="button" aria-label="Controls" title="Controls" aria-controls="controls" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg></button>
-      <button id="show-info" type="button" aria-label="How to play" title="How to play" aria-controls="guide" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg></button>
+      <div class="bar-group">
+        <button id="leave-game" type="button" aria-label="Back to games" title="Back to games"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span></button>
+        <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg></a>
+        <button id="pause" type="button" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/assets/icons.svg#pause"/></svg></button>
+        <a id="download" download title="Download ROM" aria-label="Download ROM"><svg aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></a>
+      </div>
+      <div class="bar-group">
+        <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="audio" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
+        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="display" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg><span>Display</span></button>
+        <button id="show-controls" type="button" aria-label="Controls" title="Controls" aria-controls="controls" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg></button>
+        <button id="show-info" type="button" aria-label="How to play" title="How to play" aria-controls="guide" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg></button>
+      </div>
     </header>
+    <p id="size-warning" role="status" hidden></p>
     <div class="play-space">
       <div class="handheld">
         <div class="housing">
-          <div class="advance-only chassis" aria-hidden="true" hidden></div>
+          <div class="advance-only chassis" aria-hidden="true" hidden>
+            <svg viewBox="0 0 224 120"><use href="/assets/player/agb-shell.svg#case"/></svg>
+          </div>
           <div class="crown" aria-hidden="true"><span>◀ OFF • ON</span></div>
           <div class="bezel">
             <div class="stripe" aria-hidden="true">Dot matrix with stereo sound</div>
@@ -154,8 +160,57 @@
           </div>
         </div>
       </div>
+      <div class="touch-overlay" role="group" aria-label="Touch controls" hidden>
+        <div class="directions">
+          <button data-virtual="up" aria-label="Up"></button><button data-virtual="left" aria-label="Left"></button>
+          <button data-virtual="right" aria-label="Right"></button><button data-virtual="down" aria-label="Down"></button>
+        </div>
+        <button data-virtual="B">B</button><button data-virtual="A">A</button>
+        <button data-virtual="select">Select</button><button data-virtual="start">Start</button>
+        <button class="advance-only" data-virtual="L" aria-label="L shoulder" hidden>L</button>
+        <button class="advance-only" data-virtual="R" aria-label="R shoulder" hidden>R</button>
+      </div>
       <div class="player-message" role="status" hidden></div>
     </div>
+    <dialog id="audio" class="player-panel help options" aria-labelledby="audio-title">
+      <header>
+        <h3 id="audio-title" tabindex="-1" autofocus>Audio</h3>
+        <form method="dialog"><button class="close-panel" aria-label="Close audio settings">×</button></form>
+      </header>
+      <div class="panel-body">
+        <div class="volume-row">
+          <label for="volume"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Volume</label>
+          <output for="volume">100%</output>
+          <input type="range" id="volume" min="0" max="100" value="100">
+        </div>
+        <button id="mute" type="button" role="switch" aria-checked="false">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#mute"/></svg>Mute
+        </button>
+      </div>
+    </dialog>
+    <dialog id="display" class="player-panel help options" aria-labelledby="display-title">
+      <header>
+        <h3 id="display-title" tabindex="-1" autofocus>Display</h3>
+        <form method="dialog"><button class="close-panel" aria-label="Close display settings">×</button></form>
+      </header>
+      <div class="panel-body">
+        <button id="toggle-device" type="button" role="switch" aria-checked="true">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
+        </button>
+        <button id="rotate" type="button" disabled>
+          <svg aria-hidden="true"><use href="/assets/icons.svg#rotate"/></svg><span></span>
+        </button>
+        <button id="integer-scaling" type="button" role="switch" aria-checked="true">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
+        </button>
+        <button id="lcd-shader" type="button" role="switch" aria-checked="true">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg>Shader
+        </button>
+        <button id="switch-device" type="button" hidden>
+          <svg aria-hidden="true"><use href="/assets/icons.svg#switch-color"/></svg><span></span>
+        </button>
+      </div>
+    </dialog>
     <dialog id="controls" class="player-panel help" aria-labelledby="controls-title">
       <header>
         <h3 id="controls-title" tabindex="-1" autofocus>Controls</h3>
@@ -171,6 +226,9 @@
         </button>
         <button type="button" role="tab" id="controller-tab" aria-controls="controller-panel" aria-selected="false" tabindex="-1">
           <svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg>Controller
+        </button>
+        <button type="button" role="tab" id="touch-tab" aria-controls="touch-panel" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#touch"/></svg>Touch
         </button>
       </div>
       <div class="panel-body">
@@ -220,9 +278,9 @@
         </section>
         <section id="controller-panel" role="tabpanel" aria-labelledby="controller-tab" hidden>
           <div class="pad-heading">
-            <label for="pad-layout">Layout</label>
-            <select id="pad-layout" aria-label="Controller diagram layout" title="Controller diagram layout"></select>
-            <select id="pad-choice" aria-label="Active controller" hidden></select>
+            <span>Layout</span>
+            <div id="pad-layout" class="picker"></div>
+            <div id="pad-choice" class="picker" hidden></div>
           </div>
           <div class="controller-views">
             <figure class="face-view">
@@ -265,9 +323,38 @@
             <div><dt>Start</dt><dd data-pad="start"></dd></div>
           </dl>
         </section>
-        <section>
-          <h4>Touch &amp; mouse</h4>
-          <p>Use the buttons or drag on the screen. Tap or click for A. Right-click for B.</p>
+        <section id="touch-panel" role="tabpanel" aria-labelledby="touch-tab" hidden>
+          <div class="touch-preview" role="group" aria-label="Try the touch controls">
+            <button type="button" class="advance-only" data-action="L" hidden>L</button>
+            <button type="button" class="advance-only" data-action="R" hidden>R</button>
+            <div class="touch-pad">
+              <button type="button" data-action="up" aria-label="Up"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+              <button type="button" data-action="left" aria-label="Left"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+              <button type="button" data-action="right" aria-label="Right"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+              <button type="button" data-action="down" aria-label="Down"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+            </div>
+            <button type="button" class="touch-screen" aria-label="Game screen. Tap for A, drag to move or right-click for B.">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#touch"/></svg>Tap or drag
+            </button>
+            <div class="touch-actions">
+              <button type="button" data-action="B">B</button>
+              <button type="button" data-action="A">A</button>
+            </div>
+            <div class="touch-menu">
+              <button type="button" data-action="select">Select</button>
+              <button type="button" data-action="start">Start</button>
+            </div>
+          </div>
+          <div class="touch-settings">
+            <dl class="bindings">
+              <div><dt>Move</dt><dd>Drag on the screen or D-pad</dd></div>
+              <div><dt>A</dt><dd>Tap or click</dd></div>
+              <div><dt>B</dt><dd>Right-click or press B</dd></div>
+            </dl>
+            <button type="button" id="always-touch" role="switch" aria-checked="false">
+              <span>Always show touch controls when device is hidden</span>
+            </button>
+          </div>
         </section>
         <p class="runtime-credit">Emulation by <a href="https://github.com/wasm-gaming/mGBA-wasm/tree/feb5056a1980c41aa2f7262faea4aabb70f2cb59" target="_blank" rel="noopener">mGBA-wasm 0.3.1</a> · <a href="/assets/player/mgba/LICENSE.txt" target="_blank" rel="noopener">MPL 2.0</a></p>
       </div>

@@ -16,7 +16,7 @@ function loadRuntime() {
   return runtime;
 }
 
-export async function boot(game, audio, signal, warn) {
+export async function boot(game, output, signal, warn) {
   const [m, rom] = await Promise.all([
     loadRuntime().then(create => create()),
     fetch(game.rom, {signal}).then(response => {
@@ -28,13 +28,14 @@ export async function boot(game, audio, signal, warn) {
   // Keep the original <slug>.<extension> save keys even if a new build
   // ships under a different filename or multiple projects use game.gb.
   const filename = game.slug + game.rom.slice(game.rom.lastIndexOf('.'));
-  return cartridge(m,filename,new Uint8Array(rom),audio,warn);
+  return cartridge(m,filename,new Uint8Array(rom),output,warn);
 }
 
 const keys = {A:1, B:2, select:4, start:8, right:16, left:32, up:64, down:128, R:256, L:512};
 const samples = 4096;
 
-function cartridge(m, path, rom, audio, warn) {
+function cartridge(m, path, rom, output, warn) {
+  const audio = output?.context;
   function copy(bytes) {
     const ptr = m._malloc(bytes.length);
     m.HEAPU8.set(bytes,ptr);
@@ -123,7 +124,7 @@ function cartridge(m, path, rom, audio, warn) {
     }
     const source = audio.createBufferSource();
     source.buffer = buffer;
-    source.connect(audio.destination);
+    source.connect(output);
     source.start(nextSound);
     nextSound += buffer.duration;
   }

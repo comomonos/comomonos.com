@@ -17,26 +17,63 @@
 <body>
   <main id="player" aria-label="Comomonos adventure">
     <header class="player-bar">
-      <a id="leave-game" href="/#games" title="Back to games" aria-label="Back to games">
-        <svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span>
-      </a>
-      <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io" hidden>
-        <svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg>
-      </a>
-      <button id="display" aria-expanded="false" aria-label="CRT settings" aria-controls="settings" title="CRT settings">
-        <svg viewBox="0 0 20 18" aria-hidden="true">
-          <path fill-rule="evenodd" d="M1 0h18v1h1v12h-1v1h-7v2h4v2H4v-2h4v-2H1v-1H0V1h1zM2 2v10h16V2z"/>
-          <path d="M4 4h12v1H4zm0 3h12v1H4zm0 3h12v1H4z"/>
-        </svg>
-        <span>CRT</span>
-      </button>
-      <button id="fullscreen" title="Enter fullscreen" aria-label="Enter fullscreen" hidden>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path class="enter" d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/>
-          <path class="exit" d="M4 0h2v6H0V4h4zm6 0h2v4h4v2h-6zM0 10h6v6H4v-4H0zm10 0h6v2h-4v4h-2z"/>
-        </svg>
-      </button>
+      <div class="bar-group">
+        <a id="leave-game" href="/#games" title="Back to games" aria-label="Back to games">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span>
+        </a>
+        <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io" hidden>
+          <svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg>
+        </a>
+      </div>
+      <div class="bar-group">
+        <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="audio" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
+        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="display" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg></button>
+      </div>
     </header>
+    <dialog id="audio" class="player-panel help options" aria-labelledby="audio-title">
+      <header>
+        <h3 id="audio-title" tabindex="-1" autofocus>Audio</h3>
+        <form method="dialog"><button class="close-panel" aria-label="Close audio settings">×</button></form>
+      </header>
+      <div class="panel-body">
+        <div class="volume-row">
+          <label for="volume"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Volume</label>
+          <output for="volume">100%</output>
+          <input type="range" id="volume" min="0" max="100" value="100">
+        </div>
+        <button id="mute" type="button" role="switch" aria-checked="false">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#mute"/></svg>Mute
+        </button>
+      </div>
+    </dialog>
+    <dialog id="display" class="player-panel help options" aria-labelledby="display-title">
+      <header>
+        <h3 id="display-title" tabindex="-1" autofocus>Display</h3>
+        <form method="dialog"><button class="close-panel" aria-label="Close display settings">×</button></form>
+      </header>
+      <div class="panel-body">
+        <button id="toggle-device" type="button" role="switch" aria-checked="true">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
+        </button>
+        <button id="integer-scaling" type="button" role="switch" aria-checked="true">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
+        </button>
+        <button id="crt-filter" type="button" role="switch" aria-checked="true">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg>CRT filter
+        </button>
+        <button id="picture-settings" type="button" aria-controls="settings">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#picture"/></svg>Picture settings
+        </button>
+        <button id="fullscreen" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path class="enter" d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/>
+            <path class="exit" d="M4 0h2v6H0V4h4zm6 0h2v4h4v2h-6zM0 10h6v6H4v-4H0zm10 0h6v2h-4v4h-2z"/>
+          </svg>
+          <span>Enter fullscreen</span>
+        </button>
+      </div>
+    </dialog>
+    <p id="size-warning" role="status" hidden></p>
     <div class="workspace">
       <svg class="profile" aria-hidden="true">
         <defs>

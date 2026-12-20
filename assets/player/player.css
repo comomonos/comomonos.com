@@ -9,6 +9,8 @@ html.playing { overflow: hidden; }
 }
 #player {
   /* A cartridge may replace these colors for the duration of its session. */
+  --tool-size: 44px;
+  --toolbar-space: var(--tool-size);
   --paper: #19172e;
   --ink: var(--cream);
   --accent: var(--gold);
@@ -122,10 +124,14 @@ html.playing { overflow: hidden; }
 }
 .player-bar {
   position: absolute;
-  inset: max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
+  inset: env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
   z-index: 2;
   display: flex;
+  align-items: center;
+  white-space: nowrap;
   color: var(--toolbar);
+  background: #09091dc9;
+  border-radius: 6px;
   pointer-events: none;
 }
 #player .player-bar :is(button,a) {
@@ -136,22 +142,82 @@ html.playing { overflow: hidden; }
   pointer-events: auto;
   padding-inline: 8px;
   min-width: 44px;
-  min-height: 44px;
+  min-height: var(--tool-size);
   text-shadow: 0 2px 3px var(--shade);
 }
 .player-bar svg { width: 20px; height: 20px; }
-#game-itch svg, #rotate svg { width: 24px; height: 24px; }
+#game-itch svg { width: 24px; height: 24px; }
 #pause { margin-left: auto; }
 #player .player-bar :is(button,a):hover { color: var(--highlight); }
 #player button:disabled { opacity: .48; }
 #show-controls svg { width: 25px; height: 20px; }
+#show-display svg { width: 22px; }
+#show-display span { display: none; }
+.bar-group { display: contents; }
+.screen-only .player-bar { background: transparent; }
+#size-warning {
+  position: absolute;
+  inset: calc(44px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+  margin: auto;
+  width: min(94%,420px);
+  height: fit-content;
+  max-height: calc(100% - 44px);
+  overflow: auto;
+  padding: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  font-size: clamp(16px,5vw,24px);
+}
+.too-small :is(.play-space,.workspace) { visibility: hidden; }
+#player.too-small .player-bar :is(button,a):not(#leave-game,#show-display) { display: none; }
+#player.too-small #show-display { margin-left: auto; flex-basis: auto; min-width: 44px; }
+@media (min-width: 160px) {
+  #player.too-small #show-display span { display: inline; }
+}
 @media (max-width: 660px), (max-height: 520px) {
   .player-bar { inset: env(safe-area-inset-top) max(3px,env(safe-area-inset-right)) auto max(3px,env(safe-area-inset-left)); }
 }
-@media (max-width: 470px) {
+@media (max-width: 620px) {
   .player-bar { gap: 1px; }
   #leave-game span { display: none; }
   #player .player-bar :is(button,a) { min-width: 0; flex: 0 1 44px; padding: 0; }
+}
+@media (max-width: 440px) {
+  #player .player-bar svg { max-width: 20px; }
+}
+@media (max-width: 279px) {
+  .player-bar { inset-inline: env(safe-area-inset-left) env(safe-area-inset-right); gap: 0; }
+  #player .player-bar svg { max-width: min(16px,8vw); max-height: 16px; }
+}
+#player.compact-tools { --tool-size: 32px; }
+/* A full-height game leaves one column of controls on each side. */
+#player.side-tools { --toolbar-space: 0px; }
+#player.side-tools .player-bar {
+  inset-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  bottom: env(safe-area-inset-bottom);
+  justify-content: space-between;
+  align-items: flex-start;
+  background: none;
+}
+.side-tools .bar-group {
+  display: flex;
+  flex-direction: column;
+  width: var(--tool-size);
+  max-height: 100%;
+  background: #09091dc9;
+  border-radius: 6px;
+}
+#player.side-tools .player-bar span { display: none; }
+#player.side-tools .player-bar :is(button,a) {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  flex: 0 1 44px;
+}
+@media (max-height: 479px) {
+  #player.side-tools .player-bar :is(button,a) { flex-basis: 32px; }
 }
 .help {
   width: min(94vw,512px);
@@ -184,6 +250,91 @@ html.playing { overflow: hidden; }
 .help h4 { color: var(--accent); font-weight: normal; margin: 12px 0 4px; font-size: 1.15em; }
 .help p { margin: .45em 0; font-size: .94em; line-height: 1.15; }
 
+/* Audio and Display use the same modal frame and cartridge palette as Controls. */
+#player .options { width: min(94vw,420px); grid-template-columns: minmax(0,1fr); }
+#audio-title, #display-title, #controls-title { outline: none; }
+#player .options .panel-body { padding: 4px var(--gutter) 8px; }
+#player :is(.options .panel-body,.touch-settings) button {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  width: 100%;
+  min-height: 2.45em;
+  text-align: left;
+  padding-block: .35em;
+}
+#player .options .panel-body > * + button { border-top: 2px solid var(--trim); }
+#player :is(.options .panel-body,.touch-settings) button:enabled:hover { color: var(--accent); }
+#player .options .panel-body button:disabled { cursor: not-allowed; }
+#player :is(.options .panel-body,.touch-settings) :is(button,input):focus-visible {
+  outline-color: var(--accent);
+  outline-offset: 2px;
+}
+#player .options .panel-body svg { width: 1.05em; height: 1.05em; color: var(--accent); }
+#player .player-panel [role="switch"]::after {
+  content: "Off" / "";
+  margin-left: auto;
+  flex: none;
+  font-size: .88em;
+  line-height: 1.25;
+  box-sizing: border-box;
+  width: 3.2em;
+  padding-inline: .35em;
+  text-align: right;
+  border: 2px solid var(--border);
+  background: linear-gradient(currentColor 0 0) left .22em center / .66em .83em no-repeat;
+}
+#player .player-panel [role="switch"][aria-checked="true"]::after {
+  content: "On" / "";
+  text-align: left;
+  color: var(--paper);
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-position: right .22em center;
+}
+@media (max-width: 299px) {
+  #player .options { font-size: clamp(16px,7vw,20px); --gutter: 8px; }
+  #player .options .panel-body svg { display: none; }
+  #player .options h3 { font-size: 1.5em; }
+}
+@media (max-height: 420px) {
+  #player .options header { padding-block: 0; }
+  #player .options .panel-body button { min-height: 44px; padding-block: 4px; }
+}
+.volume-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: .6em 0 .25em;
+}
+.volume-row label { display: flex; align-items: center; gap: .55em; }
+.volume-row output { color: var(--accent); font-variant-numeric: tabular-nums; }
+#volume {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+  touch-action: none;
+  appearance: none;
+  background: linear-gradient(to right, var(--accent) var(--level), var(--trim) var(--level)) center / 100% 10px no-repeat;
+}
+#volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 26px;
+  border: 3px solid var(--paper);
+  background: var(--ink);
+}
+#volume::-moz-range-thumb {
+  width: 12px;
+  height: 20px;
+  border-radius: 0;
+  border: 3px solid var(--paper);
+  background: var(--ink);
+}
+
 /* The diagrams use the game's menu palette. Filled controls are bound. */
 #controls {
   width: min(96vw,1120px);
@@ -194,14 +345,13 @@ html.playing { overflow: hidden; }
   --press: #39efcb;
   --press-ink: #10152a;
 }
-#controls-title { outline: none; }
 #controls .panel-body {
   display: grid;
   grid-template-columns: minmax(0,38fr) minmax(0,62fr);
   grid-auto-rows: max-content;
   column-gap: var(--gutter);
 }
-#controls .panel-body > :is(section:not([role]),.runtime-credit) { grid-column: 1 / -1; }
+#controls .runtime-credit { grid-column: 1 / -1; }
 #controls [role="tabpanel"] { align-content: center; }
 .device-column {
   display: grid;
@@ -228,7 +378,8 @@ html.playing { overflow: hidden; }
   align-items: center;
   justify-content: center;
   gap: .4em;
-  width: 50%;
+  flex: 1;
+  min-width: 0;
   min-height: 48px;
   padding: 6px 0;
   color: var(--accent);
@@ -240,6 +391,7 @@ html.playing { overflow: hidden; }
 #controls .control-tabs button:is(:hover,:focus-visible) { background: var(--trim); color: var(--ink); }
 .control-tabs svg { width: 1.15em; height: .85em; }
 #keyboard-tab svg { fill: none; }
+#touch-tab svg { height: 1em; }
 .control-tabs .receiving::after {
   content: "";
   position: absolute;
@@ -248,6 +400,92 @@ html.playing { overflow: hidden; }
   height: 8px;
   background: var(--press);
   box-shadow: 0 0 0 1px var(--press-ink);
+}
+/* The touch targets in Controls only light up the paused device diagram. */
+#touch-panel { display: grid; gap: .45em; }
+#always-touch { margin-top: .45em; flex-wrap: wrap; }
+#always-touch span { flex: 1 1 6em; }
+.touch-preview {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--trim);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#controls .touch-preview button {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  touch-action: none;
+}
+#controls .touch-preview button:focus-visible { outline-color: var(--ink); }
+#controls .touch-preview button.lit {
+  color: var(--press-ink);
+  background: var(--press);
+  border-color: var(--press-ink);
+}
+.touch-preview [data-action="L"], .touch-preview [data-action="R"] { min-height: 44px; }
+.touch-preview [data-action="R"] { grid-column: 3; }
+.touch-pad {
+  grid-column: 1;
+  display: grid;
+  grid-template: repeat(3,1fr) / repeat(3,1fr);
+  width: clamp(108px,29cqw,150px);
+  aspect-ratio: 1;
+  touch-action: none;
+}
+.touch-pad [data-action="up"] { grid-area: 1 / 2; }
+.touch-pad [data-action="left"] { grid-area: 2 / 1; }
+.touch-pad [data-action="right"] { grid-area: 2 / 3; }
+.touch-pad [data-action="down"] { grid-area: 3 / 2; }
+.touch-pad [data-action="up"] svg { rotate: 180deg; }
+.touch-pad [data-action="left"] svg { rotate: 90deg; }
+.touch-pad [data-action="right"] svg { rotate: -90deg; }
+#controls .touch-screen {
+  height: 100%;
+  min-height: 84px;
+  align-content: center;
+  gap: 4px;
+  border-style: dashed;
+  font-size: .92em;
+}
+.touch-screen svg { width: 1.6em; height: 1.6em; }
+.touch-actions, .touch-menu { display: flex; justify-content: center; gap: 6px; }
+.touch-actions { align-items: start; }
+#controls .touch-actions button {
+  width: clamp(46px,12cqw,64px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 1.2em;
+}
+.touch-actions [data-action="B"] { margin-top: 1.3em; }
+.touch-menu { grid-column: 1 / -1; }
+.touch-menu button { min-width: 3.4em; min-height: 44px; }
+@container (max-width: 325px) {
+  #controls .touch-screen { grid-area: 1 / 1 / 2 / -1; }
+  .touch-actions { grid-column: 3; }
+}
+@container (max-width: 230px) {
+  .touch-pad { width: 44cqw; }
+  #controls .touch-actions button { width: 19cqw; }
+}
+@media (min-width: 560px) and (max-height: 450px) {
+  .touch-preview { gap: 4px; padding: 5px; }
+  #controls .touch-screen { grid-area: auto; font-size: .8em; }
+  .touch-pad { width: clamp(96px,31cqw,114px); }
+  #controls .touch-actions button { width: clamp(40px,14cqw,50px); }
+  .touch-preview [data-action="L"], .touch-preview [data-action="R"], .touch-menu button {
+    min-height: 36px;
+  }
 }
 #keyboard-panel:focus-visible { outline: 2px solid var(--border); outline-offset: -2px; }
 .keyboard-status { text-align: center; }
@@ -272,28 +510,58 @@ html.playing { overflow: hidden; }
   padding-inline: 8px;
   box-shadow: 0 0 0 1px var(--press-ink);
 }
-.pad-heading { display: flex; align-items: center; gap: .45em; margin-bottom: 8px; }
-.pad-heading label { color: var(--accent); }
-#pad-choice { margin-left: auto; }
-.pad-heading select, .extra-inputs select {
+.pad-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  gap: .3em .45em;
+  margin-bottom: 8px;
+}
+.pad-heading > span { color: var(--accent); }
+#pad-choice { grid-column: 1 / -1; }
+.picker {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  align-items: center;
   min-width: 0;
-  max-width: 55%;
-  padding: 5px;
-  min-height: 44px;
-  border: 2px solid var(--border);
-  color: var(--ink);
-  background: var(--paper);
-  font: inherit;
+  text-align: center;
   font-size: .85em;
+  border: 2px solid var(--border);
+}
+.picker span { padding: .2em; overflow-wrap: anywhere; }
+#pad-choice span {
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
-.pad-heading select:focus-visible, .extra-inputs select:focus-visible { outline: 2px solid var(--ink); }
+#controls .picker button {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 44px;
+  background: var(--trim);
+  color: var(--accent);
+}
+#controls .picker button:is(:hover,:focus-visible) { color: var(--paper); background: var(--accent); }
+#controls .picker button:active { color: var(--paper); background: var(--ink); }
+.picker button:last-child svg { transform: scaleX(-1); }
 .extra-inputs { display: flex; flex-wrap: wrap; gap: .3em 1em; justify-content: center; }
-.extra-inputs label { font-size: .9em; margin-top: .3em; }
-@media (max-width: 950px) {
-  .pad-heading { flex-wrap: wrap; gap: .25em; }
-  #pad-layout { max-width: 75%; }
-  .pad-heading #pad-choice { width: 100%; max-width: none; }
+.extra-inputs > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .3em .5em;
+  font-size: .9em;
+  margin-top: .3em;
+}
+.extra-inputs .picker { width: min(100%,210px); }
+@media (min-width: 1024px) {
+  .pad-heading:has(#pad-choice:not([hidden])) { grid-template-columns: auto repeat(2,minmax(0,1fr)); }
+  .pad-heading #pad-choice { grid-column: auto; }
+}
+@media (max-width: 339px) {
+  .pad-heading { grid-template-columns: minmax(0,1fr); }
 }
 #controls .pad-status {
   display: grid;
@@ -334,7 +602,8 @@ html.playing { overflow: hidden; }
 #controls .rear-note { font-size: .78em; text-align: center; }
 #controls .pad-status { min-height: 1.3em; }
 @media (max-width: 430px) {
-  #controls .control-tabs button { font-size: .94em; }
+  .control-tabs svg { display: none; }
+  #controls .control-tabs button { font-size: clamp(14px,5vw,20px); }
   .controller-views:has(.back-view [data-input]) .top-view,
   .controller-views:has(.back-view [data-input]) .back-view { grid-column: 1 / -1; border-left: none; }
   .back-view svg { max-height: 180px; }
@@ -470,9 +739,13 @@ html.playing { overflow: hidden; }
     align-items: center;
   }
   #controls #controller-panel { grid-row-end: span 6; }
+  #controls #touch-panel { grid-row-end: span 2; }
   #controls [role="tabpanel"] > * { grid-column: 1 / -1; }
-  #controls [role="tabpanel"] .bindings {
+  #controls [role="tabpanel"] .touch-settings, #controls [role="tabpanel"] .bindings {
     grid-area: 1 / 2;
+  }
+  #controls #always-touch { font-size: .86em; border-top: 2px solid var(--trim); }
+  #controls [role="tabpanel"] .bindings {
     grid-template-columns: auto;
     margin: 0;
     font-size: .86em;

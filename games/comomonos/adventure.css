@@ -1,7 +1,5 @@
 #player {
-  --mint: #72ebcd;
   display: grid;
-  grid-template-rows: auto minmax(0,1fr);
 }
 #player::before {
   content: "";
@@ -10,20 +8,10 @@
   background: #07060d98;
   z-index: -1;
 }
-#player .player-bar {
-  position: static;
-  align-items: center;
-  padding: clamp(0px, 1.5vh - 5px, 10px) clamp(6px, 2vw, 24px);
-}
-#player .player-bar :is(button,a) { flex: none; min-width: 44px; padding-inline: 8px; }
-#leave-game span { display: inline; }
-#display { margin-left: auto; }
-#display svg { width: 24px; height: 22px; }
-#display.lit svg { color: var(--mint); }
-#display[aria-expanded=true] { color: var(--gold); }
+#show-audio { margin-left: auto; }
+.options { --accent: #72ebcd; }
 #fullscreen .exit, .expanded #fullscreen .enter { display: none; }
 .expanded #fullscreen .exit { display: inline; }
-@media (max-width: 340px) { #leave-game span { display: none; } }
 
 .workspace {
   position: relative;

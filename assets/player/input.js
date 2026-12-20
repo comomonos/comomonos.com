@@ -1,4 +1,6 @@
-import { setupDiagrams } from './controls.js';
+import { setupDiagrams, setupPicker } from './controls.js';
+import { preferenceSwitch } from './panels.js';
+import { bindPointers } from './pointers.js';
 
 const keys = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -57,16 +59,6 @@ function readPad(pad, advance, diagram = false) {
   return held;
 }
 
-function direction(pad, event) {
-  const r = pad.getBoundingClientRect();
-  const x = (event.clientX - r.left) / r.width - .5;
-  const y = (event.clientY - r.top) / r.height - .5;
-  const result = [];
-  if (Math.abs(x) > Math.max(.075, .52 * Math.abs(y))) result.push(x < 0 ? 'left' : 'right');
-  if (Math.abs(y) > Math.max(.075, .52 * Math.abs(x))) result.push(y < 0 ? 'up' : 'down');
-  return result;
-}
-
 export function inputs(root, signal, playing, change) {
   const advance = root.dataset.device === 'advance';
   const bindings = advance ? {...keys,KeyQ:'L',KeyE:'R',Space:'A'} : keys;
@@ -74,7 +66,19 @@ export function inputs(root, signal, playing, change) {
   let controllerIndex;
   const preview = setupDiagrams(controls, bindings, signal, () => readPad(selectedController(),advance,true));
   const pad = root.querySelector('.pad');
-  const buttons = root.querySelectorAll('[data-key]');
+  const overlay = root.querySelector('.touch-overlay');
+  const buttons = root.querySelectorAll('[data-key],[data-virtual]');
+  const buttonKey = button => button.dataset.key || button.dataset.virtual;
+  // Browsers don't enumerate physical keyboards. Start with the primary
+  // pointer and stop offering touch buttons once a keyboard is used.
+  const touch = matchMedia('(pointer: coarse)');
+  let keyboard = false;
+  const alwaysTouch = preferenceSwitch(controls.querySelector('#always-touch'),'player/touch/always',false,
+    () => updateOverlay(selectedController()),signal);
+  function updateOverlay(controller) {
+    const hide = !alwaysTouch() && (!touch.matches || keyboard || !!controller);
+    if (overlay.hidden !== hide) overlay.hidden = hide;
+  }
   const screen = root.querySelector('.lcd');
   const sources = new Map();
   const taps = new Map();
@@ -90,7 +94,7 @@ export function inputs(root, signal, playing, change) {
   }
   function apply(next) {
     if (active.size === next.size && [...active].every(key => next.has(key))) return;
-    for (const button of buttons) button.classList.toggle('held', next.has(button.dataset.key));
+    for (const button of buttons) button.classList.toggle('held', next.has(buttonKey(button)));
     const x = Number(next.has('right')) - Number(next.has('left'));
     const y = Number(next.has('down')) - Number(next.has('up'));
     pad.style.setProperty('--x', x);
@@ -100,7 +104,7 @@ export function inputs(root, signal, playing, change) {
     active = next;
   }
   function release() {
-    gestures.clear();
+    clearGestures();
     taps.clear();
     sources.clear();
     apply(new Set());
@@ -111,7 +115,9 @@ export function inputs(root, signal, playing, change) {
     return selected?.connected ? selected : pads?.find(pad => pad?.connected);
   }
   function poll() {
-    const next = new Set(readPad(selectedController(),advance));
+    const controller = selectedController();
+    updateOverlay(controller);
+    const next = new Set(readPad(controller,advance));
     // At higher display refresh rates a quick menu tap can fall between
     // two cartridge frames. Give it the same minimum duration as a key.
     for (const key of next) {
@@ -126,26 +132,33 @@ export function inputs(root, signal, playing, change) {
   }
   const status = controls.querySelector('.pad-status span');
   const choice = controls.querySelector('#pad-choice');
+  const selectPad = setupPicker(choice,'controller',signal,index => {
+    controllerIndex = index;
+    report();
+  });
   function report() {
     // Gamepad slots can have holes. Keep the chosen slot until it disconnects.
     const slots = controllers();
     const pads = Array.from(slots || []).filter(pad => pad?.connected);
     const active = pads.find(pad => pad.index === controllerIndex) || pads[0];
+    updateOverlay(active);
     controllerIndex = active?.index;
     choice.hidden = pads.length < 2;
-    choice.replaceChildren(...pads.map(pad => new Option(`${pad.index+1} · ${controllerName(pad)}`,pad.index)));
-    if (active) choice.value = active.index;
+    selectPad(controllerIndex,pads.map(pad => [pad.index,`${pad.index+1} · ${controllerName(pad)}`]));
     preview(active);
     if (!slots) status.textContent = 'Controller access is unavailable in this browser.';
     else if (!active) status.textContent = 'Press a button on your controller to connect.';
     else status.textContent = choice.hidden ? 'Connected · ' + controllerName(active) : 'Only the selected controller is active.';
   }
-  choice.addEventListener('change', () => {
-    controllerIndex = Number(choice.value);
-    report();
-  }, {signal});
   window.addEventListener('gamepadconnected', report, {signal});
   window.addEventListener('gamepaddisconnected', report, {signal});
+  touch.addEventListener('change',report,{signal});
+  window.addEventListener('keydown',event => {
+    if (!keyboard && event.code && !event.isComposing && event.key !== 'Escape') {
+      keyboard = true;
+      updateOverlay();
+    }
+  },{capture:true,signal});
   report();
 
   root.addEventListener('keydown', event => {
@@ -157,58 +170,12 @@ export function inputs(root, signal, playing, change) {
   }, {signal});
   window.addEventListener('keyup', event => sources.delete(event.code), {signal});
   window.addEventListener('blur', release, {signal});
-  const device = root.querySelector('.housing');
-  const gestures = new Map();
-  device.addEventListener('contextmenu', event => event.preventDefault(), {signal});
-  device.addEventListener('pointerdown', event => {
-    if (!playing()) return;
-    const target = event.target.closest('.pad,.lcd,[data-key]');
-    if (!target) return;
-    event.preventDefault();
-    screen.focus({preventScroll:true});
-    const id = event.pointerId;
-    if (pad.contains(target)) {
-      pad.setPointerCapture(id);
-      press(id, direction(pad,event));
-    } else if (target === screen) {
-      screen.setPointerCapture(id);
-      gestures.set(id,{x:event.clientX, y:event.clientY, key:event.button === 2 ? 'B' : 'A'});
-    } else {
-      target.setPointerCapture(id);
-      press(id, [target.dataset.key]);
-    }
-  }, {signal});
-  screen.addEventListener('pointermove', event => {
-    const start = gestures.get(event.pointerId);
-    if (!start || !playing()) return;
-    const x = event.clientX - start.x, y = event.clientY - start.y;
-    if (Math.hypot(x,y) < 10) {
-      sources.delete(event.pointerId);
-      return;
-    }
-    start.key = null;
-    const directions = [];
-    if (Math.abs(x) > .52 * Math.abs(y)) directions.push(x < 0 ? 'left' : 'right');
-    if (Math.abs(y) > .52 * Math.abs(x)) directions.push(y < 0 ? 'up' : 'down');
-    sources.set(event.pointerId,directions);
-  }, {signal});
-  pad.addEventListener('pointermove', event => {
-    if (playing() && pad.hasPointerCapture(event.pointerId)) {
-      sources.set(event.pointerId, direction(pad,event));
-    }
-  }, {signal});
-  for (const name of ['pointerup','pointercancel','lostpointercapture']) {
-    device.addEventListener(name, event => {
-      const key = gestures.get(event.pointerId)?.key;
-      if (key && name === 'pointerup' && playing()) taps.set(key,performance.now()+70);
-      gestures.delete(event.pointerId);
-      sources.delete(event.pointerId);
-    }, {signal});
-  }
-  // Keyboard and assistive activation of the physical buttons.
-  device.addEventListener('click', event => {
-    const key = event.target.dataset.key;
-    if (event.detail === 0 && key && playing()) taps.set(key, performance.now()+80);
-  }, {signal});
+  const clearGestures = bindPointers(root.querySelector('.play-space'),screen,signal,{
+    enabled: playing,
+    press,
+    move: (id,names) => sources.set(id,names),
+    release: id => sources.delete(id),
+    tap: key => taps.set(key,performance.now()+70)
+  });
   return {poll, release, report};
 }

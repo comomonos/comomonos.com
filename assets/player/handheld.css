@@ -12,23 +12,21 @@
   min-width: 0;
   min-height: 0;
 }
-.play-space { container: stage / size; }
+.play-space { container: stage / size; overflow: clip; }
 .handheld {
+  padding-top: var(--toolbar-space);
   --w: 100;
   --h: 171;
-  --limit: calc(320px / 55);
-  --head: 46px;
-  padding-top: var(--head);
+  --screen: 55;
 }
-[data-device="color"] .handheld { --limit: calc(320px / 57.8); }
+[data-device="color"] .handheld { --screen: 57.8; }
 .handheld[data-layout="landscape"] {
   --w: 198;
   --h: 112;
-  --limit: 4.8px;
+  --screen: 100;
 }
 .housing {
-  --unit: min(var(--limit), (100cqw - clamp(10px,2.5cqw,40px)) / var(--w),
-    (100cqh - var(--head) - clamp(18px,3cqh,40px)) / var(--h));
+  --unit: calc(var(--scaled-width) / var(--screen));
   --plastic: #d6d2c9;
   --sidewall: #857f7b;
   --seam: #4a4544;
@@ -151,7 +149,6 @@
 /* Smoked acrylic over the live LCD. The curved lens edge and the screen
    opening are separate so the canvas always keeps its native 10:9 ratio. */
 .bezel {
-  --screen: 55em;
   --gap: 8.3em;
   position: absolute;
   inset: 14.6em 6.8em auto;
@@ -164,7 +161,6 @@
     inset -.22em -.28em .46em #9795a7;
 }
 [data-device="color"] .bezel {
-  --screen: 57.8em;
   --gap: 8.6em;
   inset: 8.6em 6.1em auto;
   height: 78em;
@@ -189,8 +185,8 @@
 .lcd {
   position: absolute;
   inset: var(--gap) 0 auto;
-  width: var(--screen);
-  aspect-ratio: 160/144;
+  width: var(--scaled-width);
+  height: var(--scaled-height);
   margin-inline: auto;
   background: #939c51;
   box-shadow: 0 0 0 .28em #121118,0 .22em .18em .28em #fff4,0 -.2em .22em .3em #07071166;
@@ -202,6 +198,7 @@
 [data-device="color"] .lcd { background: #242328; }
 .lcd canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .lcd.starting canvas { visibility: hidden; }
+.lcd.unfiltered::after { display: none; }
 .lcd::after {
   content: "";
   position: absolute;
@@ -578,8 +575,10 @@
 /* On phones give the LCD a little more of the lens. Preserve full
    thumb targets even when the case scales to less than 350px wide. */
 @container stage (max-width: 500px) or (max-height: 800px) {
-  [data-layout="portrait"] .bezel { --screen: 66em; height: 73em; }
-  [data-device="color"] [data-layout="portrait"] .bezel { --screen: 67em; --gap: 6.2em; height: 81em; }
+  [data-layout="portrait"] { --screen: 66; }
+  [data-device="color"] [data-layout="portrait"] { --screen: 67; }
+  [data-layout="portrait"] .bezel { height: 73em; }
+  [data-device="color"] [data-layout="portrait"] .bezel { --gap: 6.2em; height: 81em; }
   [data-layout="portrait"] .power { left: 1.1%; font-size: 1.74em; }
   [data-device="color"] [data-layout="portrait"] .power { left: 1.45%; font-size: 1.82em; }
   [data-device="classic"] [data-layout="portrait"] .device-brand { top: 53.1%; }
@@ -611,13 +610,11 @@
 [data-layout="landscape"] .bezel {
   inset: 11em 36em 3em;
   height: auto;
-  --screen: 100em;
   --gap: 7em;
 }
 [data-device="color"] [data-layout="landscape"] .bezel {
   inset: 3em 36em;
   height: auto;
-  --screen: 100em;
   --gap: 5.4em;
 }
 [data-device="color"] [data-layout="landscape"] .lens-mark { bottom: 2.6%; }
@@ -683,4 +680,127 @@
   #player [data-layout="landscape"] .touch-deck :is([data-key="A"],[data-key="B"]) { width: 18.4em; }
   [data-layout="landscape"] .key-label { font-size: 3em; }
   [data-device="classic"] [data-layout="landscape"] .touch-deck::before { width: 43.8em; height: 21.5em; }
+}
+
+#player.screen-only .housing {
+  width: var(--scaled-width);
+  height: var(--scaled-height);
+}
+#player.screen-only :is(.housing,.bezel,.lcd) {
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#player.screen-only :is(.bezel,.lcd) { inset: 0; width: 100%; height: 100%; }
+.screen-only .housing > :not(.bezel),
+.screen-only .bezel > :not(.lcd,.pause-menu),
+#player.screen-only .housing::before, #player.screen-only .housing::after,
+.screen-only .bezel::before, .screen-only .bezel::after, .screen-only .lcd::after { display: none; }
+
+/* Touch-only play. Leave the picture clear between the two thumbs. */
+.touch-overlay {
+  --pad: clamp(114px,32cqw,136px);
+  --edge: clamp(8px,2.4cqw,24px);
+  --base: clamp(58px,9cqh,86px);
+  --key: clamp(44px,13cqw,60px);
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #07041c;
+}
+#player:not(.screen-only) .touch-overlay,
+.play-space:has(.pause-menu:not([hidden])) .touch-overlay { display: none; }
+#player .touch-overlay button, .directions {
+  position: absolute;
+  touch-action: none;
+  pointer-events: auto;
+  color: inherit;
+  text-shadow: inherit;
+}
+#player .touch-overlay > button, #player .directions button {
+  background: #10102155;
+  border: 1.5px solid #fff9;
+  box-shadow: 0 1px 3px #05051766;
+  border-radius: 50%;
+  width: var(--key);
+  height: var(--key);
+  font-size: 26px;
+}
+#player .touch-overlay .held {
+  background: #fff9;
+  color: #111125;
+  text-shadow: none;
+  border-color: #fff;
+}
+.directions {
+  width: var(--pad);
+  height: var(--pad);
+  left: var(--edge);
+  bottom: var(--base);
+}
+#player .directions button {
+  width: 34%;
+  height: 34%;
+  border-radius: 25%;
+  display: grid;
+  place-items: center;
+}
+.directions button::after {
+  content: "";
+  border: solid currentColor;
+  border-width: 3px 3px 0 0;
+  width: 23%;
+  aspect-ratio: 1;
+  rotate: 45deg;
+}
+[data-virtual="up"] { left: 33%; top: 0; rotate: -90deg; }
+[data-virtual="left"] { left: 0; top: 33%; rotate: 180deg; }
+[data-virtual="right"] { right: 0; top: 33%; }
+[data-virtual="down"] { left: 33%; bottom: 0; rotate: 90deg; }
+[data-virtual="A"] { right: var(--edge); bottom: calc(var(--base) + var(--pad) * .47); }
+[data-virtual="B"] { right: calc(var(--edge) + var(--key) + 6px); bottom: calc(var(--base) + var(--pad) * .14); }
+#player .touch-overlay :is([data-virtual="select"],[data-virtual="start"],[data-virtual="L"],[data-virtual="R"]) {
+  width: var(--button-width,64px);
+  height: var(--button-height,44px);
+  border-radius: 22px;
+  font-size: 20px;
+}
+[data-virtual="select"] { left: calc(var(--edge) + var(--pad) / 2 - 32px); bottom: 8px; }
+[data-virtual="start"] { right: calc(var(--edge) + var(--key) - 29px); bottom: 8px; }
+[data-virtual="L"], [data-virtual="R"] { top: 56px; }
+[data-virtual="L"] { left: var(--edge); }
+[data-virtual="R"] { right: var(--edge); }
+/* On a full-height Advance screen, keep the shoulders below the side columns. */
+@container stage (min-height: 320px) {
+  .side-tools :is([data-virtual="L"],[data-virtual="R"]) { top: auto; bottom: 8px; }
+  .side-tools[data-device="advance"] [data-virtual="select"] { left: calc(var(--edge) + 72px); }
+  .side-tools[data-device="advance"] [data-virtual="start"] { right: calc(var(--edge) + 72px); }
+  .side-tools .touch-overlay { --pad: 114px; --key: 46px; }
+}
+@container stage (orientation: portrait) {
+  /* Use spare height above the controls before covering any of the LCD. */
+  #player.screen-only .play-space:has(.touch-overlay:not([hidden])) .handheld {
+    padding-bottom: clamp(0px,100cqh - var(--scaled-height) - var(--toolbar-space),224px);
+  }
+  [data-virtual="L"], [data-virtual="R"] { top: auto; bottom: calc(var(--base) + var(--pad) + 12px); }
+}
+@container stage (orientation: portrait) or (max-height: 319px) {
+  [data-virtual="select"] { left: auto; right: calc(50% + 4px); }
+  [data-virtual="start"] { right: auto; left: calc(50% + 4px); }
+}
+@container stage (max-height: 319px) {
+  .side-tools .touch-overlay { --edge: calc(var(--tool-size) + 2px); }
+  .touch-overlay {
+    --base: 8px;
+    --pad: min(110px,50cqw - var(--edge) - 33px,100cqh - var(--toolbar-space) - 54px);
+    --key: min(44px,var(--pad) * .44);
+    --button-width: 58px;
+    --button-height: 36px;
+  }
+  [data-virtual="L"], [data-virtual="R"] { top: calc(var(--toolbar-space) + 4px); bottom: auto; }
+}
+@container stage (max-height: 319px) and (max-width: 440px) {
+  [data-virtual="select"], [data-virtual="start"] { left: calc(50% - 29px); right: auto; }
+  [data-virtual="select"] { bottom: 48px; }
 }

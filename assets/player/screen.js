@@ -1,3 +1,5 @@
+import { watchDensity } from './scale.js';
+
 // Monochrome cartridges keep the same four shades in mGBA. Map those to
 // the reflective LCD or a Color compatibility palette at display time.
 const mono = [[29,45,34],[73,94,55],[142,161,78],[193,207,111]];
@@ -17,6 +19,7 @@ varying vec2 uv;
 uniform sampler2D frame;
 uniform vec2 resolution;
 uniform vec2 nativeSize;
+uniform bool lcd;
 uniform bool tint;
 uniform bool monochrome;
 uniform vec3 ink[4];
@@ -25,6 +28,11 @@ void main() {
   if (monochrome) {
     float light = dot(c,vec3(.25,.625,.125));
     c = light < 1./6. ? ink[0] : light < .5 ? ink[1] : light < 5./6. ? ink[2] : ink[3];
+  }
+  // The Classic and compatibility palettes also apply to the unfiltered picture.
+  if (!lcd) {
+    gl_FragColor = vec4(c,1.);
+    return;
   }
   vec2 pixel = fract(uv * nativeSize);
   // Cover a quarter of each cell, including fractional output scales.
@@ -73,11 +81,12 @@ function shaders(gl, width, height) {
   const uniform = key => gl.getUniformLocation(program,key);
   gl.uniform2f(uniform('nativeSize'),width,height);
   const tint = uniform('tint'), monochrome = uniform('monochrome'), colors = uniform('ink[0]');
-  const resolution = uniform('resolution');
+  const resolution = uniform('resolution'), lcd = uniform('lcd');
   return {
-    configure(palette) {
+    configure(palette, filtered) {
       gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
       gl.uniform2f(resolution,gl.canvas.width,gl.canvas.height);
+      gl.uniform1i(lcd,filtered);
       gl.uniform1i(tint,palette === mono);
       gl.uniform1i(monochrome,!!palette);
       if (palette) gl.uniform3fv(colors,palette.flat().map(x=>x/255));
@@ -102,8 +111,10 @@ function software(canvas, display, width, height) {
   display.append(mask);
   let ink;
   return {
-    configure(palette) {
+    configure(palette, filtered) {
       ink = palette;
+      mask.hidden = !filtered;
+      if (!filtered) return;
       const overlay = mask.getContext('2d');
       overlay.clearRect(0,0,mask.width,mask.height);
       overlay.fillStyle = palette === mono ? '#62753948' : '#07060f2d';
@@ -124,7 +135,7 @@ function software(canvas, display, width, height) {
   };
 }
 
-export function screen(display, type, signal) {
+export function screen(display, type, signal, filtered) {
   const [width,height] = type === 'advance' ? [240,160] : [160,144];
   function surface() {
     const canvas = document.createElement('canvas');
@@ -147,20 +158,23 @@ export function screen(display, type, signal) {
     refresh();
   }
   function refresh() {
+    display.classList.toggle('unfiltered',!filtered);
     if (display.firstElementChild === canvas) {
       // Sample the LCD mask at physical display resolution to avoid moiré.
-      const w = Math.max(width,Math.round(display.clientWidth * devicePixelRatio));
-      const h = Math.max(height,Math.round(display.clientHeight * devicePixelRatio));
+      const style = getComputedStyle(display);
+      const w = Math.max(width,Math.round(parseFloat(style.width) * devicePixelRatio));
+      const h = Math.max(height,Math.round(parseFloat(style.height) * devicePixelRatio));
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
     }
     const palette = device === 'classic' ? mono : nativeColor ? null : colorPalette;
-    renderer.configure(type === 'classic' ? palette : null);
+    renderer.configure(type === 'classic' ? palette : null,filtered);
     if (frame) renderer.render(frame);
   }
   if (renderer) {
     observer = new ResizeObserver(refresh);
     observer.observe(display);
+    watchDensity(refresh,signal);
     refresh();
   }
   else useFallback();
@@ -170,6 +184,10 @@ export function screen(display, type, signal) {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }, {once:true});
   return {
+    setShader(enabled) {
+      filtered = enabled;
+      refresh();
+    },
     setNativeColor(enabled) {
       nativeColor = enabled;
       if (type === 'classic') refresh();

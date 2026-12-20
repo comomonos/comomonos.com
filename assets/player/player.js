@@ -1,5 +1,8 @@
+import { audioControls } from './audio.js';
 import { boot } from './emulator.js';
 import { inputs } from './input.js';
+import { dismissOutside, preferenceSwitch } from './panels.js';
+import { screenScale } from './scale.js';
 import { screen } from './screen.js';
 
 const root = document.querySelector('#player');
@@ -74,18 +77,17 @@ function launch(game, leave) {
   const session = new AbortController();
   const {signal} = session;
   const preference = 'player/device/' + game.type;
-  let muted = false;
-  try { muted = JSON.parse(localStorage.getItem(preference))?.muted === true; } catch { /* private browsing */ }
+  const sound = audioControls(root,preference,signal);
   const lcd = find('.lcd');
   const restart = find('#restart');
   const download = find('#download');
   const message = find('.player-message');
-  const pause = find('#pause'), sound = find('#sound');
+  const pause = find('#pause');
   const pauseMenu = find('.pause-menu');
   const resume = find('#resume');
   const listen = (target, type, fn) => target.addEventListener(type,fn,{signal});
-  let emulator, animation, last, audio;
-  let paused = false, panel = null;
+  let emulator, animation, last, audio, output;
+  let paused = false, panel = null, fits = true;
 
   root.setAttribute('aria-label',game.title + ' player');
   const sectionName = game.card.closest('#experiments') ? 'Experiments' : 'Games';
@@ -109,10 +111,9 @@ function launch(game, leave) {
   root.style.setProperty('--shell',game.shell || model.color);
   message.hidden = true;
   pauseMenu.hidden = true;
-  sound.hidden = false;
   lcd.classList.add('starting');
 
-  const playing = () => emulator && !paused && !panel && !signal.aborted;
+  const playing = () => emulator && fits && !paused && !panel && !signal.aborted;
   const input = inputs(root,signal,playing,(active,previous) => {
     if (!emulator) return;
     for (const key of previous) if (!active.has(key)) emulator.key(key,false);
@@ -124,26 +125,32 @@ function launch(game, leave) {
   const device = find('.handheld');
   const rotate = find('#rotate');
   const advance = game.type === 'advance';
+  const [nativeWidth,nativeHeight] = advance ? [240,160] : [160,144];
+  const housing = find('.housing');
   const upright = advance ? 'fold' : 'portrait';
   const horizontal = advance ? 'wide' : 'landscape';
   for (const element of root.querySelectorAll('.advance-only')) element.hidden = !advance;
+  const scale = screenScale(nativeWidth,nativeHeight,fit,preference,signal);
   let preferredLayout;
   function fit() {
     const width = stage.clientWidth, height = stage.clientHeight;
-    // Reserve room for both side grips and a full upright control deck.
-    const canRotate = width >= 610 && height >= 630;
-    // On narrow portrait screens fold the Advance deck below its 3:2 LCD.
     const tall = advance ? width < height && width < 760
       : height >= 920 || width < (height < 500 ? height : height * 1.2);
-    const layout = canRotate && preferredLayout ? preferredLayout : tall ? upright : horizontal;
-    if (device.dataset.layout !== layout) {
-      device.dataset.layout = layout;
-      if (panel?.id === 'controls') input.report();
+    const previous = device.dataset.layout;
+    const layouts = tall ? [upright,horizontal] : [horizontal,upright];
+    const size = scale.fit(housing,layouts,preferredLayout);
+    if (fits !== size.fits) {
+      fits = size.fits;
+      if (emulator) update();
+      if (fits && !panel) (paused ? resume : lcd).focus({preventScroll:true});
     }
-    rotate.hidden = !canRotate;
-    const next = layout === upright ? 'landscape' : 'portrait';
-    rotate.title = 'Rotate to ' + next;
-    rotate.setAttribute('aria-label',rotate.title);
+    if (previous !== size.layout && panel?.id === 'controls') input.report();
+    rotate.disabled = !size.canRotate;
+    rotate.title = size.canRotate ? '' : scale.hidden()
+      ? 'Show the device to rotate it.'
+      : 'The other orientation needs more room.';
+    const next = size.layout === upright ? 'landscape' : 'portrait';
+    rotate.querySelector('span').textContent = 'Rotate to ' + next;
   }
   fit();
   const size = new ResizeObserver(fit);
@@ -152,13 +159,13 @@ function launch(game, leave) {
   listen(rotate,'click',() => {
     preferredLayout = device.dataset.layout === upright ? horizontal : upright;
     fit();
-    (paused ? resume : lcd).focus({preventScroll:true});
   });
   const transition = zoom(game,false);
   transition?.finished.then(() => transition.cancel(),()=>{});
   lcd.focus({preventScroll:true});
 
-  const video = screen(lcd,game.type,signal);
+  const shader = preferenceSwitch(find('#lcd-shader'),preference + '/shader',true,enabled => video.setShader(enabled),signal);
+  const video = screen(lcd,game.type,signal,shader());
   applyTheme(game,video);
   find('#show-info').addEventListener('click',() => loadGuide(game.instructions,signal),{once:true,signal});
   const switchDevice = find('#switch-device');
@@ -167,14 +174,14 @@ function launch(game, leave) {
     function setDevice(type) {
       root.dataset.device = type;
       const classic = type === 'classic';
-      icon(switchDevice,classic ? 'switch-color' : 'switch-classic',
-        classic ? 'Switch to Game Boy Color' : 'Switch to Game Boy Classic');
+      switchDevice.querySelector('use').setAttribute('href','/assets/icons.svg#switch-' + (classic ? 'color' : 'classic'));
+      switchDevice.querySelector('span').textContent = classic ? 'Switch to Game Boy Color' : 'Switch to Game Boy Classic';
       video.setDevice(type);
     }
     setDevice(root.dataset.device);
     listen(switchDevice,'click',() => {
       setDevice(root.dataset.device === 'classic' ? 'color' : 'classic');
-      (paused ? resume : lcd).focus({preventScroll:true});
+      fit();
     });
   }
   function notice(text) {
@@ -194,14 +201,13 @@ function launch(game, leave) {
     animation = requestAnimationFrame(tick);
   }
   function soundState() {
-    icon(sound,muted ? 'mute' : 'sound',muted ? 'Unmute' : 'Mute');
     if (!audio) return;
-    if (muted || paused || panel) audio.suspend().catch(()=>{});
+    if (paused || panel || !fits) audio.suspend().catch(()=>{});
     else unlock();
   }
   function unlock() {
     if (navigator.userActivation?.hasBeenActive === false) return;
-    if (audio?.state === 'suspended' && !muted && !paused && !panel) {
+    if (audio?.state === 'suspended' && fits && !paused && !panel) {
       audio.resume().catch(()=>{});
     }
   }
@@ -221,15 +227,11 @@ function launch(game, leave) {
     update();
     (paused ? resume : lcd).focus();
   }
-  function mute() {
-    muted = !muted;
-    soundState();
-    try { localStorage.setItem(preference,JSON.stringify({muted})); } catch { /* session only */ }
-    lcd.focus();
-  }
   listen(pause,'click',toggle);
   listen(resume,'click',toggle);
-  listen(sound,'click',mute);
+  listen(stage,'click',event => {
+    if (!pauseMenu.hidden && !pauseMenu.contains(event.target)) toggle();
+  });
   listen(find('#leave-game'),'click',leave);
   listen(root,'cancel',event => {
     if (event.target !== root) return;
@@ -245,10 +247,11 @@ function launch(game, leave) {
     }
     if (event.repeat) return;
     if (event.code === 'KeyP') toggle();
-    if (event.code === 'KeyM') mute();
+    if (event.code === 'KeyM') sound.toggleMute();
   });
   for (const button of root.querySelectorAll('[aria-haspopup="dialog"][aria-controls]')) {
     const child = find('#'+button.getAttribute('aria-controls'));
+    dismissOutside(child,signal);
     listen(button,'click',() => {
       panel = child;
       update();
@@ -261,7 +264,8 @@ function launch(game, leave) {
       panel = null;
       if (button === restart && child.returnValue === 'restart') start();
       else update();
-      (paused ? resume : lcd).focus({preventScroll:true});
+      if (fits) (paused ? resume : lcd).focus({preventScroll:true});
+      else find('#show-display').focus({preventScroll:true});
     });
   }
   listen(document,'visibilitychange',() => {
@@ -273,7 +277,11 @@ function launch(game, leave) {
   listen(window,'pagehide',() => emulator?.flush());
 
   // Unlock audio inside the original click. A deep link may need a gesture.
-  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { sound.hidden = true; }
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    output = sound.connect(audio);
+  } catch { /* Keep playing without audio. */ }
+  find('#show-audio').hidden = !output;
   listen(root,'pointerdown',unlock);
   listen(root,'keydown',unlock);
   let loading, warning;
@@ -296,7 +304,7 @@ function launch(game, leave) {
     message.hidden = true;
     loading = setTimeout(()=>notice('Loading cartridge…'),600);
     try {
-      const machine = await boot(game,audio,signal,warn);
+      const machine = await boot(game,output,signal,warn);
       if (!machine || signal.aborted) return;
       video.setNativeColor(machine.nativeColor);
       if (!warning) message.hidden = true;

@@ -5,7 +5,7 @@
 [data-device="advance"] .handheld {
   --w: 224;
   --h: 120;
-  --limit: 4.8px;
+  --screen: 100;
 }
 [data-device="advance"] .housing {
   --plastic: color-mix(in srgb,var(--shell,#574495) 86%,#19091f);
@@ -20,8 +20,8 @@
     var(--plastic);
   isolation: isolate;
   background: none;
-  border-radius: 0;
-  box-shadow: none;
+  border-radius: 40% / 25% 25% 42% 42%;
+  box-shadow: .6em 4em 7em #090517bf;
 }
 [data-device="advance"] .housing::before, [data-device="advance"] .housing::after,
 [data-device="advance"] .crown, [data-device="advance"] .stripe { display: none; }
@@ -29,16 +29,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Follow the curved silhouette through the join between both halves. */
-  filter: saturate(1.14)
-    drop-shadow(0 .55em 0 var(--sidewall))
-    drop-shadow(0 .24em 0 var(--seam))
-    drop-shadow(0 .55em 0 var(--sidewall))
-    drop-shadow(0 .24em .12em var(--seam))
-    drop-shadow(0 1.25em 1.1em #080421bf)
-    drop-shadow(1em 4em 6em #090517bf);
+  /* Rasterize the case separately from the live LCD. In Chromium sharing
+     a layer can drop whole tiles of the case and room during play. */
+  transform: translateZ(0);
 }
-.chassis::before, .chassis::after {
+[data-device="advance"] [data-layout="fold"] .housing {
+  border-radius: 6em;
+}
+.chassis::before, [data-layout="fold"] .chassis::after {
   content: "";
   position: absolute;
 }
@@ -49,17 +47,16 @@
   box-shadow: inset .25em .35em .4em #fffc,inset .9em 0 1em #fff8,
     inset -.3em -.44em .48em #2418308c,inset -1em -1em 1.3em #2b203955;
 }
-[data-layout="wide"] .chassis::after {
+.chassis svg {
+  position: absolute;
   inset: 0;
-  /* Use the same contour to mask the plastic and light the molded edge. */
-  --case: url(agb-shell.svg) center/100% 100% no-repeat;
-  -webkit-mask: var(--case);
-  mask: var(--case);
-  background: url(grain.svg),var(--case),var(--molding);
-  background-blend-mode: normal,hard-light,normal,normal;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--plastic);
 }
+[data-layout="fold"] .chassis svg { display: none; }
 [data-device="advance"] .bezel {
-  --screen: 100em;
   --gap: 9.5em;
   inset: 10.8em 51em auto;
   height: 93.6em;
@@ -70,7 +67,7 @@
     0 .14em .13em .43em var(--sidewall),0 .15em .22em .78em #17091f42,
     inset .1em .2em .26em #fffa,inset 0 0 0 .38em #08080b,inset -.28em -.36em .52em #aaaab6;
 }
-[data-device="advance"] .lcd { aspect-ratio: 3/2; background: #17171b; }
+[data-device="advance"] .lcd { background: #17171b; }
 [data-device="advance"] .lens-mark {
   width: 65em;
   height: 6.7em;
@@ -232,7 +229,7 @@
 [data-device="advance"] [data-layout="fold"] {
   --w: 100;
   --h: 164;
-  --limit: calc(480px / 82);
+  --screen: 82;
 }
 [data-layout="fold"] .chassis::before, [data-layout="fold"] .chassis::after {
   inset: 0 0 auto;
@@ -244,14 +241,15 @@
     var(--molding);
   box-shadow:
     inset .18em .24em .28em #fffa,inset .62em .86em 1em #fff4,
-    inset -.24em -.38em .38em #15092770,inset -.7em -1.15em 1.4em #16061d5e;
+    inset -.24em -.38em .38em #15092770,inset -.7em -1.15em 1.4em #16061d5e,
+    0 .55em var(--sidewall),0 .79em var(--seam),
+    0 1.34em var(--sidewall),0 1.58em var(--seam);
 }
 [data-layout="fold"] .chassis::after {
   inset: auto 0 0;
   border-radius: 3em 3em 7em 7em;
 }
 [data-device="advance"] [data-layout="fold"] .bezel {
-  --screen: 82em;
   --gap: 5.7em;
   inset: 4.3em 4.4em auto;
   height: 70.7em;
