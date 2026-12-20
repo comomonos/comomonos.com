@@ -42,7 +42,7 @@ class Releases(unittest.TestCase):
     def test_published_release_and_exact_zip_member(self):
         folder = self.folder("gritmoon")
         rom = (folder / "gritmoon.gb").read_bytes()
-        data = package({"gritmoon-v10.0.gb": rom, "README.md": "ignore",
+        data = package({"gritmoon-v10.0.gbc": rom, "README.md": "ignore",
                         "../index.html": "ignore", "metadata.json": "ignore"})
         tag, digest, _ = release(data)
         asset = {"id": 13, "name": "gritmoon-v10.0.zip", "digest": "sha256:" + digest,

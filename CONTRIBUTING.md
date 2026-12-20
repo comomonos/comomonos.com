@@ -103,7 +103,7 @@ The [website workflow](.github/workflows/sync-releases.yml) checks the latest **
 
 | Source under `comomonos/` | GitHub release asset | Files updated under `games/<slug>/` |
 |---|---|---|
-| `gritmoon` | `gritmoon-v0.3.zip` containing `gritmoon-v0.3.gb` | `gritmoon.gb` |
+| `gritmoon` | `gritmoon-v0.4.zip` containing `gritmoon-v0.4.gbc` | `gritmoon.gb`, which keeps the `.gb` save key |
 | `comomonos` | `Comomonos-1.1.1-web.zip` | `game.js`, `game.wasm` and the loading byte count in `runtime.html` |
 | `grimfish` | `grimfish-v0.5.0.gbc` | `grimfish.gbc` |
 | `grimgate-dx` | `grimgate-dx-v0.5.0.gbc` | `grimgate-dx.gbc` |
@@ -129,7 +129,7 @@ node _tools/check_cartridges.cjs
 git diff --stat
 ```
 
-For offline testing, append `--asset /path/to/gritmoon-v0.3.zip --tag v0.3 --sha256 <digest>` using the 64 hex digits shown on GitHub. Start from the previous release to test extraction. An identical [tag and digest](.github/game-releases.json) skips the download. The [importer](_tools/sync_releases.py) rejects a changed asset under an existing tag or an older version. Test the previous save and [build with Pages](AGENTS.md#verify-the-published-site).
+For offline testing, append `--asset /path/to/gritmoon-v0.4.zip --tag v0.4 --sha256 <digest>` using the 64 hex digits shown on GitHub. Start from the previous release to test extraction. An identical [tag and digest](.github/game-releases.json) skips the download. The [importer](_tools/sync_releases.py) rejects a changed asset under an existing tag or an older version. Test the previous save and [build with Pages](AGENTS.md#verify-the-published-site).
 
 A failed check leaves the PR for inspection. Fix and review it manually, or close the PR and remove its release branch before retrying. The workflow never overwrites an existing branch. For a rollback, pause the schedule, revert the release PR including its digest, and check the deployed game. Resume after a corrected release is latest. Retire the adventure's legacy website deploy key once the new importer is working.
 

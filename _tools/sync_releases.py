@@ -82,7 +82,8 @@ def adventure(folder, data):
 def cartridge(folder, game, tag, data):
     if game == "gritmoon":
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            data = member(archive, f"gritmoon-{tag}.gb", 8 * 1024 * 1024)
+            data = member(archive, f"gritmoon-{tag}.gbc", 8 * 1024 * 1024)
+    # Gritmoon ships .gbc since v0.4, but the site keeps .gb because the extension is part of the save key.
     name = game + (".gb" if game == "gritmoon" else ".gbc")
     require(json.loads((folder / "metadata.json").read_text())["rom"] == name,
             "Unexpected cartridge filename")
