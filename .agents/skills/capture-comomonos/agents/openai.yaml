@@ -1,0 +1,4 @@
+interface:
+  display_name: "Capture Comomonos"
+  short_description: "Record game and feature videos for Signal"
+  default_prompt: "Use $capture-comomonos to record a short Signal video of the requested experience on the site."

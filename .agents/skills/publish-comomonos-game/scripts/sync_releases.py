@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 LOCK = Path(".github/game-releases.json")
 # Slugs also identify the private repositories under github.com/comomonos.
 ASSETS = {
@@ -136,7 +136,12 @@ def main():
             parser.error("Provide --asset, --tag and --sha256 together")
         release = args.tag, args.sha256, args.asset.read_bytes
     else:
-        release = latest(args.game)
+        try:
+            release = latest(args.game)
+        except FileNotFoundError as error:
+            if error.filename == "gh":
+                parser.error("Install the GitHub CLI (gh) or supply --asset, --tag and --sha256 for an offline import")
+            raise
     paths = sync(ROOT, args.game, release)
     print(args.game, release[0], *paths or ["already current"])
     if args.github_output and paths:

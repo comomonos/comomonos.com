@@ -25,4 +25,10 @@ Use the [device skill](../add-comomonos-device/SKILL.md) for sprite geometry. Th
 
 Watch several changes of direction at phone and desktop widths. The courier and crab should turn in view without blinking out or teleporting. Resize mid-scene and check that motion stops offscreen, in a hidden tab and for reduced motion. Keep the still poses legible without JavaScript.
 
-Follow the [preview checks](../../../AGENTS.md#preview-and-verify). Check the generated homepage as well as the raw preview when changing markup or discovery.
+Follow the [preview checks](../verify-comomonos-site/SKILL.md). Check the generated homepage as well as the raw preview when changing markup or discovery.
+
+## Keep discovery automatic
+
+[home.html](../../../home.html) includes the raw [index.html](../../../index.html). Preserve the two gallery markers. Jekyll reads `games/<slug>/metadata.json` through [data_dir](../../../_config.yml) and [the card template](../../../_includes/cards.html) emits ordered links and cover images. The [preview module](../../../_tools/preview.js) reads directory listings when Python serves the raw page. Keep both renderers in sync. [consoles.js](../../../assets/consoles.js) turns the cartridge links into play routes without downloading ROMs or guides up front.
+
+Keep both “Meet the troop!” and the adventure card pointing to [/games/comomonos/](../../../games/comomonos/). Preserve the “Made with ♥ big chunky pixels” credit after the chase. Keep [Vibes](../../../CONTRIBUTING.md#standalone-vibes-projects) unlisted.

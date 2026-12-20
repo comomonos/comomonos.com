@@ -7,6 +7,9 @@ exclude:
   - .agents/
   - .github/
   - CONTRIBUTING.md
+  - mise.toml
+  - mise.local.toml
+  - mise.lock
   - _tools/
   # home.html renders this file at / with both galleries already populated.
   - index.html

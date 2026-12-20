@@ -7,7 +7,7 @@ description: Draw a new pixel art device or update a gallery sprite, keeping the
 
 Check [the metadata reference](../../../CONTRIBUTING.md#metadata-reference) first. Use an existing sprite when the hardware is supported. Game Boy cartridges use the [shared player](../maintain-comomonos-player/SKILL.md) for close-ups.
 
-Select the sprite with the game's `device` in `metadata.json`. Both [Pages](../../../_includes/cards.html) and the [local preview](../../../_tools/preview.js) use that ID. Register new device names and supported extensions in [the checker](../../../_tools/check_games.py). A new sprite alone does not provide emulation for a different console.
+Select the sprite with the game's `device` in `metadata.json`. Both [Pages](../../../_includes/cards.html) and the [local preview](../../../_tools/preview.js) use that ID. Register new device names and supported extensions in [the checker](../verify-comomonos-site/scripts/check_games.py). A new sprite alone does not provide emulation for a different console.
 
 ## Use one pixel grid
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { displayOptions, isMobile } from '../assets/player/display.js';
+import { displayOptions, isMobile } from '../../../../assets/player/display.js';
 
 // Tablets can report desktop user agents, and laptops can have touchscreens.
 assert.equal(isMobile({platform:'MacIntel',maxTouchPoints:5},false),true);

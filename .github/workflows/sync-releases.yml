@@ -29,7 +29,7 @@ jobs:
       github.repository == 'comomonos/comomonos.com' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
        (vars.COMOMONOS_APP_CLIENT_ID != '' && vars.COMOMONOS_SYNC_PAUSED != 'true'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -55,6 +55,13 @@ jobs:
           ref: main
           persist-credentials: false
 
+      - name: Install the Python version from mise.toml
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: "2026.12.14"
+          install_args: python
+          cache: false
+
       - name: Read one game's releases
         id: source
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
@@ -69,7 +76,7 @@ jobs:
         id: import
         env:
           GH_TOKEN: ${{ steps.source.outputs.token }}
-        run: python3 -B _tools/sync_releases.py "$GAME" --github-output "$GITHUB_OUTPUT"
+        run: python3 -B .agents/skills/publish-comomonos-game/scripts/sync_releases.py "$GAME" --github-output "$GITHUB_OUTPUT"
 
       - name: Validate changes before requesting website access
         if: steps.import.outputs.tag
@@ -80,8 +87,8 @@ jobs:
           git add -- "${paths[@]}"
           git diff --cached --stat
           git diff --cached --check
-          python3 -B _tools/check_games.py
-          python3 -B -m unittest discover -s _tools
+          python3 -B .agents/skills/verify-comomonos-site/scripts/check_games.py
+          python3 -B -m unittest discover -s .agents/skills/publish-comomonos-game/scripts
 
       - name: Request website access for this update
         id: site

@@ -11,7 +11,7 @@ Work in [games/comomonos/](../../../games/comomonos/). Check both the hero and P
 
 - [index.html](../../../games/comomonos/index.html) and [monitor.css](../../../games/comomonos/monitor.css) build the cabinet, tube, glass, bezel buttons and stand. Use real 386-era VGA monitor references when changing the proportions or materials.
 - [adventure.css](../../../games/comomonos/adventure.css) and [adventure.js](../../../games/comomonos/adventure.js) handle layout, toolbar, settings, standby and fullscreen. The on-screen display (OSD) is native HTML behind the glass. Its scanlines are CSS. It deliberately stays flat and readable at every setting, including filter off. The bezel and toolbar operate the same menu.
-- [runtime.html](../../../games/comomonos/runtime.html) loads the SDL export inside a same-origin iframe. The website owns this loader. The [importer](../../../_tools/sync_releases.py) replaces the generated game.js and game.wasm together and patches the uncompressed byte count. Preserve the BYTES declaration and runtime hooks. For release work use the [publishing skill](../publish-comomonos-game/SKILL.md).
+- [runtime.html](../../../games/comomonos/runtime.html) loads the SDL export inside a same-origin iframe. The website owns this loader. The [importer](../publish-comomonos-game/scripts/sync_releases.py) replaces the generated game.js and game.wasm together and patches the uncompressed byte count. Preserve the BYTES declaration and runtime hooks. For release work use the [publishing skill](../publish-comomonos-game/SKILL.md).
 
 ## Keep the picture and input aligned
 

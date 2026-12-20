@@ -1,0 +1,12 @@
+{
+  "width": 400, "height": 700, "scale": 2, "touch": true,
+  "scenes": [
+    {"path": "/", "ready": "[data-cartridge]", "caption": "Meet the troop", "seconds": 2},
+    {"scroll": "#games", "caption": "Pick a cartridge", "seconds": 2},
+    {"click": ["[data-cartridge=grimfish]"], "ready": ".lcd:not(.starting) canvas", "delay": 2700, "caption": "Play on the Game Boy Color", "seconds": 3},
+    {"click": ["#show-display"], "caption": "Choose your display", "seconds": 2},
+    {"click": ["#controls-tab", "#touch-tab"], "caption": "Try the touch controls", "seconds": 2},
+    {"click": ["#states-tab", "#new-state"], "ready": "#state-list img", "caption": "Save your place", "seconds": 2},
+    {"path": "/games/comomonos/", "ready": "#standby:enabled", "delay": 800, "caption": "Explore the treehouse", "seconds": 3}
+  ]
+}

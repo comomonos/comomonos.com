@@ -14,4 +14,4 @@ Check for an existing slug in [games/](../../../games/). Use [the metadata refer
 
 Discovery is automatic. A normal release needs no JS edits, hand-authored homepage card or per-game launcher. If changing the metadata contract, check [the card template](../../../_includes/cards.html), [local preview](../../../_tools/preview.js), [loader](../../../assets/consoles.js), validator and public reference together.
 
-Run [the repository checks](../../../AGENTS.md#preview-and-verify). Verify the direct link and gallery link, the actual cover crop, neighboring cards and any wide Advance sprites. Check the Pages output with scripts disabled.
+Run [the repository checks](../verify-comomonos-site/SKILL.md). Verify the direct link and gallery link, the actual cover crop, neighboring cards and any wide Advance sprites. Check the Pages output with scripts disabled.

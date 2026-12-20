@@ -1,70 +1,52 @@
-# Working on comomonos.com
+# Primary directives
 
-The homepage, player and playable exports are static. GitHub Pages builds from `main` using Jekyll. There is no package install, JavaScript bundler or hand-maintained catalog. Only push when requested.
+1. **Follow the approved North Star.** Only the user can change it. If work conflicts with a guideline, identify the conflict and offer a compatible approach. Pause the conflicting part until the user resolves it. Record explicitly approved wording here before implementing a change.
+2. **Preserve the checkout.** Check `git status --short --branch` and recent history for the affected paths. Protect unrelated edits, saves and captures. Only push when requested.
+3. **Keep the site self-contained.** No package install, build system, Nix, sibling checkout, agent or asset preparation is needed to play. GitHub Pages already runs Jekyll on `main`. Preserve the domain, exclusions and generated galleries.
+4. **Use focused skills.** Read the relevant [project skill](#project-skills) even if automatic discovery is unavailable. Keep recurring tools in its `scripts/` and technical details in `references/`. Repair stale instructions and broken helpers as you use them, then rerun the affected workflow.
+5. **Keep one home for each instruction.** Follow the [documentation responsibilities](#documentation-responsibilities). Update the owning document and its callers in the same change.
+6. **Keep development tooling optional and reproducible.** The website must remain playable from a fresh checkout without installing development dependencies. Declare supported tool versions centrally. Keep scripts directly executable with standard tools and encapsulated within their owning skills. Use CI as the reference verification environment. Contributors may choose their own local environment.
 
-## Starting a fresh session
+## Approved North Star guidelines
 
-Check `git status --short --branch` and the history of the affected area, for example `git log -5 --oneline -- games/comomonos/`. Preserve existing edits. Read the relevant skill below, including when automatic skill discovery is unavailable. Everything needed for a [local preview](#preview-and-verify) is in this checkout.
+1. **Keep the website static and self-contained.** A fresh checkout must be playable with a simple HTTP server. Require no installation, compilation, bundling or asset generation.
+2. **Preserve the treehouse identity.** Maintain the continuous pixel-art world, its rooms, characters, animations and visual storytelling.
+3. **Make the hardware part of the experience.** Present games through recognizable, realistic and interactive devices while allowing an unobstructed gameplay mode.
+4. **Respect the original pixels.** Preserve native resolutions, aspect ratios, accurate pixel alignment and appropriate display effects.
+5. **Make every game accessible.** Support desktop, mobile, tablet, keyboard, controller and touch wherever applicable.
+6. **Protect player progress.** Preserve save compatibility, stable game identifiers, existing URLs and locally stored preferences.
+7. **Keep games independent.** Adding a game should normally require only its own folder. Preserve automatic discovery and shared player functionality.
+8. **Keep the website lightweight.** Load games, instructions and large assets on demand. Preserve usable static gallery links without JavaScript.
+9. **Keep publishing under website control.** Import verified game releases while preserving website-owned artwork, instructions, launchers and presentation.
 
-The treehouse is the visual reference. Use native pixel art for the rooms and gallery, then realistic hardware for the close-up players. Keep the device itself clickable, the screens unobstructed and the UI usable by touch. “Meet the troop!” launches the adventure. The chase and “Made with ♥ big chunky pixels” credit finish the page.
+## Documentation responsibilities
 
-Write [README.md](README.md) for people who want to play the games or run the site. Keep agent instructions here and detailed workflows in the relevant skills. Update [CONTRIBUTING.md](CONTRIBUTING.md) when publishing changes. Record the reason for a non-obvious change and any remaining verification in the commit or PR. Keep chat transcripts, credentials and machine-specific paths out of the repo.
+| Home | Readers and scope | Update when |
+| --- | --- | --- |
+| [README.md](README.md) | Players and people running the site locally. Introduce the games, controls, saves and simple preview. | Playing or starting the site changes. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributors and maintainers. Own the package format, metadata, validation, submission, publishing and rollback procedures. | A submission, validation or release workflow changes. |
+| [AGENTS.md](AGENTS.md) | Agents. Own approved principles, working agreements, document ownership and the skill index. | The user approves a principle or the working agreements or skill index change. |
+| [Project skills](#project-skills) | Agents working on a specific subsystem. Own implementation notes, detailed verification, troubleshooting and reusable development tools. | Code, commands, limitations or repeated tasks change. |
 
-## Choose a workflow
+Link to the owning document for details. Review affected links and examples when moving a tool. Keep transcripts, credentials, personal paths and temporary output outside the repository.
 
-- [Maintain the homepage](.agents/skills/maintain-comomonos-homepage/SKILL.md) for treehouse art, parallax, rooms, gallery interaction and the chase.
-- [Maintain the adventure CRT](.agents/skills/maintain-comomonos-crt/SKILL.md) for the standalone monitor, OSD, SDL frame capture and pointer alignment.
-- [Add a game](.agents/skills/add-comomonos-game/SKILL.md) for a new folder, metadata, gallery order, cover or itch.io link.
-- [Host a game](.agents/skills/host-comomonos-game/SKILL.md) for ROM updates, save compatibility and standalone web exports.
-- [Write a guide](.agents/skills/write-comomonos-guide/SKILL.md) for illustrated instructions, menus or an LCD palette.
-- [Add a device](.agents/skills/add-comomonos-device/SKILL.md) for gallery hardware sprites and pixel alignment.
-- [Maintain the shared player](.agents/skills/maintain-comomonos-player/SKILL.md) for mGBA, controls, screen rendering and close-up devices.
-- [Publish releases](.agents/skills/publish-comomonos-game/SKILL.md) for automatic imports, GitHub Actions, onboarding and rollback.
+## Development
 
-## Automatic game releases
+Reuse a local preview or run `python3 -m http.server 8000 --bind 127.0.0.1` from the root. The server exposes the working tree including repository-only files. Keep it on loopback. Run `sh _tools/check.sh` for offline checks. [mise.toml](mise.toml) pins the CI runtimes. See [optional setup](CONTRIBUTING.md#development-tools) and the [verification skill](.agents/skills/verify-comomonos-site/SKILL.md) for clean checkouts, browser tests and Pages output.
 
-[Sync game releases](.github/workflows/sync-releases.yml) checks Comomonos, Gritmoon, Grimfish and Grimgate DX on an hourly schedule. [The importer](_tools/sync_releases.py) updates existing binaries and [release digests](.github/game-releases.json). This list only controls automatic imports. Jekyll discovers games independently.
+## After every iteration
 
-Keep the game folders, CRT launcher, art and instructions under website control. Leave experiments and standalone Vibes exports out of release automation. Never deploy from a game repository straight to website `main`. See [setup, checks and recovery](CONTRIBUTING.md#automatic-game-releases). Run `python3 -B -m unittest discover -s _tools` for importer changes. Keep credentials out of PR workflows.
+Verify the affected behavior and documentation. Report checks and remaining gaps. For site work include a clickable link to the affected page or game on the running preview. Record the reason for non-obvious changes and any outstanding verification in the commit or PR.
 
-## Game folders
+## Project skills
 
-Use [CONTRIBUTING.md](CONTRIBUTING.md) for the package format, metadata reference and publishing instructions. A new cartridge normally changes only `games/<slug>/`. Include the ROM, `metadata.json`, `cover.png`, `instructions.html` and all linked art and downloads. The slug sets `/#play/<slug>`. The original slug and ROM extension identify existing saves.
-
-Keep releases in `#games` and experiments in `#experiments` (Room 2). The hero’s “Meet the troop!” link and the [gallery card](games/comomonos/metadata.json) both open [the adventure](games/comomonos/) at `/games/comomonos/`. The standalone adventure has its own SDL runtime, CRT display and itch.io link in the player header.
-
-## Vibes
-
-Keep `/vibes/` independent and unlinked from the main site. For rough prototypes, put the complete static export under `vibes/<folder>/` with its own `index.html`. [vibes.html](vibes.html) generates the directory on GitHub Pages. Leave `vibes/index.html` free for that output. The Python source preview shows a plain directory listing. Check the styled list in the Pages build.
-
-The original Ashgate GB, Ashgate GBC, Gravebell and Gutshift pages in `vibes/` coexist with the shared-player editions in `games/`. Keep their files and URLs independent. See [the Vibes instructions](CONTRIBUTING.md#standalone-vibes-projects).
-
-## How discovery works
-
-- [\_config.yml](_config.yml) sets `data_dir: games`. Jekyll reads each metadata file as `site.data[slug].metadata` and publishes game files at their original paths.
-- [home.html](home.html) renders the root route by including [index.html](index.html) and filling the two gallery markers with [the card template](_includes/cards.html). Keep the markers intact. The build excludes the raw index to avoid duplicate routes.
-- [assets/consoles.js](assets/consoles.js) uses the embedded card data. The local Python server uses [the preview module](_tools/preview.js) to discover folders when the cards have not been rendered. Keep the two renderers in sync when changing card fields. Test Pages output without JavaScript.
-- [assets/player/](assets/player/) contains the shared engine, hardware and UI. Game-specific instructions load on demand. Do not fetch every ROM or guide on the homepage.
-
-## Preview and verify
-
-Run `python3 _tools/check_games.py` from the root for a quick folder check or `sh _tools/check.sh` for all offline CI checks. Reuse an existing preview or run `python3 -m http.server 8000 --bind 127.0.0.1`. Open [Our games](http://127.0.0.1:8000/#games), [Our experiments](http://127.0.0.1:8000/#experiments) and the affected direct URL. The Python preview requires JavaScript and directory listings. It serves the working tree including repository-only files.
-
-Check phone, tablet and desktop layouts, the first card of a new row and horizontal overflow. Check hover, focus, Enter, tap, drag cancellation, scrolling and reduced motion. Verify the destination, console and network. For cartridges, start playing, check controls, pause and reopen, compare the download with the source, and check instructions and saves. Keep screenshots and sample packages outside the repo.
-
-## Verify the published site
-
-The [PR check](.github/workflows/check-games.yml) validates game folders and builds with the GitHub Pages image. To reproduce it locally with Docker, use a temporary destination.
-
-```sh
-site="$(mktemp -d)"
-docker run --rm --network none --user "$(id -u):$(id -g)" \
-  -v "$PWD:/src:ro" -v "$site:/site" \
-  -e PAGES_REPO_NWO=comomonos/comomonos.com -e JEKYLL_ENV=production \
-  --entrypoint github-pages ghcr.io/actions/jekyll-build-pages:v1.0.13 \
-  build --source /src --destination /site
-python3 _tools/check_games.py --site "$site"
-python3 -m http.server 8001 --bind 127.0.0.1 --directory "$site"
-```
-
-Preserve `CNAME`, the exclusions in `_config.yml` and the Pages build. Adding `.nojekyll` would skip gallery generation and repository-only exclusions. Keep automation examples under `.github/examples/`. Live website checks belong under `.github/workflows/`.
+- [Maintain the homepage](.agents/skills/maintain-comomonos-homepage/SKILL.md) for treehouse art, discovery, gallery interaction and the chase.
+- [Maintain the adventure CRT](.agents/skills/maintain-comomonos-crt/SKILL.md) for the monitor, SDL capture, on-screen display and pointer alignment.
+- [Maintain the shared player](.agents/skills/maintain-comomonos-player/SKILL.md) for mGBA, controls, saves, rendering and hardware.
+- [Add a game](.agents/skills/add-comomonos-game/SKILL.md) for new folders, metadata, order, artwork or itch.io links.
+- [Host a game](.agents/skills/host-comomonos-game/SKILL.md) for ROM updates, save compatibility and standalone exports including Vibes.
+- [Write a guide](.agents/skills/write-comomonos-guide/SKILL.md) for illustrated instructions, menus and palettes.
+- [Add a device](.agents/skills/add-comomonos-device/SKILL.md) for hardware sprites and pixel alignment.
+- [Publish releases](.agents/skills/publish-comomonos-game/SKILL.md) for imports, GitHub Actions, onboarding and rollback.
+- [Verify the site](.agents/skills/verify-comomonos-site/SKILL.md) for offline checks, isolated previews, browser regressions and Pages.
+- [Capture the site](.agents/skills/capture-comomonos/SKILL.md) for screenshots, custom demonstrations, recent changes and general tours for Signal.

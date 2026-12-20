@@ -1,0 +1,4 @@
+# Optional locally. CI reads these exact versions for the website checks.
+[tools]
+python = "3.14.11"
+node = "24.24.0"

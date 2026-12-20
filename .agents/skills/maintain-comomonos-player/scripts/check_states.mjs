@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import create from '../assets/player/mgba/mgba.js';
-import { cartridge } from '../assets/player/emulator.js';
+import create from '../../../../assets/player/mgba/mgba.js';
+import { cartridge } from '../../../../assets/player/emulator.js';
 
 // Use the browser wrapper and the shipped core, with throwaway battery saves.
 const storage = new Map();
@@ -11,7 +11,7 @@ Object.defineProperty(globalThis,'localStorage',{value:{
 }});
 
 for (const slug of ['gravebell','grimfish','gutshift']) {
-  const folder = new URL('../games/' + slug + '/',import.meta.url);
+  const folder = new URL('../../../../games/' + slug + '/',import.meta.url);
   const {rom} = JSON.parse(readFileSync(new URL('metadata.json',folder)));
   const bytes = readFileSync(new URL(rom,folder));
   const core = await create();

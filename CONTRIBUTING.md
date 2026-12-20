@@ -8,7 +8,7 @@ For rough prototypes outside the homepage galleries, copy a complete web build t
 
 For example, `vibes/my-demo/index.html` becomes `https://comomonos.com/vibes/my-demo/`. GitHub Pages automatically lists each direct project folder with an entry page at `https://comomonos.com/vibes/`. Nested folders stay inside their project. The directory is unlisted on the homepage. Anyone with the URL can open it, so publish only trusted, public files.
 
-Test the project URL directly in the [local preview](#check-the-folder). The raw server shows the filesystem listing. Check the [Pages output](AGENTS.md#verify-the-published-site) for the styled directory, navigation without JavaScript and any missing assets. Submit the folder in a website PR. The cartridge workflow below targets `games/`.
+Test the project URL directly in the [local preview](#check-the-folder). The raw server shows the filesystem listing. Check the [Pages output](#check-the-published-site) for the styled directory, navigation without JavaScript and any missing assets. Submit the folder in a website PR. The cartridge workflow below targets `games/`.
 
 ## Package a cartridge
 
@@ -81,7 +81,33 @@ python3 _tools/check_games.py
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the gallery](http://127.0.0.1:8000/#games) or [Room 2](http://127.0.0.1:8000/#experiments). Reload after adding the folder. Check the card and direct play link, actual gameplay, the guide and its images, the ROM download and returning to the right section. The local preview reads Python's directory listing. The [Pages build](AGENTS.md#verify-the-published-site) renders static links and images and tests them separately.
+Open [the gallery](http://127.0.0.1:8000/#games) or [Room 2](http://127.0.0.1:8000/#experiments). Reload after adding the folder. Check the card and direct play link, actual gameplay, the guide and its images, the ROM download and returning to the right section. The local preview reads Python's directory listing. The [Pages build](#check-the-published-site) renders static links and images and tests them separately.
+
+## Development tools
+
+For a game submission, Python 3 is enough to [check your folder and preview it](#check-the-folder). Use the tools you already have or match CI with [mise](https://mise.jdx.dev/). The [version file](mise.toml) pins Python and Node.js. Review it before trusting the checkout.
+
+```sh
+mise trust mise.toml
+mise install
+mise exec -- sh _tools/check.sh
+```
+
+The same checks run directly with `sh _tools/check.sh`. They use the standard libraries bundled with Python and Node.js. No package install is needed. When updating a runtime, change its pin in `mise.toml` and run the checks with the new version.
+
+| Task | Tools |
+| --- | --- |
+| Offline checks | Python 3.9+, Node.js 22.7+ and a POSIX shell |
+| Clean checkout and browser tests | Offline tools, Python 3.12+ for committed archives, Git and Chrome or Chromium |
+| Screenshots and videos | Python, Node.js and Chrome or Chromium. MP4 recording also uses FFmpeg. |
+| Reproduce the Pages rendering | Docker and Python |
+| Import a release | Python and the GitHub CLI for online imports |
+
+## Check the published site
+
+The [website check](.github/workflows/check-games.yml) runs on pull requests and pushes to `main`. It runs the offline checks on a clean checkout, boots every hosted cartridge, exercises the raw preview in a disposable browser and checks the output of the GitHub Pages image.
+
+For local reproduction, follow the [isolated preview and Pages checks](.agents/skills/verify-comomonos-site/SKILL.md). The published galleries must have usable links without JavaScript. Check the original ROM download and any linked guide files after deployment.
 
 ## Submit from a game repository with GitHub Actions
 
@@ -124,14 +150,12 @@ Use the new version in the example names above. Use tags like `v1.2` or `v1.2.3`
 From a disposable website checkout, use an authenticated GitHub CLI with read access to the game. The following commands update local files only.
 
 ```sh
-python3 -B _tools/sync_releases.py gritmoon
-python3 -B -m unittest discover -s _tools
-python3 _tools/check_games.py
-node _tools/check_cartridges.cjs
+python3 -B .agents/skills/publish-comomonos-game/scripts/sync_releases.py gritmoon
+sh _tools/check.sh
 git diff --stat
 ```
 
-For offline testing, append `--asset /path/to/gritmoon-v0.4.zip --tag v0.4 --sha256 <digest>` using the 64 hex digits shown on GitHub. Start from the previous release to test extraction. An identical [tag and digest](.github/game-releases.json) skips the download. The [importer](_tools/sync_releases.py) rejects a changed asset under an existing tag or an older version. Test the previous save and [build with Pages](AGENTS.md#verify-the-published-site).
+For offline testing, append `--asset /path/to/gritmoon-v0.4.zip --tag v0.4 --sha256 <digest>` using the 64 hex digits shown on GitHub. Start from the previous release to test extraction. An identical [tag and digest](.github/game-releases.json) skips the download. The [importer](.agents/skills/publish-comomonos-game/scripts/sync_releases.py) rejects a changed asset under an existing tag or an older version. Test the previous save and [build with Pages](#check-the-published-site).
 
 A failed check leaves the PR for inspection. Fix and review it manually, or close the PR and remove its release branch before retrying. The workflow never overwrites an existing branch. For a rollback, pause the schedule, revert the release PR including its digest, and check the deployed game. Resume after a corrected release is latest. Retire the adventure's legacy website deploy key once the new importer is working.
 

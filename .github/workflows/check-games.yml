@@ -4,20 +4,25 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['.github/workflows/**', '_tools/**']
 
 permissions:
   contents: read
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check release imports, game folders, cartridges and adventure runtime
-        run: sh _tools/check.sh
+      - name: Install the Python and Node versions from mise.toml
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: "2026.12.14"
+          cache: false
+      - name: Check a clean checkout and play the raw preview
+        run: mise exec -- python3 .agents/skills/verify-comomonos-site/scripts/check_checkout.py --committed --browser
       - name: Build with the GitHub Pages image
         run: |
           mkdir -p "$RUNNER_TEMP/site"
@@ -26,4 +31,4 @@ jobs:
             -e PAGES_REPO_NWO="$GITHUB_REPOSITORY" -e JEKYLL_ENV=production \
             --entrypoint github-pages ghcr.io/actions/jekyll-build-pages:v1.0.13 \
             build --source /src --destination /site
-      - run: python3 _tools/check_games.py --site "$RUNNER_TEMP/site"
+      - run: python3 .agents/skills/verify-comomonos-site/scripts/check_games.py --site "$RUNNER_TEMP/site"

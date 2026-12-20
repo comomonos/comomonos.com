@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Comomonos"
+  short_description: "Check local gameplay and published Pages output"
+  default_prompt: "Use $verify-comomonos-site to verify the affected pages and games in a clean browser."
