@@ -76,6 +76,8 @@ jobs:
              (if env.GITHUB_EVENT_NAME == "workflow_run" then .state == "open" and .head.sha == env.SHA
               else .state == "closed" end)' <<< "$pr" >/dev/null; then
             echo "active=true" >> "$GITHUB_OUTPUT"
+            jq -r '"changes=\(.changed_files) \(if .changed_files == 1 then "file" else "files" end) · +\(.additions) / −\(.deletions)"' \
+              <<< "$pr" >> "$GITHUB_OUTPUT"
           fi
 
       # Never check out a PR or execute any of its files in this workflow.
@@ -130,21 +132,41 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Keep one preview link on the PR
+      - name: Announce the preview on the PR and in the run summary
         if: steps.current.outputs.active
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANGES: ${{ steps.current.outputs.changes }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           marker='<!-- comomonos-pr-preview -->'
           api="repos/$GITHUB_REPOSITORY/issues"
           id=$(gh api --paginate "$api/$PR/comments" | jq -r --arg marker "$marker" \
             '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id')
           if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
-            text="[Play the preview](https://comomonos.github.io/site-previews/pr-$PR/) for ${SHA:0:7}. GitHub Pages may take a minute to update."
+            site="https://comomonos.github.io/site-previews/pr-$PR/"
+            repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            text=$(cat <<EOF
+          ## 🎮 [Play the preview ↗]($site)
+
+          [Games](${site}#games) · [Experiments](${site}#experiments) · [Vibes](${site}vibes/)
+
+          | Tested commit | Checks | PR changes |
+          | --- | --- | --- |
+          | [${SHA:0:7}]($repo/commit/$SHA) | [✅ Passed]($repo/actions/runs/$RUN_ID) | [$CHANGES]($repo/pull/$PR/files) |
+
+          Updated $(date -u '+%d %b %Y at %H:%M UTC') · [Pages deployment](https://github.com/comomonos/site-previews/actions)
+
+          GitHub Pages may take a minute to serve this revision.
+          EOF
+          )
           else
-            text="This PR is closed. Its preview has been removed."
+            text="### Preview removed
+
+          This PR is closed. [Play the released games](https://comomonos.com/#games)."
           fi
+          printf '%s\n' "$text" >> "$GITHUB_STEP_SUMMARY"
           body=$(printf '%s\n\n%s' "$marker" "$text")
           if [ -n "$id" ]; then
             gh api --method PATCH "$api/comments/$id" -f body="$body" --silent
