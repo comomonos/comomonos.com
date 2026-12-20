@@ -6,6 +6,7 @@
 4. **Use focused skills.** Read the relevant [project skill](#project-skills) even if automatic discovery is unavailable. Keep recurring tools in its `scripts/` and technical details in `references/`. Repair stale instructions and broken helpers as you use them, then rerun the affected workflow.
 5. **Keep one home for each instruction.** Follow the [documentation responsibilities](#documentation-responsibilities). Update the owning document and its callers in the same change.
 6. **Keep development tooling optional and reproducible.** The website must remain playable from a fresh checkout without installing development dependencies. Declare supported tool versions centrally. Keep scripts directly executable with standard tools and encapsulated within their owning skills. Use CI as the reference verification environment. Contributors may choose their own local environment.
+7. **Never change a published URL.** Other sites may link directly to any page or file. If you move or rename one, always leave a permanent redirect from the original URL to the new location.
 
 ## Approved North Star guidelines
 
