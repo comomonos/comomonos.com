@@ -6,17 +6,26 @@ import {withBrowser} from './browser.mjs';
 import {checkPlayer} from '../../maintain-comomonos-player/scripts/check_browser.mjs';
 import {checkAdventure} from '../../maintain-comomonos-crt/scripts/check_browser.mjs';
 
-const site = process.argv[2] || fileURLToPath(new URL('../../../../', import.meta.url));
+const root = process.argv[2] || fileURLToPath(new URL('../../../../', import.meta.url));
+const base = process.argv[3] || '';
+const site = join(root, base);
 const games = readdirSync(join(site, 'games'), {withFileTypes:true})
   .filter(entry => entry.isDirectory())
   .map(({name}) => ({slug:name, ...JSON.parse(readFileSync(join(site,'games',name,'metadata.json')))}));
 
 await withBrowser(async browser => {
   const {send, resize, go, click, evaluate, until} = browser;
+  // Serve the parent like GitHub Pages so accidental requests to /assets/ fail.
+  const navigate = path => go(base + path);
   await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion', value:'reduce'}]});
   await resize(1280,800);
-  await go('/#games');
+  await navigate('/#games');
   await until('q("[data-cartridge]")');
+  if (base) {
+    const links = await evaluate(`Array.from(document.querySelectorAll('[src],[href]'),
+      el => el.getAttribute('src') || el.getAttribute('href'))`);
+    assert.deepEqual(links.filter(url => /^\/(?!\/)/.test(url) && !url.startsWith(base + '/')), []);
+  }
   for (const section of ['games','experiments']) {
     const expected = games.filter(g => g.section === section)
       .sort((a,b) => (a.order ?? 1000) - (b.order ?? 1000) || a.slug.localeCompare(b.slug))
@@ -31,6 +40,7 @@ await withBrowser(async browser => {
   }
   console.log('Checked gallery discovery, destinations, lazy loading and responsive widths');
   await click('[data-cartridge="grimfish"]');
-  await checkPlayer(browser);
-  await checkAdventure(browser);
-}, site);
+  const controls = {...browser, go:navigate};
+  await checkPlayer(controls);
+  await checkAdventure(controls);
+}, root);

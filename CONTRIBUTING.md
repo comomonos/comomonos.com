@@ -105,9 +105,23 @@ The same checks run directly with `sh _tools/check.sh`. They use the standard li
 
 ## Check the published site
 
-The [website check](.github/workflows/check-games.yml) runs on pull requests and pushes to `main`. It runs the offline checks on a clean checkout, boots every hosted cartridge, exercises the raw preview in a disposable browser and checks the output of the GitHub Pages image.
+The [website check](.github/workflows/check-games.yml) runs on pull requests and pushes to `main`. It runs the offline checks on a clean checkout, boots every hosted cartridge, exercises the raw preview in a disposable browser and checks the output of the GitHub Pages image. On PRs it also plays a copy of that output under the preview URL path.
 
 For local reproduction, follow the [isolated preview and Pages checks](.agents/skills/verify-comomonos-site/SKILL.md). The published galleries must have usable links without JavaScript. Check the original ROM download and any linked guide files after deployment.
+
+## Pull request previews
+
+When enabled, the [preview workflow](.github/workflows/pr-preview.yml) adds a **Play the preview** comment to PRs from branches in this repository targeting `main`. It updates the same link after each successful check. Compare the commit in the comment with the PR head before reviewing. A failed check leaves the previous preview in place. Closing or merging the PR removes its directory from Pages. Fork PRs run the checks and can be [previewed locally](#check-the-folder).
+
+Previews are public. Only use trusted branches with material suitable for publication in the preview repository's Git history. All previews share browser storage on `comomonos.github.io`, separate from saves and preferences on `comomonos.com`. Use a fresh browser profile when comparing saves across PRs.
+
+### Enable previews
+
+1. Create a public `comomonos/site-previews` repository with a small `index.html` on `main`. In **Settings → Pages**, choose **Deploy from a branch**, `main` and `/ (root)`. Leave the custom domain empty. Check that `https://comomonos.github.io/site-previews/` serves that page without redirecting to production.
+2. Add **only** `site-previews` to the [website App's selected repositories](#configure-the-website-once) alongside its current selections. The publisher requests a temporary token with **Contents** write access scoped to that repository. Keep the App key in the website repository.
+3. Once both workflows are on website `main`, set the **comomonos.com** Actions repository variable `COMOMONOS_PR_PREVIEWS` to `true`. Open a same-repository PR and check the link, a second push and cleanup after close. The website's production Pages settings stay unchanged.
+
+To pause publishing, set the variable to `false`. This also pauses cleanup. Remove any remaining `pr-<number>/` directories from `site-previews` when retiring previews and remove that repository from the App installation. See [preview verification and recovery](.agents/skills/verify-comomonos-site/references/pages.md#pull-request-previews) for a failed update.
 
 ## Submit from a game repository with GitHub Actions
 
@@ -123,7 +137,7 @@ Build `dist/my-game/` in your own repository using the format above. You can upl
 2. Arrange access with the website maintainers. The source repository's [GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token) is scoped to the source repository. Use a separate site-only App for this example. Never share the release importer key. Request a [GitHub App installation token](https://github.com/actions/create-github-app-token) limited to `comomonos/comomonos.com` with **Contents** and **Pull requests** set to read and write.
 3. In the game repository, create a protected [environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `comomonos`. Set the environment variable `COMOMONOS_APP_CLIENT_ID` and environment secret `COMOMONOS_APP_PRIVATE_KEY`. Restrict it to trusted release branches and require review where available. App access covers the website repository, beyond a single game folder. Keep the key out of untrusted builds and pull requests.
 4. Choose **Actions → Propose a Comomonos release → Run workflow** on the approved branch. The job checks the package, stages only `games/<slug>/`, and opens a PR with the source commit. An unchanged release exits without a PR.
-5. Review the diff, the website's **Check game folders** result and the playable preview before merging. Check the direct URL after deployment. To roll back, revert the release PR while keeping the slug stable.
+5. Review the diff, the website's **Check game folders** result and the [playable preview](#pull-request-previews) before merging. Check the direct URL after deployment. To roll back, revert the release PR while keeping the slug stable.
 
 ## Automatic game releases
 
@@ -140,8 +154,8 @@ Use the new version in the example names above. Use tags like `v1.2` or `v1.2.3`
 
 ### Configure the website once
 
-1. Register a dedicated private GitHub App in the organization. Disable webhooks. Install it only on the four game repositories above and `comomonos.com`. Grant repository **Contents** and **Pull requests** read/write. No administration, workflow editing or branch protection bypass is needed. The App key can issue tokens with these permissions across all selected repositories. Limit access to trusted website maintainers.
-2. On **comomonos.com** under **Settings → Secrets and variables → Actions**, save the PEM as secret `COMOMONOS_APP_PRIVATE_KEY`. Save the App client ID as variable `COMOMONOS_APP_CLIENT_ID`. This variable activates scheduled imports. Set variable `COMOMONOS_SYNC_PAUSED` to `true` to suspend the schedule during setup or recovery. Keep the key out of source projects and PR jobs.
+1. Register a dedicated private GitHub App in the organization. Disable webhooks. Install it only on the four game repositories above, `comomonos.com` and the optional [preview repository](#enable-previews). Grant repository **Contents** and **Pull requests** read/write. No administration, workflow editing or branch protection bypass is needed. The App key can issue tokens with these permissions across all selected repositories. Limit access to trusted website maintainers.
+2. On **comomonos.com** under **Settings → Secrets and variables → Actions**, save the PEM as secret `COMOMONOS_APP_PRIVATE_KEY`. Save the App client ID as variable `COMOMONOS_APP_CLIENT_ID`. This variable activates scheduled imports. Set variable `COMOMONOS_SYNC_PAUSED` to `true` to suspend the schedule during setup or recovery. Keep the key out of source projects and jobs that run PR code.
 3. In **Actions → Sync game releases → Run workflow**, select `main`, choose `gritmoon` and keep **preview** checked. Check the log, repeat for `all` and clear the pause when ready. Uncheck preview to import immediately. Manual runs still work when the schedule is paused.
 4. Only the source reader gets a token for the selected game, with read-only Contents. After validation, a separate token scoped to the website creates a branch and PR. GitHub runs [Check game folders](.github/workflows/check-games.yml), including the Pages build. The importer merges the checked commit if the base is unchanged. This works with the repository's auto-merge setting off and respects required reviews. Merging to `main` triggers Pages. Verify the direct game link and download after deployment.
 

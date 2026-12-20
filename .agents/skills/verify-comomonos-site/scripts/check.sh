@@ -13,6 +13,7 @@ skills=.agents/skills
 site=$skills/verify-comomonos-site/scripts
 player=$skills/maintain-comomonos-player/scripts
 python3 -B -m unittest discover -s "$skills/publish-comomonos-game/scripts"
+python3 -B -m unittest discover -s "$site"
 python3 -B "$site/check_docs.py"
 python3 -B "$site/check_games.py" "$@"
 node "$player/check_cartridges.cjs"

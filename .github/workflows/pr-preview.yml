@@ -1,0 +1,120 @@
+name: Publish PR preview
+
+on:
+  workflow_run:
+    workflows: [Check game folders]
+    types: [completed]
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  preview:
+    if: >-
+      github.repository == 'comomonos/comomonos.com' && vars.COMOMONOS_PR_PREVIEWS == 'true' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.path == '.github/workflows/check-games.yml' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.pull_requests[0].base.ref == 'main') ||
+       (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # All previews share one publishing branch. Keep each pending update and removal.
+    concurrency:
+      group: site-previews
+      queue: max
+    env:
+      PR: ${{ github.event.workflow_run.pull_requests[0].number || github.event.number }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Ignore obsolete builds and reopened pull requests
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PR" =~ ^[1-9][0-9]*$ ]]
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          if jq -e '.base.ref == "main" and .head.repo.full_name == env.GITHUB_REPOSITORY and
+             (if env.GITHUB_EVENT_NAME == "pull_request_target" then .state == "closed"
+              else .state == "open" and .head.sha == env.SHA end)' <<< "$pr" >/dev/null; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Never check out a PR or execute any of its files in this workflow.
+      - name: Download only the checked run's static files
+        if: steps.current.outputs.active && github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          site="$RUNNER_TEMP/preview"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "site-preview-$ATTEMPT" --dir "$site"
+          test -s "$site/index.html"
+          test ! -e "$site/CNAME"
+          test -z "$(find "$site" \( -name '.*' -o ! -type f ! -type d \) -print -quit)"
+
+      - name: Request access only to the preview repository
+        if: steps.current.outputs.active
+        id: preview
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.COMOMONOS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COMOMONOS_APP_PRIVATE_KEY }}
+          owner: comomonos
+          repositories: site-previews
+          permission-contents: write
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: steps.current.outputs.active
+        with:
+          repository: comomonos/site-previews
+          ref: main
+          token: ${{ steps.preview.outputs.token }}
+
+      - name: Replace or remove just this PR's directory
+        if: steps.current.outputs.active
+        run: |
+          origin=$(git remote get-url origin)
+          test "${origin%.git}" = "https://github.com/comomonos/site-previews"
+          test ! -e CNAME
+          dir="pr-$PR"
+          git rm -rq --ignore-unmatch -- "$dir"
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            cp -R "$RUNNER_TEMP/preview" "$dir"
+            touch .nojekyll
+            git add -- .nojekyll "$dir"
+          fi
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -qm "Update preview for comomonos/comomonos.com#$PR"
+            git push origin HEAD:main
+          fi
+
+      - name: Keep one preview link on the PR
+        if: steps.current.outputs.active
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          marker='<!-- comomonos-pr-preview -->'
+          api="repos/$GITHUB_REPOSITORY/issues"
+          id=$(gh api --paginate "$api/$PR/comments" | jq -r --arg marker "$marker" \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id')
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            text="[Play the preview](https://comomonos.github.io/site-previews/pr-$PR/) for ${SHA:0:7}. GitHub Pages may take a minute to update."
+          else
+            text="This PR is closed. Its preview has been removed."
+          fi
+          body=$(printf '%s\n\n%s' "$marker" "$text")
+          if [ -n "$id" ]; then
+            gh api --method PATCH "$api/comments/$id" -f body="$body" --silent
+          elif [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            gh api "$api/$PR/comments" -f body="$body" --silent
+          fi

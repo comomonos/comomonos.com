@@ -11,6 +11,8 @@ Use Python 3 for importer tests and offline assets. Live imports also require th
 
 The website already uses the Comomonos Release Sync GitHub App. Keep its credentials in website Actions. The adventure repository's old direct deployment was removed. Use the [workflow history](https://github.com/comomonos/comomonos.com/actions/workflows/sync-releases.yml) and [release records](../../../.github/game-releases.json) to establish current state before changing configuration.
 
+The optional [PR preview publisher](../../../CONTRIBUTING.md#pull-request-previews) uses the same App with a separate token limited to the preview repository. The importer waits for the website checks. Preview publication runs independently and can be skipped if the PR has already merged.
+
 The initial [preview](https://github.com/comomonos/comomonos.com/actions/runs/50280167756) and [live run](https://github.com/comomonos/comomonos.com/actions/runs/50280411152) found all four games current. That verified read access and the unchanged case. To confirm the write path, look for a later release PR, its check on the exact head, the merge, Pages deployment and the actual served bytes. A green run with no changes cannot establish that sequence. Use a real release for verification.
 
 ## Existing imports

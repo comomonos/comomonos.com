@@ -10,7 +10,7 @@ Run from the root. The playable checkout only needs Python 3 for local serving. 
 | Command | Coverage |
 | --- | --- |
 | `python3 _tools/check_games.py` | Game folders, metadata, guide assets and adventure loading size |
-| `sh _tools/check.sh` | Above plus [documentation links](scripts/check_docs.py), importer tests, cartridge boot, display defaults, save restoration and adventure export structure |
+| `sh _tools/check.sh` | Above plus [documentation links](scripts/check_docs.py), importer and [preview path tests](scripts/test_preview.py), cartridge boot, display defaults, save restoration and adventure export structure |
 | `node .agents/skills/verify-comomonos-site/scripts/check_browser.mjs` | Real browser interaction on the working tree. An optional directory argument tests an existing Pages output instead. |
 | `python3 .agents/skills/verify-comomonos-site/scripts/check_checkout.py --browser` | Offline checks on a temporary copy, then a browser check with developer tooling removed. Add `--committed` for exactly HEAD or omit `--browser` for offline checks alone. |
 
@@ -22,4 +22,4 @@ The [gallery test](scripts/check_browser.mjs) calls the [player tests](../mainta
 
 Check [Our games](http://127.0.0.1:8000/#games), [Our experiments](http://127.0.0.1:8000/#experiments) and the affected direct URL on phone, tablet and desktop. Inspect a new row's first card, overflow, hover, keyboard focus, Enter, tap, drag cancellation, scrolling and reduced motion. Check the browser console and network. Play, pause, reopen, compare the ROM download to the source and verify the guide and saves. Keep captures and test packages outside the checkout.
 
-Use the [Pages procedure](references/pages.md) when changing discovery, publishing, paths, templates or CI. The Python preview uses JavaScript and directory listings. It cannot verify the static links or styled Vibes directory.
+Use the [Pages procedure](references/pages.md) when changing discovery, publishing, paths, templates or CI. Include the [PR subdirectory check](references/pages.md#pull-request-previews) for new URL patterns and preview workflow changes. The Python preview uses JavaScript and directory listings. It cannot verify the static links or styled Vibes directory.
