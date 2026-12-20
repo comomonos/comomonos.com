@@ -1,3 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 120" preserveAspectRatio="none">
-  <path d="M66 0H158C175 0 176 8 207 10Q218 11 219 21Q225 57 219 92C217 104 211 105 190 109C170 114 163 120 135 120H89C61 120 54 114 34 109C13 105 7 104 5 92Q-1 57 5 21Q6 11 17 10C48 8 49 0 66 0Z"/>
+  <defs>
+    <!-- Hard light leaves mid-gray neutral, so this same relief works on any shell color. -->
+    <path id="case" d="M64 0H160C174 0 176 8.5 207 12Q217 13 218.5 23
+      C221 40 222.6 65 222 83C221.6 96 216 101 202 104.5
+      C175 111.2 168 120 112 120S49 111.2 22 104.5
+      C8 101 2.4 96 2 83C1.4 65 3 40 5.5 23Q7 13 17 12C48 8.5 50 0 64 0Z"/>
+    <clipPath id="outline"><use href="#case"/></clipPath>
+    <linearGradient id="roll" x1=".06" x2=".82" y2="1">
+      <stop stop-color="#c5c6cb"/>
+      <stop offset=".26" stop-color="#a8a8af"/>
+      <stop offset=".5" stop-color="#76767a"/>
+      <stop offset=".8" stop-color="#403e46"/>
+      <stop offset="1" stop-color="#37343c"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".55" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".45" stop-color="#bdbac2"/>
+      <stop offset=".66" stop-color="#9b9ba2"/>
+      <stop offset=".93" stop-color="#bfbec3"/>
+      <stop offset="1" stop-color="#9d9da2"/>
+    </linearGradient>
+    <filter id="diffuse">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="1.1"/>
+    </filter>
+    <filter id="fine">
+      <feGaussianBlur stdDeviation=".18"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#outline)">
+    <rect width="224" height="120" fill="#808080"/>
+    <g fill="none">
+      <!-- Keep the broad shading parallel to the bevel as the grips curve inward. -->
+      <use href="#case" stroke="url(#roll)" stroke-width="13" opacity=".28" filter="url(#diffuse)"/>
+      <use href="#case" stroke="url(#roll)" stroke-width="6.8" opacity=".45" filter="url(#soft)"/>
+      <g filter="url(#fine)">
+        <use href="#case" stroke="url(#rim)" stroke-width="3.2" opacity=".65"/>
+        <use href="#case" stroke="url(#roll)" stroke-width="2.65"/>
+      </g>
+      <use href="#case" stroke="url(#rim)" stroke-width=".5" opacity=".65"/>
+    </g>
+  </g>
 </svg>
