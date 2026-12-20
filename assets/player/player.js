@@ -2,7 +2,7 @@ import { audioControls } from './audio.js';
 import { displayOptions } from './display.js';
 import { boot } from './emulator.js';
 import { inputs } from './input.js';
-import { dismissOutside } from './panels.js';
+import { dismissOutside, playerMenu } from './panels.js';
 import { screenScale } from './scale.js';
 import { screen } from './screen.js';
 import { saveStates } from './states.js';
@@ -53,6 +53,8 @@ function applyTheme(game, video) {
 // before inserting them into the homepage dialog.
 async function loadGuide(instructions, signal) {
   const sheet = find('.instructions');
+  if (sheet.querySelector('article') || sheet.getAttribute('aria-busy') === 'true') return;
+  sheet.setAttribute('aria-busy','true');
   sheet.textContent = 'Loading instructions…';
   try {
     const response = await fetch(instructions, {signal, mode:'same-origin'});
@@ -71,7 +73,8 @@ async function loadGuide(instructions, signal) {
     if (signal.aborted) return;
     console.error(error);
     sheet.textContent = 'Could not load the instructions. Close this panel and try again.';
-    find('#show-info').addEventListener('click',() => loadGuide(instructions,signal),{once:true,signal});
+  } finally {
+    if (!signal.aborted) sheet.removeAttribute('aria-busy');
   }
 }
 
@@ -85,6 +88,7 @@ function launch(game, leave) {
   const message = find('.player-message');
   const pause = find('#pause');
   const showStates = find('#show-states');
+  const statesTab = find('#states-tab');
   const pauseMenu = find('.pause-menu');
   const resume = find('#resume');
   const listen = (target, type, fn) => target.addEventListener(type,fn,{signal});
@@ -119,7 +123,7 @@ function launch(game, leave) {
   lcd.classList.add('starting');
 
   const playing = () => emulator && fits && !paused && !panel && !document.hidden && !signal.aborted;
-  const input = inputs(root,signal,playing,(active,previous) => {
+  const input = inputs(root,signal,options.mobile,playing,(active,previous) => {
     if (!emulator) return;
     if (active.size) states.input();
     for (const key of previous) if (!active.has(key)) emulator.key(key,false);
@@ -173,7 +177,7 @@ function launch(game, leave) {
       if (emulator) update();
       if (fits && !panel) (paused ? resume : lcd).focus({preventScroll:true});
     }
-    if (previous !== size.layout && panel?.id === 'controls') input.report();
+    if (previous !== size.layout && panel && !find('#controls').hidden) input.report();
     rotate.disabled = !size.canRotate;
     rotate.title = size.canRotate ? '' : options.hidden()
       ? 'Show the device to rotate it.'
@@ -196,7 +200,6 @@ function launch(game, leave) {
 
   const states = saveStates(root,game,video,signal,warn);
   applyTheme(game,video);
-  find('#show-info').addEventListener('click',() => loadGuide(game.instructions,signal),{once:true,signal});
   function notice(text) {
     message.hidden = false;
     message.textContent = text;
@@ -204,7 +207,7 @@ function launch(game, leave) {
   function ready() {
     lcd.classList.remove('starting');
     pause.disabled = false;
-    showStates.disabled = !emulator.revision;
+    statesTab.disabled = showStates.disabled = !emulator.revision;
   }
   function tick(now) {
     if (!playing()) return;
@@ -269,28 +272,39 @@ function launch(game, leave) {
     if (event.code === 'KeyP') pause.click();
     if (event.code === 'KeyM') sound.toggleMute();
   });
-  for (const button of root.querySelectorAll('[aria-haspopup="dialog"][aria-controls]')) {
-    const child = find('#'+button.getAttribute('aria-controls'));
-    dismissOutside(child,signal);
-    listen(button,'click',() => {
-      panel = child;
-      update();
-      child.returnValue = '';
-      child.showModal();
-      if (button === showStates) states.open();
-      if (child.id === 'controls') input.report();
-      child.querySelector('.panel-body')?.scrollTo(0,0);
-    });
-    listen(child,'close',() => {
-      if (panel !== child) return; // The startup save picker handles its own dismissal.
-      panel = null;
-      if (button === showStates && child.returnValue === 'loaded') paused = false;
-      if (button === restart && child.returnValue === 'restart') start(true);
-      else update();
-      if (fits) (paused ? resume : lcd).focus({preventScroll:true});
-      else find('#show-display').focus({preventScroll:true});
-    });
+  function openPanel(dialog) {
+    panel = dialog;
+    update();
   }
+  function closePanel(dialog) {
+    if (panel !== dialog) return; // The startup save picker handles its own dismissal.
+    panel = null;
+    if (dialog.returnValue === 'loaded') paused = false;
+    if (dialog.returnValue === 'restart') start(true);
+    else update();
+    if (fits) (paused ? resume : lcd).focus({preventScroll:true});
+    else find('#show-display').focus({preventScroll:true});
+  }
+  playerMenu(root,{
+    signal, open:openPanel, close:closePanel,
+    enter(id) {
+      if (id === 'states') states.open();
+      if (id === 'controls') input.report();
+      if (id === 'guide') loadGuide(game.instructions,signal);
+    },
+    leave(id) {
+      if (id === 'states') states.clear();
+      if (id === 'controls') input.clearPreview();
+    }
+  });
+  const confirmation = find('#confirm-restart');
+  dismissOutside(confirmation,signal);
+  listen(restart,'click',() => {
+    openPanel(confirmation);
+    confirmation.returnValue = '';
+    confirmation.showModal();
+  });
+  listen(confirmation,'close',() => closePanel(confirmation));
   listen(document,'visibilitychange',() => {
     if (document.hidden && emulator && !paused) {
       states.autosave();
@@ -308,7 +322,7 @@ function launch(game, leave) {
     audio = new (window.AudioContext || window.webkitAudioContext)();
     output = sound.connect(audio);
   } catch { /* Keep playing without audio. */ }
-  find('#show-audio').hidden = !output;
+  find('#audio-tab').hidden = find('#show-audio').hidden = !output;
   listen(root,'pointerdown',unlock);
   listen(root,'keydown',unlock);
   let loading, warning;
@@ -321,7 +335,7 @@ function launch(game, leave) {
     },4000);
   }
   async function start(restarting = false) {
-    pause.disabled = showStates.disabled = true;
+    pause.disabled = statesTab.disabled = showStates.disabled = true;
     input.release();
     states.stop();
     emulator?.destroy();
@@ -338,9 +352,8 @@ function launch(game, leave) {
       if (!warning) message.hidden = true;
       video.setNativeColor(machine.nativeColor);
       const choice = await states.start(machine,restarting);
-      if (signal.aborted || choice === 'cancel') {
+      if (signal.aborted) {
         machine.destroy();
-        if (!signal.aborted) leave();
         return;
       }
       emulator = machine;
@@ -376,6 +389,7 @@ function launch(game, leave) {
     root.style.removeProperty('--shell');
     for (const name of palette) root.style.removeProperty('--' + name);
     find('.instructions').replaceChildren();
+    find('.instructions').removeAttribute('aria-busy');
     document.documentElement.classList.remove('playing');
     game.card.focus({preventScroll:true});
   };

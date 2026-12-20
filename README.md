@@ -6,11 +6,13 @@ We make tiny games for old machines. You can play them right in your browser at 
 
 Start with [a visit to our treehouse](https://comomonos.com/games/comomonos/). It’s a point-and-click adventure, and we’ve hidden two other games inside. Can you find both?
 
+The toolbar icons open different sections of one player menu. Switch sections using the labeled tabs at the top. The game stays paused until you close the menu. Press **Escape**, tap outside the window or choose **×** to close it.
+
 Choose the monitor icon in the toolbar to open **Display**. Phones and tablets start with **Show device** on. The Game Boy follows the window’s orientation and scales to fill the available space. Laptops and desktops start with the case hidden and **Integer scaling** on. On touchscreens, hiding the Game Boy case brings up touch controls until you use a keyboard or connect a controller.
 
 **Integer scaling** uses the largest whole number of display pixels per game pixel that fits, accounting for browser zoom and the device case when shown. Turn it off to fill more of the window or play when 1× won’t fit. The Game Boy **Shader** and adventure **CRT filter** turn off below 3× physical scale. They come back when there’s enough room if you left them enabled.
 
-The **Display** menu also offers rotation and Game Boy model switching when available. In the adventure, use it to enter fullscreen or open **Picture settings** to adjust the monitor. Your browser remembers shared settings across games. **Display → Reset to defaults** restores the default layout, model, scaling and filter without affecting your audio, controls or saves.
+The **Display** section also offers rotation and Game Boy model switching when available. In the adventure, use it to enter fullscreen or open **Picture settings** to adjust the monitor. Your browser remembers shared settings across games. **Display → Reset to defaults** restores the default layout, model, scaling and filter without affecting your audio, controls or saves.
 
 Open **Audio** with the speaker icon to adjust the volume or mute the game. Unmuting restores the previous level. The Game Boy players also support **M** for mute. In the adventure, the slider adjusts the overall volume and leaves the in-game settings alone.
 
@@ -20,11 +22,11 @@ Open **Audio** with the speaker icon to adjust the volume or mute the game. Unmu
 - [Grimgate DX](https://comomonos.com/#play/grimgate-dx) puts you in charge of closing a rift at Halcyon Outpost. Bring plenty of ammo.
 - [Gritmoon](https://comomonos.com/#play/gritmoon) is a real-time strategy game on a sandy moon. Build on rock. Things live under the sand.
 
-Open **Controls** to pause the game and try the **Keyboard**, **Controller** or **Touch** tabs. Your input and the matching button on the Game Boy light up together. The Advance also has a top view for L and R.
+Open **Controls** to try the **Keyboard**, **Controller** or **Touch** tabs. If a device is unavailable, its tab explains why. Press a key on an external keyboard or a button on a connected controller to help the browser detect it. Your input and the matching button on the Game Boy light up together. The Advance also has a top view for L and R.
 
 In **Controls → Touch**, turn on **Always show touch controls when device is hidden** to keep the on-screen buttons available even with a keyboard or controller connected.
 
-The **Controller** tab shows the faceplate, top and back. Use the left and right arrows to cycle through layouts or connected controllers. **Auto** picks a diagram using the name your browser reports.
+The **Controller** tab shows the faceplate, top and back. If you have several controllers connected, use the arrows above **Layout** to choose which one to play with. Use the **Layout** arrows to change the diagram. **Auto** picks a diagram using the name your browser reports.
 
 Some rear buttons repeat another button, so that button lights up. If your browser reports a separate input, you can label it on supported back views. The player remembers your diagram and labels for that controller across games. Changing the diagram or its labels leaves the game controls alone.
 
@@ -32,7 +34,7 @@ Some rear buttons repeat another button, so that button lights up. If your brows
 
 On Game Boy Classic, Color and Advance, choose **Pause** or press **P** to resume or restart. The disk icon next to Pause opens **Save states**. Choose **New save** to capture the current moment. Each save has a preview and a timestamp. Choose **Load** to return to it, or open **…** to rename, replace, export or delete it.
 
-When you reopen a game, choose **Continue** to resume the save shown in the preview or **Start over** to boot the cartridge from the beginning. If you have older saves for this version of the game, choose **Load other** to pick one. **Back** returns to the preview. Closing the preview takes you back to the gallery.
+When you reopen a game, choose **Continue** to resume the save shown in the preview or **Start over** to boot the cartridge from the beginning. Closing the preview with **×**, pressing **Escape** or tapping outside has the same effect as **Start over**. If you have older saves for this version of the game, choose **Load other** to pick one. **Back** returns to the preview.
 
 **Autosave** starts after your first game input or when you load a save. It updates a separate slot every 30 seconds of play, when you pause and when you leave. Choose **Keep copy** to keep an autosave as a manual save. The autosave switch applies to all Game Boy games. Each game keeps its own saves.
 

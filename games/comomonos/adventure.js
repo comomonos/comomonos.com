@@ -1,7 +1,7 @@
 import { crt } from './crt.js';
 import { audioControls } from '/assets/player/audio.js';
 import { displayOptions } from '/assets/player/display.js';
-import { dismissOutside, readPreference, writePreference } from '/assets/player/panels.js';
+import { playerMenu, readPreference, writePreference } from '/assets/player/panels.js';
 import { screenScale } from '/assets/player/scale.js';
 
 const find = selector => document.querySelector(selector);
@@ -12,9 +12,7 @@ const screen = find('#screen');
 const frame = find('iframe');
 const output = find('#output');
 const showDisplay = find('#show-display');
-const display = find('#display');
 const options = displayOptions(player,layout);
-const audioPanel = find('#audio');
 const picture = find('#picture-settings');
 const crtFilter = find('#crt-filter');
 const panel = find('#settings');
@@ -52,7 +50,7 @@ function update(changes) {
   filter?.tune(settings);
 }
 
-// The Display dialog and the bezel keys open the same on-screen controls.
+// The Display section and the bezel keys open the same on-screen controls.
 const menu = find('#menu');
 const keys = find('.keys');
 const reset = find('#reset');
@@ -82,19 +80,15 @@ function showSettings(show,trigger = showDisplay) {
   }
 }
 menu.onclick = () => showSettings(overlay.hidden,menu);
-function openPanel(dialog) {
-  if (!overlay.hidden) showSettings(false);
-  dialog.showModal();
-  dialog.querySelector('.panel-body').scrollTo(0,0);
-  syncPlayback();
-}
-showDisplay.onclick = () => openPanel(display);
-find('#show-audio').onclick = () => openPanel(audioPanel);
-dismissOutside(display);
-dismissOutside(audioPanel);
-audioPanel.onclose = display.onclose = syncPlayback;
+const settingsMenu = playerMenu(player,{
+  open() {
+    if (!overlay.hidden) showSettings(false);
+    syncPlayback();
+  },
+  close:syncPlayback
+});
 picture.onclick = () => {
-  display.close();
+  settingsMenu.close();
   showSettings(true);
 };
 find('#close').onclick = () => showSettings(false);
@@ -160,7 +154,7 @@ const wake = find('#wake');
 let resumeAudio = false;
 let pausedByMonitor = false;
 let fits = true;
-const suspended = () => !fits || !wake.hidden || display.open || audioPanel.open;
+const suspended = () => !fits || !wake.hidden || settingsMenu.open;
 function syncPlayback() {
   const runtime = frame.contentWindow.Module;
   const audio = runtime?.SDL3?.audioContext;
@@ -201,7 +195,7 @@ function expanded(value) {
   fullscreen.querySelector('span').textContent = value ? 'Exit fullscreen' : 'Enter fullscreen';
 }
 fullscreen.onclick = async () => {
-  display.close();
+  settingsMenu.close();
   if (!wake.hidden) toggleMonitor();
   if (document.fullscreenElement) return document.exitFullscreen();
   if (document.fullscreenEnabled && !player.classList.contains('expanded')) {

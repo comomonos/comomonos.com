@@ -26,54 +26,59 @@
         </a>
       </div>
       <div class="bar-group">
-        <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="audio" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
-        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="display" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg></button>
+        <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="player-menu" aria-haspopup="dialog" data-section="audio"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
+        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="player-menu" aria-haspopup="dialog" data-section="display"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg></button>
       </div>
     </header>
-    <dialog id="audio" class="player-panel help options" aria-labelledby="audio-title">
+    <dialog id="player-menu" class="player-panel help" aria-label="Player menu">
       <header>
-        <h3 id="audio-title" tabindex="-1" autofocus>Audio</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close audio settings">×</button></form>
-      </header>
-      <div class="panel-body">
-        <div class="volume-row">
-          <label for="volume"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Volume</label>
-          <output for="volume">100%</output>
-          <input type="range" id="volume" min="0" max="100" value="100">
+        <div class="menu-tabs" role="tablist" aria-label="Player sections">
+          <button type="button" role="tab" id="audio-tab" aria-controls="audio" aria-label="Audio">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Audio
+          </button>
+          <button type="button" role="tab" id="display-tab" aria-controls="display" aria-label="Display">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg>Display
+          </button>
         </div>
-        <button id="mute" type="button" role="switch" aria-checked="false">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#mute"/></svg>Mute
-        </button>
-      </div>
-    </dialog>
-    <dialog id="display" class="player-panel help options" aria-labelledby="display-title">
-      <header>
-        <h3 id="display-title" tabindex="-1" autofocus>Display</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close display settings">×</button></form>
+        <form method="dialog"><button class="close-panel" aria-label="Close player menu">×</button></form>
       </header>
-      <div class="panel-body">
-        <button id="toggle-device" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
-        </button>
-        <button id="integer-scaling" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
-        </button>
-        <button id="crt-filter" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>CRT filter<small hidden>Needs at least 3× scale</small></span>
-        </button>
-        <button id="picture-settings" type="button" aria-controls="settings">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#picture"/></svg>Picture settings
-        </button>
-        <button id="fullscreen" type="button">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path class="enter" d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/>
-            <path class="exit" d="M4 0h2v6H0V4h4zm6 0h2v4h4v2h-6zM0 10h6v6H4v-4H0zm10 0h6v2h-4v4h-2z"/>
-          </svg>
-          <span>Enter fullscreen</span>
-        </button>
-        <button id="reset-display" type="button" title="Reset display settings for all games">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Reset to defaults
-        </button>
+      <div id="audio" class="options" role="tabpanel" aria-labelledby="audio-tab" tabindex="-1" hidden>
+        <div class="panel-body">
+          <div class="volume-row">
+            <label for="volume"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Volume</label>
+            <output for="volume">100%</output>
+            <input type="range" id="volume" min="0" max="100" value="100">
+          </div>
+          <button id="mute" type="button" role="switch" aria-checked="false">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#mute"/></svg>Mute
+          </button>
+        </div>
+      </div>
+      <div id="display" class="options" role="tabpanel" aria-labelledby="display-tab" tabindex="-1" hidden>
+        <div class="panel-body">
+          <button id="toggle-device" type="button" role="switch" aria-checked="true">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
+          </button>
+          <button id="integer-scaling" type="button" role="switch" aria-checked="true">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
+          </button>
+          <button id="crt-filter" type="button" role="switch" aria-checked="true">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>CRT filter<small hidden>Needs at least 3× scale</small></span>
+          </button>
+          <button id="picture-settings" type="button" aria-controls="settings">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#picture"/></svg>Picture settings
+          </button>
+          <button id="fullscreen" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path class="enter" d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/>
+              <path class="exit" d="M4 0h2v6H0V4h4zm6 0h2v4h4v2h-6zM0 10h6v6H4v-4H0zm10 0h6v2h-4v4h-2z"/>
+            </svg>
+            <span>Enter fullscreen</span>
+          </button>
+          <button id="reset-display" type="button" title="Reset display settings for all games">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Reset to defaults
+          </button>
+        </div>
       </div>
     </dialog>
     <p id="size-warning" role="status" hidden></p>

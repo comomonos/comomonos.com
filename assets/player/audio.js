@@ -4,7 +4,7 @@ import { readPreference, writePreference } from './panels.js';
 export function audioControls(player, signal) {
   const preference = 'player/audio';
   const button = player.querySelector('#show-audio');
-  const icons = player.querySelectorAll('#show-audio use, .volume-row use');
+  const icons = player.querySelectorAll('#show-audio use, #audio-tab use, .volume-row use');
   const slider = player.querySelector('#volume');
   const value = player.querySelector('#audio output');
   const mute = player.querySelector('#mute');

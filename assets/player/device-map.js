@@ -145,7 +145,7 @@ export function setupDeviceMap(root) {
   }
   return actions => {
     const model = player.dataset.device, layout = device.dataset.layout;
-    if (root.open && variant !== model + layout) {
+    if (!root.hidden && variant !== model + layout) {
       variant = model + layout;
       draw(model,layout);
     }

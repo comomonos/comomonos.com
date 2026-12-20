@@ -59,7 +59,10 @@ function readPad(pad, advance, diagram = false) {
   return held;
 }
 
-export function inputs(root, signal, playing, change) {
+// A physical key press is stronger evidence than the pointer type on hybrids.
+let keyboardUsed = false;
+
+export function inputs(root, signal, mobile, playing, change) {
   const advance = root.dataset.device === 'advance';
   const bindings = advance ? {...keys,KeyQ:'L',KeyE:'R',Space:'A'} : keys;
   const controls = root.querySelector('#controls');
@@ -73,11 +76,13 @@ export function inputs(root, signal, playing, change) {
   // Browsers don't enumerate physical keyboards. Start with the primary
   // pointer and stop offering touch buttons once a keyboard is used.
   const touch = matchMedia('(pointer: coarse)');
-  let keyboard = false;
+  const anyTouch = matchMedia('(any-pointer: coarse)');
+  let touchUsed = false;
+  const canTouch = () => touchUsed || navigator.maxTouchPoints > 0 || anyTouch.matches || touch.matches;
   const alwaysTouch = preferenceSwitch(controls.querySelector('#always-touch'),'player/touch/always',false,
     () => updateOverlay(selectedController()),signal);
   function updateOverlay(controller) {
-    const hide = !alwaysTouch() && (!touch.matches || keyboard || !!controller);
+    const hide = !canTouch() || (!alwaysTouch() && (!touch.matches || keyboardUsed || !!controller));
     if (overlay.hidden !== hide) overlay.hidden = hide;
   }
   const screen = root.querySelector('.lcd');
@@ -153,18 +158,29 @@ export function inputs(root, signal, playing, change) {
     controllerIndex = active?.index;
     choice.hidden = pads.length < 2;
     selectPad(controllerIndex,pads.map(pad => [pad.index,`${pad.index+1} · ${controllerName(pad)}`]));
-    preview(active);
-    if (!slots) status.textContent = 'Controller access is unavailable in this browser.';
-    else if (!active) status.textContent = 'Press a button on your controller to connect.';
-    else status.textContent = choice.hidden ? 'Connected · ' + controllerName(active) : 'Only the selected controller is active.';
+    preview.report(active,{
+      'keyboard-panel': !mobile || keyboardUsed ? '' : 'No keyboard detected. Press a key on a physical keyboard to show its controls.',
+      'controller-panel': active ? '' : !slots ? 'Controller access is unavailable in this browser.'
+        : 'No controller detected. Connect a controller and press a button.',
+      'touch-panel': canTouch() ? '' : 'No touchscreen detected on this device.'
+    });
+    status.textContent = !active ? '' : choice.hidden ? 'Connected · ' + controllerName(active) : 'Only the selected controller is active.';
   }
   window.addEventListener('gamepadconnected', report, {signal});
   window.addEventListener('gamepaddisconnected', report, {signal});
   touch.addEventListener('change',report,{signal});
+  anyTouch.addEventListener('change',report,{signal});
+  window.addEventListener('pointerdown',event => {
+    if (!touchUsed && event.pointerType === 'touch') {
+      touchUsed = true;
+      report();
+    }
+  },{capture:true,signal});
   window.addEventListener('keydown',event => {
-    if (!keyboard && event.code && !event.isComposing && event.key !== 'Escape') {
-      keyboard = true;
-      updateOverlay();
+    if (!keyboardUsed && event.code && !event.isComposing && event.key !== 'Escape' &&
+        !event.target.matches?.('input[type="text"], input:not([type]), textarea')) {
+      keyboardUsed = true;
+      report();
     }
   },{capture:true,signal});
   report();
@@ -185,5 +201,5 @@ export function inputs(root, signal, playing, change) {
     release: id => sources.delete(id),
     tap: key => taps.set(key,performance.now()+70)
   });
-  return {poll, release, report};
+  return {poll, release, report, clearPreview:preview.clear};
 }

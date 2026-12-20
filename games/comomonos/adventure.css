@@ -9,7 +9,7 @@
   z-index: -1;
 }
 #show-audio { margin-left: auto; }
-.options { --accent: #72ebcd; }
+#player-menu { --accent: #72ebcd; width: min(94vw,520px); --top: max(4dvh,calc((100dvh - 430px)/2)); }
 #fullscreen .exit, .expanded #fullscreen .enter { display: none; }
 .expanded #fullscreen .exit { display: inline; }
 

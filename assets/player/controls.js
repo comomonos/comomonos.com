@@ -1,6 +1,6 @@
 import { layouts, detectLayout, drawController } from './controller.js';
 import { setupDeviceMap } from './device-map.js';
-import { readPreference, writePreference } from './panels.js';
+import { readPreference, setupTabs, writePreference } from './panels.js';
 import { bindPointers } from './pointers.js';
 
 // The keycap positions and the leaders in #controls share a 32-unit key pitch.
@@ -38,42 +38,6 @@ function drawKeyboard(root, bindings) {
   key(602,127,32,'','ArrowRight');
   root.querySelector('.keyboard-map .keys').innerHTML = caps.join('');
   return labels;
-}
-
-function setupTabs(root, signal, onChange) {
-  const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
-  const panels = tabs.map(tab => root.querySelector('#' + tab.getAttribute('aria-controls')));
-  const body = root.querySelector('.panel-body');
-  let current = 0;
-  function select(index) {
-    if (index !== current) onChange();
-    current = index;
-    tabs.forEach((tab,i) => {
-      tab.setAttribute('aria-selected',i === index);
-      tab.tabIndex = i === index ? 0 : -1;
-      panels[i].hidden = i !== index;
-    });
-    body.scrollTop = 0;
-  }
-  tabs.forEach((tab,i) => {
-    tab.addEventListener('click', event => {
-      select(i);
-      // Leave arrow keys free for testing after a pointer selection.
-      if (event.detail) root.querySelector('#controls-title').focus({preventScroll:true});
-    }, {signal});
-    tab.addEventListener('keydown', event => {
-      if (event.ctrlKey || event.altKey || event.metaKey) return;
-      const {key} = event;
-      if (!['ArrowLeft','ArrowRight','Home','End'].includes(key)) return;
-      event.preventDefault();
-      const step = key === 'ArrowLeft' ? -1 : 1;
-      const next = key === 'Home' ? 0 : key === 'End' ? tabs.length-1 : (i+step+tabs.length) % tabs.length;
-      select(next);
-      tabs[next].focus();
-    }, {signal});
-  });
-  select(0);
-  return tabs;
 }
 
 // Keep the arrows mounted when the option list or the selection changes.
@@ -119,7 +83,35 @@ export function setupPicker(group, label, signal, change) {
 // remain visible long enough to follow the line from the key to its action.
 export function setupDiagrams(root, bindings, signal, readController) {
   const minPressMs = 220;
-  const [keyboardTab,controllerTab,touchTab] = setupTabs(root,signal,resetTouch);
+  const tabList = root.querySelector('.control-tabs');
+  const [keyboardTab,controllerTab,touchTab] = tabList.querySelectorAll('[role="tab"]');
+  const body = root.querySelector('.panel-body');
+  const message = root.querySelector('.input-message');
+  const menu = root.closest('dialog');
+  const visible = () => menu.open && !root.hidden;
+  let current, unavailable;
+  function showAvailability() {
+    const hint = unavailable[current];
+    const panel = root.querySelector('#' + current);
+    if (hint && message.parentElement !== panel) panel.prepend(message);
+    if (hint && panel.contains(document.activeElement)) tabList.querySelector('[aria-selected="true"]').focus();
+    body.classList.toggle('unavailable',!!hint);
+    message.hidden = !hint;
+    if (message.textContent !== hint) message.textContent = hint;
+  }
+  const select = setupTabs(tabList,signal,(id,previous) => {
+    if (previous) resetTouch();
+    current = id;
+    showAvailability();
+    body.scrollTop = 0;
+  });
+  // Pointer users can try the arrow keys immediately. Keep focus on the
+  // selected tab when navigating either tab list with the keyboard.
+  root.closest('#player').addEventListener('click',event => {
+    if (event.detail && visible() && event.target.closest('[role="tab"],#show-controls')) {
+      root.focus({preventScroll:true});
+    }
+  },{signal});
   const showActions = setupDeviceMap(root);
   const labels = drawKeyboard(root,bindings);
   const readout = root.querySelector('#pressed-keys');
@@ -172,7 +164,7 @@ export function setupDiagrams(root, bindings, signal, readController) {
     showTouches();
   }
   const clearGestures = bindPointers(preview,preview.querySelector('.touch-screen'),signal,{
-    enabled: () => root.open && !touchPanel.hidden,
+    enabled: () => visible() && !touchPanel.hidden && !unavailable[current],
     press, move:press, release,
     tap(key) {
       clearTimeout(tapTimer);
@@ -240,13 +232,13 @@ export function setupDiagrams(root, bindings, signal, readController) {
     tilt(rightStick,'right-stick-');
   }
   function schedule() {
-    if (!frame && root.open && (controllerIndex !== undefined || shown.size > keys.size)) {
+    if (!frame && visible() && (controllerIndex !== undefined || shown.size > keys.size)) {
       frame = requestAnimationFrame(update);
     }
   }
   function update(now) {
     frame = null;
-    if (!root.open) return;
+    if (!visible()) return;
     const pad = controllerIndex === undefined ? [] : readController();
     let changed = false;
     for (const input of pad) {
@@ -269,11 +261,11 @@ export function setupDiagrams(root, bindings, signal, readController) {
     shown.clear();
     resetTouch();
   }
-  root.addEventListener('keydown', event => {
+  menu.addEventListener('keydown', event => {
     const code = event.code;
-    if (event.defaultPrevented || !labels.has(code) || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!visible() || event.defaultPrevented || !labels.has(code) || event.ctrlKey || event.altKey || event.metaKey) return;
     const activate = (code === 'Enter' || code === 'Space') && event.target.closest('button,a');
-    if (activate && event.target.closest('#touch-panel,.picker')) return;
+    if (activate && event.target.closest('header,#touch-panel,.picker')) return;
     if (!activate && (bindings[code] || code === 'Space')) event.preventDefault();
     if (event.repeat) return;
     // Two quick successive taps should only look like a chord if they overlap.
@@ -287,7 +279,6 @@ export function setupDiagrams(root, bindings, signal, readController) {
   window.addEventListener('keyup', event => {
     if (keys.delete(event.code)) schedule();
   }, {signal});
-  root.addEventListener('close',clear,{signal});
   window.addEventListener('blur',clear,{signal});
   window.addEventListener('focus',schedule,{signal});
   signal.addEventListener('abort',clear,{once:true});
@@ -315,7 +306,12 @@ export function setupDiagrams(root, bindings, signal, readController) {
     leftStick = root.querySelector('.left-stick');
     rightStick = root.querySelector('.right-stick');
   }
-  return pad => {
+  function report(pad,messages) {
+    unavailable = messages;
+    if (!current) {
+      const first = !messages['keyboard-panel'] ? 'keyboard-panel' : pad ? 'controller-panel' : 'touch-panel';
+      select(first);
+    } else showAvailability();
     const nextSlot = pad ? pad.index + ':' + pad.id : '';
     if (slot !== nextSlot) {
       slot = nextSlot;
@@ -329,5 +325,6 @@ export function setupDiagrams(root, bindings, signal, readController) {
     showLayout();
     paint();
     schedule();
-  };
+  }
+  return {report,clear};
 }

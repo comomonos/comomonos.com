@@ -21,8 +21,9 @@ export function saveStates(root, game, video, signal, warn) {
   const choice = root.querySelector('#continue-game');
   choice.querySelector('h3').textContent = game.title;
   dismissOutside(choice,signal);
-  const dialog = root.querySelector('#states');
-  const find = selector => dialog.querySelector(selector);
+  const section = root.querySelector('#states');
+  const dialog = section.closest('dialog');
+  const find = selector => section.querySelector(selector);
   const list = find('#state-list');
   const status = find('#state-status');
   const file = find('#state-file');
@@ -69,14 +70,18 @@ export function saveStates(root, game, video, signal, warn) {
     try {
       const [latest,...others] = (await saves()).filter(entry => entry.revision === emulator.revision);
       if (signal.aborted || !latest) return;
+      // A toolbar section can already be open when the cartridge finishes loading.
+      if (dialog.open) await new Promise(resolve => dialog.addEventListener('close',resolve,{once:true}));
+      if (signal.aborted) return;
       showPreview(choice,latest);
       choice.querySelector('[value="other"]').hidden = !others.length;
       while (!signal.aborted) {
         const answer = await ask(choice);
-        if (signal.aborted || answer === 'start') return;
+        if (signal.aborted) return;
         if (answer === 'continue') break;
-        if (answer !== 'other') return 'cancel';
-        dialog.classList.add('picking');
+        if (answer !== 'other') return; // Dismissing the preview also starts over.
+        section.classList.add('picking');
+        section.hidden = false;
         list.replaceChildren(...others.map(row));
         if (await ask(dialog) === 'loaded') return 'continue';
       }
@@ -109,7 +114,7 @@ export function saveStates(root, game, video, signal, warn) {
       reported = false;
     } catch (error) {
       const message = 'Autosave failed. ' + failure(error);
-      if (!reported && !signal.aborted && !dialog.open) warn(message);
+      if (!reported && !signal.aborted && section.hidden) warn(message);
       reported = true;
       return message;
     }
@@ -129,7 +134,7 @@ export function saveStates(root, game, video, signal, warn) {
   async function run(action) {
     if (list.inert) return;
     const current = session;
-    const active = () => current === session && dialog.open && !signal.aborted;
+    const active = () => current === session && dialog.open && !section.hidden && !signal.aborted;
     list.inert = tools.inert = true;
     status.textContent = '';
     try {
@@ -171,7 +176,7 @@ export function saveStates(root, game, video, signal, warn) {
       dialog.close('loaded');
     }
     // At startup there's no running game to overwrite or save.
-    if (dialog.classList.contains('picking')) {
+    if (section.classList.contains('picking')) {
       manage.hidden = true;
       action('load').onclick = () => run(load);
       return item;
@@ -255,23 +260,27 @@ export function saveStates(root, game, video, signal, warn) {
   },{signal});
   function clear() {
     session++;
-    dialog.classList.remove('picking');
+    section.classList.remove('picking');
+    section.hidden = true;
     list.inert = tools.inert = false;
     list.replaceChildren();
     entries = [];
     status.textContent = '';
   }
-  dialog.addEventListener('close',clear,{signal});
+  dialog.addEventListener('close',() => {
+    if (section.classList.contains('picking')) clear();
+  },{signal});
   signal.addEventListener('abort',clear,{once:true});
   return {
     start,
     stop() {
       autosave();
       choice.close();
-      dialog.close();
+      if (section.classList.contains('picking')) dialog.close();
       machine = null;
     },
     open() { run(); },
+    clear,
     input() { played = true; },
     frame(ms) {
       if (!played || !automatic()) return;

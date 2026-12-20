@@ -114,14 +114,14 @@
         <button id="leave-game" type="button" aria-label="Back to games" title="Back to games"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span></button>
         <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg></a>
         <button id="pause" type="button" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/assets/icons.svg#pause"/></svg></button>
-        <button id="show-states" type="button" aria-label="Save states" title="Save states" aria-controls="states" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg></button>
+        <button id="show-states" type="button" aria-label="Save states" title="Save states" aria-controls="player-menu" aria-haspopup="dialog" data-section="states" disabled><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg></button>
       </div>
       <div class="bar-group">
-        <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="audio" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
-        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="display" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg><span>Display</span></button>
-        <button id="show-controls" type="button" aria-label="Controls" title="Controls" aria-controls="controls" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg></button>
+        <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="player-menu" aria-haspopup="dialog" data-section="audio"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
+        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="player-menu" aria-haspopup="dialog" data-section="display"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg><span>Display</span></button>
+        <button id="show-controls" type="button" aria-label="Controls" title="Controls" aria-controls="player-menu" aria-haspopup="dialog" data-section="controls"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg></button>
         <a id="download" download title="Download ROM" aria-label="Download ROM"><svg aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></a>
-        <button id="show-info" type="button" aria-label="How to play" title="How to play" aria-controls="guide" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg></button>
+        <button id="show-info" type="button" aria-label="How to play" title="How to play" aria-controls="player-menu" aria-haspopup="dialog" data-section="guide"><svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg></button>
       </div>
     </header>
     <p id="size-warning" role="status" hidden></p>
@@ -176,7 +176,7 @@
     <dialog id="continue-game" class="player-panel help" aria-labelledby="continue-title">
       <header>
         <h3 id="continue-title"></h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close game">×</button></form>
+        <form method="dialog"><button class="close-panel" aria-label="Close and start over" title="Start over">×</button></form>
       </header>
       <div class="panel-body">
         <div class="last-save">
@@ -190,250 +190,254 @@
         </form>
       </div>
     </dialog>
-    <dialog id="states" class="player-panel help" aria-labelledby="states-title">
+    <dialog id="player-menu" class="player-panel help" aria-label="Player menu">
       <header>
-        <h3 id="states-title" tabindex="-1" autofocus>Save states</h3>
-        <form method="dialog">
-          <button class="close-panel" aria-label="Close save states">×</button>
-          <button class="back-to-choice"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg>Back</button>
-        </form>
-      </header>
-      <div class="panel-body">
-        <div class="state-tools">
-          <button type="button" id="new-state" class="primary"><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg>New save</button>
-          <button type="button" id="import-state">Import</button>
-          <input id="state-file" type="file" accept=".comosave" hidden>
+        <div class="menu-tabs" role="tablist" aria-label="Player sections">
+          <button type="button" role="tab" id="states-tab" aria-controls="states" aria-label="Save states">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg><span>Save states</span><span class="short-label" aria-hidden="true">Saves</span>
+          </button>
+          <button type="button" role="tab" id="audio-tab" aria-controls="audio" aria-label="Audio">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Audio
+          </button>
+          <button type="button" role="tab" id="display-tab" aria-controls="display" aria-label="Display">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg>Display
+          </button>
+          <button type="button" role="tab" id="controls-tab" aria-controls="controls" aria-label="Controls">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg>Controls
+          </button>
+          <button type="button" role="tab" id="guide-tab" aria-controls="guide" aria-label="How to play">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg><span>How to play</span><span class="short-label" aria-hidden="true">Info</span>
+          </button>
         </div>
-        <button id="autosave" type="button" role="switch" aria-checked="true">
-          <span>Autosave<small>Every 30 seconds, on pause and on exit</small></span>
-        </button>
-        <p id="state-status" role="status"></p>
-        <div id="state-list"></div>
-        <template id="state-row">
-          <article>
-            <div class="state-summary">
-              <div class="save-frame"><img alt=""></div>
-              <div class="save-details">
-                <div><h4></h4><time></time><small hidden>Different game version</small></div>
-                <button type="button" data-action="load">Load</button>
-                <button type="button" data-action="manage" aria-expanded="false" title="Manage save">
-                  <svg aria-hidden="true"><use href="/assets/icons.svg#more"/></svg>
-                </button>
+        <form method="dialog"><button class="close-panel" aria-label="Close player menu">×</button></form>
+      </header>
+      <div id="states" role="tabpanel" aria-labelledby="states-tab" tabindex="-1" hidden>
+        <header class="picker-header">
+          <h3 id="states-title" tabindex="-1">Save states</h3>
+          <form method="dialog"><button class="back-to-choice"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg>Back</button></form>
+        </header>
+        <div class="panel-body">
+          <div class="state-tools">
+            <button type="button" id="new-state" class="primary"><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg>New save</button>
+            <button type="button" id="import-state">Import</button>
+            <input id="state-file" type="file" accept=".comosave" hidden>
+          </div>
+          <button id="autosave" type="button" role="switch" aria-checked="true">
+            <span>Autosave<small>Every 30 seconds, on pause and on exit</small></span>
+          </button>
+          <p id="state-status" role="status"></p>
+          <div id="state-list"></div>
+          <template id="state-row">
+            <article>
+              <div class="state-summary">
+                <div class="save-frame"><img alt=""></div>
+                <div class="save-details">
+                  <div><h4></h4><time></time><small hidden>Different game version</small></div>
+                  <button type="button" data-action="load">Load</button>
+                  <button type="button" data-action="manage" aria-expanded="false" title="Manage save">
+                    <svg aria-hidden="true"><use href="/assets/icons.svg#more"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="state-actions" hidden>
+                <button type="button" data-action="rename">Rename</button>
+                <button type="button" data-action="replace">Replace</button>
+                <button type="button" data-action="copy">Keep copy</button>
+                <button type="button" data-action="export">Export</button>
+                <button type="button" data-action="delete">Delete</button>
+              </div>
+              <form class="state-edit" hidden>
+                <span></span>
+                <input aria-label="Save name" maxlength="40" autocomplete="off" required hidden>
+                <button type="button" data-action="cancel">Cancel</button>
+                <button type="submit" class="primary"></button>
+              </form>
+            </article>
+          </template>
+        </div>
+      </div>
+      <div id="audio" class="options" role="tabpanel" aria-labelledby="audio-tab" tabindex="-1" hidden>
+        <div class="panel-body">
+          <div class="volume-row">
+            <label for="volume"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Volume</label>
+            <output for="volume">100%</output>
+            <input type="range" id="volume" min="0" max="100" value="100">
+          </div>
+          <button id="mute" type="button" role="switch" aria-checked="false">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#mute"/></svg>Mute
+          </button>
+        </div>
+      </div>
+      <div id="display" class="options" role="tabpanel" aria-labelledby="display-tab" tabindex="-1" hidden>
+        <div class="panel-body">
+          <button id="toggle-device" type="button" role="switch" aria-checked="true">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
+          </button>
+          <button id="rotate" type="button" disabled>
+            <svg aria-hidden="true"><use href="/assets/icons.svg#rotate"/></svg><span></span>
+          </button>
+          <button id="integer-scaling" type="button" role="switch" aria-checked="true">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
+          </button>
+          <button id="lcd-shader" type="button" role="switch" aria-checked="true">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>Shader<small hidden>Needs at least 3× scale</small></span>
+          </button>
+          <button id="switch-device" type="button" hidden>
+            <svg aria-hidden="true"><use href="/assets/icons.svg#switch-color"/></svg><span></span>
+          </button>
+          <button id="reset-display" type="button" title="Reset display settings for all games">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Reset to defaults
+          </button>
+        </div>
+      </div>
+      <div id="controls" role="tabpanel" aria-labelledby="controls-tab" tabindex="-1" hidden>
+        <div class="control-tabs" role="tablist" aria-label="Input device">
+          <button type="button" role="tab" id="keyboard-tab" aria-controls="keyboard-panel" aria-selected="true">
+            <svg aria-hidden="true" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="1" width="24" height="16" rx="2"/>
+              <path d="M4 5H22M4 9H22" stroke-dasharray="2 2"/>
+              <path d="M7 13H19"/>
+            </svg>Keyboard
+          </button>
+          <button type="button" role="tab" id="controller-tab" aria-controls="controller-panel" aria-selected="false" tabindex="-1">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg>Controller
+          </button>
+          <button type="button" role="tab" id="touch-tab" aria-controls="touch-panel" aria-selected="false" tabindex="-1">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#touch"/></svg>Touch
+          </button>
+        </div>
+        <div class="panel-body">
+          <p class="input-message" role="status" hidden></p>
+          <div class="device-column">
+            <div class="device-views">
+              <figure>
+                <figcaption></figcaption>
+                <svg class="binding-map device-map device-face" aria-hidden="true"></svg>
+              </figure>
+              <figure class="device-top advance-only" hidden>
+                <figcaption>Top</figcaption>
+                <svg class="binding-map device-map" viewBox="-2 -2 228 49" aria-hidden="true"></svg>
+              </figure>
+            </div>
+          </div>
+          <section id="keyboard-panel" role="tabpanel" aria-labelledby="keyboard-tab" tabindex="0">
+            <svg class="binding-map keyboard-map" viewBox="0 0 640 214" aria-hidden="true">
+              <g class="keys"></g>
+              <g class="callouts">
+                <g data-input="KeyW KeyA KeyS KeyD"><path d="M106 45V28"/><rect x="72" y="1" width="68" height="26"/><text x="106" y="21">D-PAD</text></g>
+                <g data-input="KeyP"><path d="M362 45V28"/><rect x="328" y="1" width="68" height="26"/><text x="362" y="21">PAUSE</text></g>
+                <g data-input="Enter"><path d="M488 93H536V28"/><rect x="502" y="1" width="68" height="26"/><text x="536" y="21">START</text></g>
+                <g data-input="ShiftLeft"><path d="M46 141V184"/><rect x="9" y="186" width="74" height="26"/><text x="46" y="206">SELECT</text></g>
+                <g data-input="KeyZ"><path d="M98 141V184"/><rect x="86" y="186" width="24" height="26"/><text x="98" y="206">B</text></g>
+                <g data-input="KeyX"><path d="M130 141V184"/><rect x="118" y="186" width="24" height="26"/><text x="130" y="206">A</text></g>
+                <g data-input="KeyM"><path d="M290 141V184"/><rect x="261" y="186" width="58" height="26"/><text x="290" y="206">MUTE</text></g>
+                <g data-input="ShiftRight"><path d="M446 141V184"/><rect x="409" y="186" width="74" height="26"/><text x="446" y="206">SELECT</text></g>
+                <g data-input="ArrowUp ArrowDown ArrowLeft ArrowRight"><path d="M570 141V184"/><rect x="536" y="186" width="68" height="26"/><text x="570" y="206">D-PAD</text></g>
+                <g class="map-advance">
+                  <g data-input="KeyQ"><path d="M74 45V34H49V28"/><rect x="37" y="1" width="24" height="26"/><text x="49" y="21">L</text></g>
+                  <g data-input="KeyE"><path d="M138 45V34H163V28"/><rect x="151" y="1" width="24" height="26"/><text x="163" y="21">R</text></g>
+                  <g data-input="Space"><path d="M222 176V184"/><rect x="210" y="186" width="24" height="26"/><text x="222" y="206">A</text></g>
+                </g>
+              </g>
+            </svg>
+            <p class="keyboard-status"><output id="pressed-keys" aria-label="Pressed keys"></output></p>
+            <dl class="bindings">
+              <div><dt>D-pad</dt><dd>Arrow keys or WASD</dd></div>
+              <div><dt>A</dt><dd>X<span class="advance-only" hidden> or Space</span></dd></div>
+              <div><dt>B</dt><dd>Z</dd></div>
+              <div class="advance-only" hidden><dt>L / R</dt><dd>Q / E</dd></div>
+              <div><dt>Select</dt><dd>Shift</dd></div>
+              <div><dt>Start</dt><dd>Enter</dd></div>
+              <div><dt>Pause</dt><dd>P</dd></div>
+              <div><dt>Mute</dt><dd>M</dd></div>
+            </dl>
+          </section>
+          <section id="controller-panel" role="tabpanel" aria-labelledby="controller-tab" hidden>
+            <div class="pad-heading">
+              <div id="pad-choice" class="picker" hidden></div>
+              <span>Layout</span>
+              <div id="pad-layout" class="picker"></div>
+            </div>
+            <div class="controller-views">
+              <figure class="face-view">
+                <figcaption>Faceplate</figcaption>
+                <svg class="binding-map controller-map" viewBox="0 0 640 294" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="pad-surface" x2="0" y2="1">
+                      <stop stop-color="var(--ink)" stop-opacity=".13"/>
+                      <stop offset=".45" stop-color="var(--ink)" stop-opacity=".025"/>
+                      <stop offset="1" stop-color="var(--paper)" stop-opacity=".25"/>
+                    </linearGradient>
+                    <g id="map-stick" fill="currentColor">
+                      <circle r="23"/>
+                      <circle r="19" fill="var(--trim)"/>
+                      <circle r="17"/>
+                      <circle r="11.5" fill="none" stroke="var(--trim)" stroke-width="1.5"/>
+                    </g>
+                  </defs>
+                  <g class="pad-drawing"></g>
+                </svg>
+              </figure>
+              <figure class="top-view">
+                <figcaption>Top</figcaption>
+                <svg class="binding-map controller-map" viewBox="0 0 460 194" aria-hidden="true"></svg>
+              </figure>
+              <figure class="back-view">
+                <figcaption>Back</figcaption>
+                <svg class="binding-map controller-map" viewBox="110 0 420 294" aria-hidden="true"></svg>
+              </figure>
+            </div>
+            <p class="pad-status"><output id="pressed-buttons" aria-label="Controller inputs"></output><span role="status"></span></p>
+            <div class="extra-inputs"></div>
+            <p class="rear-note" hidden></p>
+            <dl class="bindings">
+              <div><dt>D-pad</dt><dd>D-pad or left stick</dd></div>
+              <div><dt>A</dt><dd data-pad="A"></dd></div>
+              <div><dt>B</dt><dd data-pad="B"></dd></div>
+              <div class="advance-only" hidden><dt>L / R</dt><dd><span data-pad="L"></span> / <span data-pad="R"></span></dd></div>
+              <div><dt>Select</dt><dd data-pad="select"></dd></div>
+              <div><dt>Start</dt><dd data-pad="start"></dd></div>
+            </dl>
+          </section>
+          <section id="touch-panel" role="tabpanel" aria-labelledby="touch-tab" hidden>
+            <div class="touch-preview" role="group" aria-label="Try the touch controls">
+              <button type="button" class="advance-only" data-action="L" hidden>L</button>
+              <button type="button" class="advance-only" data-action="R" hidden>R</button>
+              <div class="touch-pad">
+                <button type="button" data-action="up" aria-label="Up"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+                <button type="button" data-action="left" aria-label="Left"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+                <button type="button" data-action="right" aria-label="Right"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+                <button type="button" data-action="down" aria-label="Down"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
+              </div>
+              <button type="button" class="touch-screen" aria-label="Game screen. Tap for A, drag to move or right-click for B.">
+                <svg aria-hidden="true"><use href="/assets/icons.svg#touch"/></svg>Tap or drag
+              </button>
+              <div class="touch-actions">
+                <button type="button" data-action="B">B</button>
+                <button type="button" data-action="A">A</button>
+              </div>
+              <div class="touch-menu">
+                <button type="button" data-action="select">Select</button>
+                <button type="button" data-action="start">Start</button>
               </div>
             </div>
-            <div class="state-actions" hidden>
-              <button type="button" data-action="rename">Rename</button>
-              <button type="button" data-action="replace">Replace</button>
-              <button type="button" data-action="copy">Keep copy</button>
-              <button type="button" data-action="export">Export</button>
-              <button type="button" data-action="delete">Delete</button>
+            <div class="touch-settings">
+              <dl class="bindings">
+                <div><dt>Move</dt><dd>Drag on the screen or D-pad</dd></div>
+                <div><dt>A</dt><dd>Tap or click</dd></div>
+                <div><dt>B</dt><dd>Right-click or press B</dd></div>
+              </dl>
+              <button type="button" id="always-touch" role="switch" aria-checked="false">
+                <span>Always show touch controls when device is hidden</span>
+              </button>
             </div>
-            <form class="state-edit" hidden>
-              <span></span>
-              <input aria-label="Save name" maxlength="40" autocomplete="off" required hidden>
-              <button type="button" data-action="cancel">Cancel</button>
-              <button type="submit" class="primary"></button>
-            </form>
-          </article>
-        </template>
-      </div>
-    </dialog>
-    <dialog id="audio" class="player-panel help options" aria-labelledby="audio-title">
-      <header>
-        <h3 id="audio-title" tabindex="-1" autofocus>Audio</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close audio settings">×</button></form>
-      </header>
-      <div class="panel-body">
-        <div class="volume-row">
-          <label for="volume"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg>Volume</label>
-          <output for="volume">100%</output>
-          <input type="range" id="volume" min="0" max="100" value="100">
+          </section>
+          <p class="runtime-credit">Emulation by <a href="https://github.com/wasm-gaming/mGBA-wasm/tree/feb5056a1980c41aa2f7262faea4aabb70f2cb59" target="_blank" rel="noopener">mGBA-wasm 0.3.1</a> · <a href="/assets/player/mgba/LICENSE.txt" target="_blank" rel="noopener">MPL 2.0</a></p>
         </div>
-        <button id="mute" type="button" role="switch" aria-checked="false">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#mute"/></svg>Mute
-        </button>
       </div>
-    </dialog>
-    <dialog id="display" class="player-panel help options" aria-labelledby="display-title">
-      <header>
-        <h3 id="display-title" tabindex="-1" autofocus>Display</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close display settings">×</button></form>
-      </header>
-      <div class="panel-body">
-        <button id="toggle-device" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
-        </button>
-        <button id="rotate" type="button" disabled>
-          <svg aria-hidden="true"><use href="/assets/icons.svg#rotate"/></svg><span></span>
-        </button>
-        <button id="integer-scaling" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
-        </button>
-        <button id="lcd-shader" type="button" role="switch" aria-checked="true">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>Shader<small hidden>Needs at least 3× scale</small></span>
-        </button>
-        <button id="switch-device" type="button" hidden>
-          <svg aria-hidden="true"><use href="/assets/icons.svg#switch-color"/></svg><span></span>
-        </button>
-        <button id="reset-display" type="button" title="Reset display settings for all games">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Reset to defaults
-        </button>
+      <div id="guide" role="tabpanel" aria-labelledby="guide-tab" tabindex="-1" hidden>
+        <div class="panel-body instructions"></div>
       </div>
-    </dialog>
-    <dialog id="controls" class="player-panel help" aria-labelledby="controls-title">
-      <header>
-        <h3 id="controls-title" tabindex="-1" autofocus>Controls</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close controls">×</button></form>
-      </header>
-      <div class="control-tabs" role="tablist" aria-label="Input device">
-        <button type="button" role="tab" id="keyboard-tab" aria-controls="keyboard-panel" aria-selected="true">
-          <svg aria-hidden="true" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="1" y="1" width="24" height="16" rx="2"/>
-            <path d="M4 5H22M4 9H22" stroke-dasharray="2 2"/>
-            <path d="M7 13H19"/>
-          </svg>Keyboard
-        </button>
-        <button type="button" role="tab" id="controller-tab" aria-controls="controller-panel" aria-selected="false" tabindex="-1">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg>Controller
-        </button>
-        <button type="button" role="tab" id="touch-tab" aria-controls="touch-panel" aria-selected="false" tabindex="-1">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#touch"/></svg>Touch
-        </button>
-      </div>
-      <div class="panel-body">
-        <div class="device-column">
-          <div class="device-views">
-            <figure>
-              <figcaption></figcaption>
-              <svg class="binding-map device-map device-face" aria-hidden="true"></svg>
-            </figure>
-            <figure class="device-top advance-only" hidden>
-              <figcaption>Top</figcaption>
-              <svg class="binding-map device-map" viewBox="-2 -2 228 49" aria-hidden="true"></svg>
-            </figure>
-          </div>
-        </div>
-        <section id="keyboard-panel" role="tabpanel" aria-labelledby="keyboard-tab" tabindex="0">
-          <svg class="binding-map keyboard-map" viewBox="0 0 640 214" aria-hidden="true">
-            <g class="keys"></g>
-            <g class="callouts">
-              <g data-input="KeyW KeyA KeyS KeyD"><path d="M106 45V28"/><rect x="72" y="1" width="68" height="26"/><text x="106" y="21">D-PAD</text></g>
-              <g data-input="KeyP"><path d="M362 45V28"/><rect x="328" y="1" width="68" height="26"/><text x="362" y="21">PAUSE</text></g>
-              <g data-input="Enter"><path d="M488 93H536V28"/><rect x="502" y="1" width="68" height="26"/><text x="536" y="21">START</text></g>
-              <g data-input="ShiftLeft"><path d="M46 141V184"/><rect x="9" y="186" width="74" height="26"/><text x="46" y="206">SELECT</text></g>
-              <g data-input="KeyZ"><path d="M98 141V184"/><rect x="86" y="186" width="24" height="26"/><text x="98" y="206">B</text></g>
-              <g data-input="KeyX"><path d="M130 141V184"/><rect x="118" y="186" width="24" height="26"/><text x="130" y="206">A</text></g>
-              <g data-input="KeyM"><path d="M290 141V184"/><rect x="261" y="186" width="58" height="26"/><text x="290" y="206">MUTE</text></g>
-              <g data-input="ShiftRight"><path d="M446 141V184"/><rect x="409" y="186" width="74" height="26"/><text x="446" y="206">SELECT</text></g>
-              <g data-input="ArrowUp ArrowDown ArrowLeft ArrowRight"><path d="M570 141V184"/><rect x="536" y="186" width="68" height="26"/><text x="570" y="206">D-PAD</text></g>
-              <g class="map-advance">
-                <g data-input="KeyQ"><path d="M74 45V34H49V28"/><rect x="37" y="1" width="24" height="26"/><text x="49" y="21">L</text></g>
-                <g data-input="KeyE"><path d="M138 45V34H163V28"/><rect x="151" y="1" width="24" height="26"/><text x="163" y="21">R</text></g>
-                <g data-input="Space"><path d="M222 176V184"/><rect x="210" y="186" width="24" height="26"/><text x="222" y="206">A</text></g>
-              </g>
-            </g>
-          </svg>
-          <p class="keyboard-status"><output id="pressed-keys" aria-label="Pressed keys"></output></p>
-          <dl class="bindings">
-            <div><dt>D-pad</dt><dd>Arrow keys or WASD</dd></div>
-            <div><dt>A</dt><dd>X<span class="advance-only" hidden> or Space</span></dd></div>
-            <div><dt>B</dt><dd>Z</dd></div>
-            <div class="advance-only" hidden><dt>L / R</dt><dd>Q / E</dd></div>
-            <div><dt>Select</dt><dd>Shift</dd></div>
-            <div><dt>Start</dt><dd>Enter</dd></div>
-            <div><dt>Pause</dt><dd>P</dd></div>
-            <div><dt>Mute</dt><dd>M</dd></div>
-          </dl>
-        </section>
-        <section id="controller-panel" role="tabpanel" aria-labelledby="controller-tab" hidden>
-          <div class="pad-heading">
-            <span>Layout</span>
-            <div id="pad-layout" class="picker"></div>
-            <div id="pad-choice" class="picker" hidden></div>
-          </div>
-          <div class="controller-views">
-            <figure class="face-view">
-              <figcaption>Faceplate</figcaption>
-              <svg class="binding-map controller-map" viewBox="0 0 640 294" aria-hidden="true">
-                <defs>
-                  <linearGradient id="pad-surface" x2="0" y2="1">
-                    <stop stop-color="var(--ink)" stop-opacity=".13"/>
-                    <stop offset=".45" stop-color="var(--ink)" stop-opacity=".025"/>
-                    <stop offset="1" stop-color="var(--paper)" stop-opacity=".25"/>
-                  </linearGradient>
-                  <g id="map-stick" fill="currentColor">
-                    <circle r="23"/>
-                    <circle r="19" fill="var(--trim)"/>
-                    <circle r="17"/>
-                    <circle r="11.5" fill="none" stroke="var(--trim)" stroke-width="1.5"/>
-                  </g>
-                </defs>
-                <g class="pad-drawing"></g>
-              </svg>
-            </figure>
-            <figure class="top-view">
-              <figcaption>Top</figcaption>
-              <svg class="binding-map controller-map" viewBox="0 0 460 194" aria-hidden="true"></svg>
-            </figure>
-            <figure class="back-view">
-              <figcaption>Back</figcaption>
-              <svg class="binding-map controller-map" viewBox="110 0 420 294" aria-hidden="true"></svg>
-            </figure>
-          </div>
-          <p class="pad-status"><output id="pressed-buttons" aria-label="Controller inputs"></output><span role="status"></span></p>
-          <div class="extra-inputs"></div>
-          <p class="rear-note" hidden></p>
-          <dl class="bindings">
-            <div><dt>D-pad</dt><dd>D-pad or left stick</dd></div>
-            <div><dt>A</dt><dd data-pad="A"></dd></div>
-            <div><dt>B</dt><dd data-pad="B"></dd></div>
-            <div class="advance-only" hidden><dt>L / R</dt><dd><span data-pad="L"></span> / <span data-pad="R"></span></dd></div>
-            <div><dt>Select</dt><dd data-pad="select"></dd></div>
-            <div><dt>Start</dt><dd data-pad="start"></dd></div>
-          </dl>
-        </section>
-        <section id="touch-panel" role="tabpanel" aria-labelledby="touch-tab" hidden>
-          <div class="touch-preview" role="group" aria-label="Try the touch controls">
-            <button type="button" class="advance-only" data-action="L" hidden>L</button>
-            <button type="button" class="advance-only" data-action="R" hidden>R</button>
-            <div class="touch-pad">
-              <button type="button" data-action="up" aria-label="Up"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
-              <button type="button" data-action="left" aria-label="Left"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
-              <button type="button" data-action="right" aria-label="Right"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
-              <button type="button" data-action="down" aria-label="Down"><svg aria-hidden="true"><use href="/assets/icons.svg#down"/></svg></button>
-            </div>
-            <button type="button" class="touch-screen" aria-label="Game screen. Tap for A, drag to move or right-click for B.">
-              <svg aria-hidden="true"><use href="/assets/icons.svg#touch"/></svg>Tap or drag
-            </button>
-            <div class="touch-actions">
-              <button type="button" data-action="B">B</button>
-              <button type="button" data-action="A">A</button>
-            </div>
-            <div class="touch-menu">
-              <button type="button" data-action="select">Select</button>
-              <button type="button" data-action="start">Start</button>
-            </div>
-          </div>
-          <div class="touch-settings">
-            <dl class="bindings">
-              <div><dt>Move</dt><dd>Drag on the screen or D-pad</dd></div>
-              <div><dt>A</dt><dd>Tap or click</dd></div>
-              <div><dt>B</dt><dd>Right-click or press B</dd></div>
-            </dl>
-            <button type="button" id="always-touch" role="switch" aria-checked="false">
-              <span>Always show touch controls when device is hidden</span>
-            </button>
-          </div>
-        </section>
-        <p class="runtime-credit">Emulation by <a href="https://github.com/wasm-gaming/mGBA-wasm/tree/feb5056a1980c41aa2f7262faea4aabb70f2cb59" target="_blank" rel="noopener">mGBA-wasm 0.3.1</a> · <a href="/assets/player/mgba/LICENSE.txt" target="_blank" rel="noopener">MPL 2.0</a></p>
-      </div>
-    </dialog>
-    <dialog id="guide" class="player-panel help" aria-labelledby="guide-title">
-      <header>
-        <h3 id="guide-title">How to play</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close instructions" autofocus>×</button></form>
-      </header>
-      <div class="panel-body instructions"></div>
     </dialog>
     <dialog id="confirm-restart" class="player-panel" aria-labelledby="restart-title">
       <h3 id="restart-title">Restart game?</h3>
