@@ -1,5 +1,5 @@
 import { audioControls } from './audio.js';
-import { displayOptions } from './display.js';
+import { availability, displayOptions, setupFullscreen } from './display.js';
 import { boot } from './emulator.js';
 import { inputs } from './input.js';
 import { dismissOutside, playerMenu } from './panels.js';
@@ -89,6 +89,7 @@ function launch(game, leave) {
   const pause = find('#pause');
   const showStates = find('#show-states');
   const statesTab = find('#states-tab');
+  const statesHint = find('#states-hint');
   const pauseMenu = find('.pause-menu');
   const resume = find('#resume');
   const listen = (target, type, fn) => target.addEventListener(type,fn,{signal});
@@ -113,6 +114,7 @@ function launch(game, leave) {
   const machine = game.artwork.parentElement;
   const defaultDevice = game.type === 'classic' && game.device === 'color' ? 'color' : game.type;
   const options = displayOptions(root,fit,signal);
+  setupFullscreen(find('#fullscreen'),signal);
   const modelForGame = () => game.type === 'classic' ? options.settings.model || defaultDevice : game.type;
   root.dataset.device = modelForGame();
   // The plastic follows the gallery device, independently of the LCD palette.
@@ -178,12 +180,11 @@ function launch(game, leave) {
       if (fits && !panel) (paused ? resume : lcd).focus({preventScroll:true});
     }
     if (previous !== size.layout && panel && !find('#controls').hidden) input.report();
-    rotate.disabled = !size.canRotate;
-    rotate.title = size.canRotate ? '' : options.hidden()
-      ? 'Show the device to rotate it.'
-      : 'The other orientation needs more room.';
+    availability(rotate,size.canRotate ? '' : options.hidden()
+      ? 'Turn on Show device to rotate it.'
+      : 'Enlarge the window or turn off integer scaling to fit the other orientation.');
     const next = size.layout === upright ? 'landscape' : 'portrait';
-    rotate.querySelector('span').textContent = 'Rotate to ' + next;
+    rotate.querySelector('.rotate-label').textContent = 'Rotate to ' + next;
   }
   fit();
   const size = new ResizeObserver(fit);
@@ -204,14 +205,23 @@ function launch(game, leave) {
     message.hidden = false;
     message.textContent = text;
   }
+  function saveAvailability(reason) {
+    statesTab.disabled = showStates.disabled = !!reason;
+    showStates.title = reason || 'Save states';
+    statesHint.hidden = !reason;
+    statesHint.textContent = reason;
+  }
   function ready() {
     lcd.classList.remove('starting');
     pause.disabled = false;
-    statesTab.disabled = showStates.disabled = !emulator.revision;
+    pause.title = 'Pause';
+    saveAvailability(emulator.revision ? '' : 'The emulator couldn’t create a save state for this game.');
   }
   function tick(now) {
-    if (!playing()) return;
-    input.poll();
+    // Keep reading a connected pad while the emulation is paused, including
+    // at the startup save prompt. A menu action can reschedule this frame.
+    animation = requestAnimationFrame(tick);
+    if (!input.poll()) return;
     const ms = now - last;
     const pixels = emulator.step(ms);
     if (pixels) {
@@ -220,7 +230,6 @@ function launch(game, leave) {
     }
     states.frame(ms);
     last = now;
-    animation = requestAnimationFrame(tick);
   }
   function soundState() {
     if (!audio) return;
@@ -233,16 +242,19 @@ function launch(game, leave) {
       audio.resume().catch(()=>{});
     }
   }
-  function update() {
+  function schedule() {
     cancelAnimationFrame(animation);
+    if (!document.hidden && (playing() || input.connected())) animation = requestAnimationFrame(tick);
+  }
+  function update() {
     input.release();
     soundState();
     icon(pause,paused ? 'play' : 'pause',paused ? 'Resume' : 'Pause');
+    if (pause.disabled) pause.title = 'Pause is available when the game starts.';
     pauseMenu.hidden = !paused || !!panel;
-    if (playing()) {
-      last = performance.now();
-      animation = requestAnimationFrame(tick);
-    } else emulator?.flush();
+    if (playing()) last = performance.now();
+    else emulator?.flush();
+    schedule();
   }
   function toggle() {
     paused = !paused;
@@ -252,6 +264,8 @@ function launch(game, leave) {
   }
   listen(pause,'click',toggle);
   listen(resume,'click',toggle);
+  listen(window,'gamepadconnected',schedule);
+  listen(window,'gamepaddisconnected',schedule);
   listen(stage,'click',event => {
     if (!pauseMenu.hidden && !pauseMenu.contains(event.target)) toggle();
   });
@@ -263,9 +277,9 @@ function launch(game, leave) {
   });
   listen(root,'keydown',event => {
     if (panel || event.target.closest('dialog') !== root || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' || event.code === 'KeyO') {
       event.preventDefault();
-      if (!event.repeat) leave();
+      if (!event.repeat) find('#show-display').click();
       return;
     }
     if (event.repeat) return;
@@ -335,7 +349,8 @@ function launch(game, leave) {
     },4000);
   }
   async function start(restarting = false) {
-    pause.disabled = statesTab.disabled = showStates.disabled = true;
+    pause.disabled = true;
+    saveAvailability('Save states are available once the game starts.');
     input.release();
     states.stop();
     emulator?.destroy();
@@ -363,6 +378,8 @@ function launch(game, leave) {
       if (signal.aborted) return;
       console.error(error);
       pause.disabled = false;
+      pause.title = 'Pause';
+      saveAvailability('Save states are unavailable because the cartridge didn’t load.');
       notice('Could not load the cartridge. Pause and choose Restart to retry.');
     } finally {
       clearTimeout(loading);

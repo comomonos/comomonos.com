@@ -6,13 +6,15 @@ We make tiny games for old machines. You can play them right in your browser at 
 
 Start with [a visit to our treehouse](https://comomonos.com/games/comomonos/). It’s a point-and-click adventure, and we’ve hidden two other games inside. Can you find both?
 
-The toolbar icons open different sections of one player menu. Switch sections using the labeled tabs at the top. The game stays paused until you close the menu. Press **Escape**, tap outside the window or choose **×** to close it.
+Press **O** to open the player menu, or choose a toolbar icon to go straight to a section. When there’s more room beside the game, the two ends of the toolbar move down their respective sides. Use the tabs at the top of the menu to switch sections. The game stays paused until you close the menu with **Escape**, a tap outside the window or **×**.
 
 Choose the monitor icon in the toolbar to open **Display**. Phones and tablets start with **Show device** on. The Game Boy follows the window’s orientation and scales to fill the available space. Laptops and desktops start with the case hidden and **Integer scaling** on. On touchscreens, hiding the Game Boy case brings up touch controls until you use a keyboard or connect a controller.
 
 **Integer scaling** uses the largest whole number of display pixels per game pixel that fits, accounting for browser zoom and the device case when shown. Turn it off to fill more of the window or play when 1× won’t fit. The Game Boy **Shader** and adventure **CRT filter** turn off below 3× physical scale. They come back when there’s enough room if you left them enabled.
 
-The **Display** section also offers rotation and Game Boy model switching when available. In the adventure, use it to enter fullscreen or open **Picture settings** to adjust the monitor. Your browser remembers shared settings across games. **Display → Reset to defaults** restores the default layout, model, scaling and filter without affecting your audio, controls or saves.
+Choose **Display → Fullscreen** to put the browser in fullscreen. Switch it off in the same menu or use your browser’s exit shortcut. Some browsers require a click, tap or **Enter** to start fullscreen. If the browser uses **Escape** to exit fullscreen, use **O** to open the menu.
+
+**Display** also offers rotation and Game Boy model switching when available. In the adventure, open **Picture settings** to adjust the monitor. Your browser remembers shared settings across games. **Display → Reset to defaults** restores the default layout, model, scaling and filter without affecting your audio, controls or saves.
 
 Open **Audio** with the speaker icon to adjust the volume or mute the game. Unmuting restores the previous level. The Game Boy players also support **M** for mute. In the adventure, the slider adjusts the overall volume and leaves the in-game settings alone.
 
@@ -22,7 +24,9 @@ Open **Audio** with the speaker icon to adjust the volume or mute the game. Unmu
 - [Grimgate DX](https://comomonos.com/#play/grimgate-dx) puts you in charge of closing a rift at Halcyon Outpost. Bring plenty of ammo.
 - [Gritmoon](https://comomonos.com/#play/gritmoon) is a real-time strategy game on a sandy moon. Build on rock. Things live under the sand.
 
-Open **Controls** to try the **Keyboard**, **Controller** or **Touch** tabs. If a device is unavailable, its tab explains why. Press a key on an external keyboard or a button on a connected controller to help the browser detect it. Your input and the matching button on the Game Boy light up together. The Advance also has a top view for L and R.
+On Game Boy Classic, Color and Advance, **Escape** also opens the menu during play. On a controller, press the **top face button** (Y on Xbox, △ on PlayStation, X on Switch) to open the menu and pause the game. Press it again to close the menu and resume play. Use the D-pad or left stick to move, the shoulder buttons to change sections and the bottom face button to choose. Left and right adjust volume and cycle through choices.
+
+Open **Controls** to try the **Keyboard**, **Controller** or **Touch** tabs. If a device is unavailable, its tab explains why. Press a key on an external keyboard or a button on a connected controller to help the browser detect it. Choose **Test buttons** to try controller inputs without navigating the menu. Press the top face button or **Escape** to finish the test and stay in Controls. Your input and the matching button on the Game Boy light up together. The Advance also has a top view for L and R.
 
 In **Controls → Touch**, turn on **Always show touch controls when device is hidden** to keep the on-screen buttons available even with a keyboard or controller connected.
 

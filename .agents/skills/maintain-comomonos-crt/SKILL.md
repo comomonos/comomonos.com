@@ -22,5 +22,5 @@ SDL draws a 320 × 200 game at integer scale, sometimes with letterboxing. Keep 
 ## Verify in a browser
 
 - Compare curvature at zero and maximum. Click and tap targets near each edge and the center. Check that the black corners reject presses. Repeat after resize, fullscreen and fractional browser zoom.
-- Try Monitor, TV, Arcade, reset and filter off. Drag a slider, use the bezel keys and keyboard, close with Escape and reload. Settings persist under player/comomonos/crt when storage is available.
+- Try Monitor, TV, Arcade, reset and filter off. Drag a slider, use the bezel keys and keyboard, close with Escape and reload. Check the O shortcut after clicking inside the SDL frame and the reasons shown when picture settings are disabled. Keep controller navigation in the Game Boy player. Settings persist under player/comomonos/crt when storage is available.
 - Test standby and wake with sound, a narrow portrait screen and landscape. Losing the filter WebGL context should reveal the playable iframe. Restoring it should recover the picture. The offline checks validate the export structure only.

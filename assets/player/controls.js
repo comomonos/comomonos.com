@@ -9,7 +9,7 @@ function drawKeyboard(root, bindings) {
   const caps = [];
   const labels = new Map();
   function key(x, y, width, label, code) {
-    const bound = bindings[code] || code === 'KeyP' || code === 'KeyM';
+    const bound = bindings[code] || code === 'KeyP' || code === 'KeyM' || code === 'KeyO';
     const arrow = ['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(code);
     if (arrow >= 0) labels.set(code,code.slice(5) + ' arrow');
     else if (label === 'SHIFT') labels.set(code,code.slice(5) + ' Shift');
@@ -88,6 +88,13 @@ export function setupDiagrams(root, bindings, signal, readController) {
   const body = root.querySelector('.panel-body');
   const message = root.querySelector('.input-message');
   const menu = root.closest('dialog');
+  const test = root.querySelector('#test-pad');
+  const isTesting = () => test.getAttribute('aria-pressed') === 'true';
+  function testing(enabled) {
+    test.setAttribute('aria-pressed',enabled);
+    test.textContent = enabled ? 'Finish test with ' + padLabels.north + ' or Esc' : 'Test buttons';
+  }
+  test.addEventListener('click',() => testing(!isTesting()),{signal});
   const visible = () => menu.open && !root.hidden;
   let current, unavailable;
   function showAvailability() {
@@ -100,6 +107,7 @@ export function setupDiagrams(root, bindings, signal, readController) {
     if (message.textContent !== hint) message.textContent = hint;
   }
   const select = setupTabs(tabList,signal,(id,previous) => {
+    testing(false);
     if (previous) resetTouch();
     current = id;
     showAvailability();
@@ -255,6 +263,7 @@ export function setupDiagrams(root, bindings, signal, readController) {
     schedule();
   }
   function clear() {
+    testing(false);
     cancelAnimationFrame(frame);
     frame = null;
     keys.clear();
@@ -262,6 +271,11 @@ export function setupDiagrams(root, bindings, signal, readController) {
     resetTouch();
   }
   menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && (isTesting() || event.repeat)) {
+      event.preventDefault();
+      testing(false);
+      return;
+    }
     const code = event.code;
     if (!visible() || event.defaultPrevented || !labels.has(code) || event.ctrlKey || event.altKey || event.metaKey) return;
     const activate = (code === 'Enter' || code === 'Space') && event.target.closest('button,a');
@@ -301,6 +315,7 @@ export function setupDiagrams(root, bindings, signal, readController) {
     if (model === next) return;
     model = next;
     padLabels = drawController(root,model);
+    if (isTesting()) testing(true);
     markers = Array.from(root.querySelectorAll('.binding-map [data-input]'),
       node => [node,node.dataset.input.split(' ')]);
     leftStick = root.querySelector('.left-stick');
@@ -314,6 +329,7 @@ export function setupDiagrams(root, bindings, signal, readController) {
     } else showAvailability();
     const nextSlot = pad ? pad.index + ':' + pad.id : '';
     if (slot !== nextSlot) {
+      testing(false);
       slot = nextSlot;
       const saved = readPreference('player/layout/' + slot);
       layout = Object.hasOwn(layouts,saved) ? saved : 'auto';

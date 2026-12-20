@@ -53,14 +53,16 @@ export function screenScale(nativeWidth, nativeHeight, resize, options, signal) 
       return Math.floor(pixels / required) / devicePixelRatio;
     }
 
-    // Keep the toolbar above the picture or split it across the two
-    // side margins when doing so allows a larger picture.
+    // At the largest fitting scale, use the roomier margins. Compare both
+    // axes before reserving space so the toolbar can't change its own choice.
     function capacity(w,h,extra = 0) {
       const above = Math.min(scaleAlong(width,w),scaleAlong(height - compactSize - extra,h));
       const beside = Math.min(scaleAlong(width - 2 * compactSize,w),scaleAlong(height - extra,h));
       const multiple = Math.max(0,above,beside);
-      const side = multiple > 0 && multiple > above;
-      const space = side ? (width - multiple * w) / 2 : height - extra - multiple * h;
+      const horizontal = width - multiple * w;
+      const vertical = height - extra - multiple * h;
+      const side = multiple > 0 && beside === multiple && horizontal > vertical;
+      const space = side ? horizontal / 2 : vertical;
       return {multiple,side,compact:multiple > 0 && space < buttonSize};
     }
 

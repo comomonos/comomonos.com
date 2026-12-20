@@ -51,6 +51,7 @@ export function saveStates(root, game, video, signal, warn) {
   function ask(panel) {
     panel.returnValue = '';
     panel.showModal();
+    if (panel === dialog) find('.back-to-choice').focus({preventScroll:true});
     panel.querySelector('.panel-body').scrollTo(0,0);
     return new Promise(resolve => panel.addEventListener('close',() => resolve(panel.returnValue),{once:true}));
   }

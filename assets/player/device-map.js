@@ -1,5 +1,5 @@
 // The front views use the housing units from handheld.css and advance.css.
-// The selected shell and orientation can change without loading another ROM.
+// Show the physical models even when the screen uses a landscape touch layout.
 const names = {classic:'Game Boy Classic', color:'Game Boy Color', advance:'Game Boy Advance'};
 
 function cross(x,y,size) {
@@ -36,8 +36,8 @@ function screen(x,y,w,h) {
   </g>`;
 }
 
-function speaker(color,x,y,scale = 1) {
-  return `<g transform="translate(${x} ${y}) scale(${scale})">
+function speaker(color) {
+  return `<g transform="translate(79 151)">
     ${color
       ? '<path class="holes" d="M-8-9H9M-10-6H11M-8-3H9M-10 0H11M-8 3H9M-10 6H11M-8 9H9"/>'
       : '<path class="slots" transform="rotate(-26)" d="M-12-7V7M-7-7V7M-2-7V7M3-7V7M8-7V7M13-7V7"/>'}
@@ -56,22 +56,9 @@ function portrait(color) {
        <path class="etch" d="M11 19H34M11 21H34M77 19H89M77 21H89"/>
        <circle class="led" cx="15" cy="40" r="1.7"/>${screen(22.5,23,55,49.5)}
        <rect class="recess" x="60" y="105" width="38" height="19" rx="9.5" transform="rotate(-26 79 114.5)"/>`;
-  return shell + cross(21,115,28) + speaker(color,79,151) + (color
+  return shell + cross(21,115,28) + speaker(color) + (color
     ? button('B',68,118,7.3) + button('A',85.5,111,7.3) + menu('select',42,142) + menu('start',58,142)
     : button('B',71,119,7.3) + button('A',87,111,7.3) + menu('select',36,143,-26) + menu('start',54,143,-26));
-}
-
-function landscape(color) {
-  const shell = color
-    ? `<path class="case" d="M10 0H188Q198 0 198 10V96Q198 112 174 112H24Q0 112 0 96V10Q0 0 10 0Z"/>
-       <path class="lens" d="M40 3H158Q162 3 162 7V103C162 111 36 111 36 103V7Q36 3 40 3Z"/>
-       ${menu('select',172,90)}${menu('start',188,90)}${speaker(true,18,87,.9)}`
-    : `<path class="case" d="M6 0H192Q198 0 198 6V102Q198 118 182 118H6Q0 118 0 112V6Q0 0 6 0Z"/>
-       <path class="seam" d="M0 8H198M7 0V8M191 0V8"/>
-       <path class="lens" d="M40 11H158Q162 11 162 15V101Q162 115 148 115H40Q36 115 36 111V15Q36 11 40 11Z"/>
-       ${menu('select',10,94,-14)}${menu('start',26,94,-14)}${speaker(false,180,92,.8)}`;
-  return shell + '<circle class="led" cx="42" cy="41" r="1.8"/>' + screen(49,color ? 8 : 18,100,90)
-    + cross(18,color ? 50 : 53,29) + button('B',173,color ? 57 : 60,8) + button('A',187,color ? 39 : 42,8);
 }
 
 function wide() {
@@ -128,7 +115,6 @@ export function setupDeviceMap(root) {
   function draw(model,layout) {
     const color = model === 'color';
     const folded = layout === 'fold';
-    const horizontal = layout === 'landscape';
     views.querySelector('figcaption').textContent = names[model];
     views.classList.toggle('upright',folded || layout === 'portrait');
     if (model === 'advance') {
@@ -136,15 +122,16 @@ export function setupDeviceMap(root) {
       face.innerHTML = folded ? fold() : wide();
       shoulder.innerHTML = top(folded);
     } else {
-      face.setAttribute('viewBox',horizontal ? `-2 -2 202 ${color ? 116 : 122}` : '-2 -2 104 175');
-      face.innerHTML = horizontal ? landscape(color) : portrait(color);
+      face.setAttribute('viewBox','-2 -2 104 175');
+      face.innerHTML = portrait(color);
       shoulder.replaceChildren();
     }
     output = face.querySelector('.device-output');
     markers = views.querySelectorAll('[data-action]');
   }
   return actions => {
-    const model = player.dataset.device, layout = device.dataset.layout;
+    const model = player.dataset.device;
+    const layout = model === 'advance' ? device.dataset.layout : 'portrait';
     if (!root.hidden && variant !== model + layout) {
       variant = model + layout;
       draw(model,layout);

@@ -113,12 +113,12 @@
       <div class="bar-group">
         <button id="leave-game" type="button" aria-label="Back to games" title="Back to games"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg><span>Games</span></button>
         <a id="game-itch" target="_blank" rel="noopener" title="View on itch.io" aria-label="View on itch.io"><svg aria-hidden="true"><use href="/assets/icons.svg#itch-pixel"/></svg></a>
-        <button id="pause" type="button" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/assets/icons.svg#pause"/></svg></button>
-        <button id="show-states" type="button" aria-label="Save states" title="Save states" aria-controls="player-menu" aria-haspopup="dialog" data-section="states" disabled><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg></button>
       </div>
       <div class="bar-group">
+        <button id="pause" type="button" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/assets/icons.svg#pause"/></svg></button>
+        <button id="show-states" type="button" aria-label="Save states" title="Save states" aria-controls="player-menu" aria-haspopup="dialog" data-section="states" disabled><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg></button>
         <button id="show-audio" type="button" aria-label="Audio" title="Audio" aria-controls="player-menu" aria-haspopup="dialog" data-section="audio"><svg aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg></button>
-        <button id="show-display" type="button" aria-label="Display" title="Display" aria-controls="player-menu" aria-haspopup="dialog" data-section="display"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg><span>Display</span></button>
+        <button id="show-display" type="button" aria-label="Display" title="Display (Esc or O)" aria-keyshortcuts="Escape O" aria-controls="player-menu" aria-haspopup="dialog" data-section="display"><svg aria-hidden="true"><use href="/assets/icons.svg#display"/></svg><span>Display</span></button>
         <button id="show-controls" type="button" aria-label="Controls" title="Controls" aria-controls="player-menu" aria-haspopup="dialog" data-section="controls"><svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg></button>
         <a id="download" download title="Download ROM" aria-label="Download ROM"><svg aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></a>
         <button id="show-info" type="button" aria-label="How to play" title="How to play" aria-controls="player-menu" aria-haspopup="dialog" data-section="guide"><svg aria-hidden="true"><use href="/assets/icons.svg#info"/></svg></button>
@@ -193,7 +193,7 @@
     <dialog id="player-menu" class="player-panel help" aria-label="Player menu">
       <header>
         <div class="menu-tabs" role="tablist" aria-label="Player sections">
-          <button type="button" role="tab" id="states-tab" aria-controls="states" aria-label="Save states">
+          <button type="button" role="tab" id="states-tab" aria-controls="states" aria-label="Save states" aria-describedby="states-hint">
             <svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg><span>Save states</span><span class="short-label" aria-hidden="true">Saves</span>
           </button>
           <button type="button" role="tab" id="audio-tab" aria-controls="audio" aria-label="Audio">
@@ -274,13 +274,16 @@
             <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
           </button>
           <button id="rotate" type="button" disabled>
-            <svg aria-hidden="true"><use href="/assets/icons.svg#rotate"/></svg><span></span>
+            <svg aria-hidden="true"><use href="/assets/icons.svg#rotate"/></svg><span><span class="rotate-label"></span><small></small></span>
+          </button>
+          <button id="fullscreen" type="button" role="switch" aria-checked="false">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#fullscreen"/></svg><span>Fullscreen<small role="status" hidden></small></span>
           </button>
           <button id="integer-scaling" type="button" role="switch" aria-checked="true">
             <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
           </button>
           <button id="lcd-shader" type="button" role="switch" aria-checked="true">
-            <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>Shader<small hidden>Needs at least 3× scale</small></span>
+            <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>Shader<small hidden></small></span>
           </button>
           <button id="switch-device" type="button" hidden>
             <svg aria-hidden="true"><use href="/assets/icons.svg#switch-color"/></svg><span></span>
@@ -325,6 +328,7 @@
               <g class="keys"></g>
               <g class="callouts">
                 <g data-input="KeyW KeyA KeyS KeyD"><path d="M106 45V28"/><rect x="72" y="1" width="68" height="26"/><text x="106" y="21">D-PAD</text></g>
+                <g data-input="KeyO"><path d="M330 45V34H286V28"/><rect x="256" y="1" width="60" height="26"/><text x="286" y="21">MENU</text></g>
                 <g data-input="KeyP"><path d="M362 45V28"/><rect x="328" y="1" width="68" height="26"/><text x="362" y="21">PAUSE</text></g>
                 <g data-input="Enter"><path d="M488 93H536V28"/><rect x="502" y="1" width="68" height="26"/><text x="536" y="21">START</text></g>
                 <g data-input="ShiftLeft"><path d="M46 141V184"/><rect x="9" y="186" width="74" height="26"/><text x="46" y="206">SELECT</text></g>
@@ -350,6 +354,7 @@
               <div><dt>Start</dt><dd>Enter</dd></div>
               <div><dt>Pause</dt><dd>P</dd></div>
               <div><dt>Mute</dt><dd>M</dd></div>
+              <div><dt>Menu</dt><dd>Esc or O</dd></div>
             </dl>
           </section>
           <section id="controller-panel" role="tabpanel" aria-labelledby="controller-tab" hidden>
@@ -357,6 +362,7 @@
               <div id="pad-choice" class="picker" hidden></div>
               <span>Layout</span>
               <div id="pad-layout" class="picker"></div>
+              <button type="button" id="test-pad" aria-pressed="false">Test buttons</button>
             </div>
             <div class="controller-views">
               <figure class="face-view">
@@ -397,6 +403,7 @@
               <div class="advance-only" hidden><dt>L / R</dt><dd><span data-pad="L"></span> / <span data-pad="R"></span></dd></div>
               <div><dt>Select</dt><dd data-pad="select"></dd></div>
               <div><dt>Start</dt><dd data-pad="start"></dd></div>
+              <div><dt>Menu</dt><dd data-pad="north"></dd></div>
             </dl>
           </section>
           <section id="touch-panel" role="tabpanel" aria-labelledby="touch-tab" hidden>
@@ -437,6 +444,15 @@
       </div>
       <div id="guide" role="tabpanel" aria-labelledby="guide-tab" tabindex="-1" hidden>
         <div class="panel-body instructions"></div>
+      </div>
+      <div class="menu-hints">
+        <div id="states-hint" role="status" hidden></div>
+        <div id="pad-hint" hidden>
+          <span><b data-pad="L"></b> / <b data-pad="R"></b> Tabs</span>
+          <span><b data-pad="A"></b> Choose</span>
+          <span><b data-pad="north"></b> Close menu</span>
+          <span class="test-hint">Testing buttons · Press <b data-pad="north"></b> or Esc to finish</span>
+        </div>
       </div>
     </dialog>
     <dialog id="confirm-restart" class="player-panel" aria-labelledby="restart-title">

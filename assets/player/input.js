@@ -1,4 +1,5 @@
 import { setupDiagrams, setupPicker } from './controls.js';
+import { menuInput } from './menu-input.js';
 import { preferenceSwitch, readPreference, writePreference } from './panels.js';
 import { bindPointers } from './pointers.js';
 
@@ -28,19 +29,33 @@ function isXbox(pad) {
 // layout. The latter reports triggers and the D-pad on axes instead.
 const standardButtons = ['A','B','west','north','L','R','LT','RT','select','start','LS','RS','up','down','left','right','home'];
 const xboxButtons = ['A','B',null,'west','north',null,'L','R',null,null,'select','start','home','LS','RS'];
-const handheld = new Set(['A','B','select','start','up','down','left','right']);
+const reversedXY = ['A','B','north','west',...standardButtons.slice(4)];
+// Firefox corrects X/Y for some Linux drivers already (Mozilla bug 2076157).
+// Match the exact xone and generic HID names, leaving xpad and raw HID alone.
+function buttonOrder(pad) {
+  if (pad.mapping !== 'standard' && isXbox(pad) && pad.buttons.length >= 15 && pad.axes.length >= 8) {
+    return xboxButtons;
+  }
+  if (pad.mapping === 'standard' && /^045e-(0b12|0b4e)-Microsoft Xbox Controller$/i.test(pad.id) &&
+      /X11; Linux .*Firefox\//.test(navigator.userAgent)) return reversedXY;
+  return standardButtons;
+}
 
-function readPad(pad, advance, diagram = false) {
+const directions = ['up','down','left','right'];
+const handheld = new Set(['A','B','select','start',...directions]);
+const shortcuts = ['north'];
+const commands = [...shortcuts,'A','L','R',...directions];
+
+function readPad(pad, diagram = false) {
   const held = [];
   if (!pad) return held;
-  const rawXbox = pad.mapping !== 'standard' && isXbox(pad) &&
-    pad.buttons.length >= 15 && pad.axes.length >= 8;
-  const buttons = rawXbox ? xboxButtons : standardButtons;
+  const buttons = buttonOrder(pad);
+  const rawXbox = buttons === xboxButtons;
   for (let i = 0; i < pad.buttons.length; i++) {
     if (!pad.buttons[i]?.pressed) continue;
     const name = buttons[i];
     if (diagram) held.push(name || 'extra-' + i);
-    else if (handheld.has(name) || (advance && (name === 'L' || name === 'R'))) held.push(name);
+    else if (name) held.push(name);
   }
   // Only the diagram distinguishes left stick movement from the D-pad.
   function directions(x, y, prefix) {
@@ -68,7 +83,9 @@ export function inputs(root, signal, mobile, playing, change) {
   const controls = root.querySelector('#controls');
   let controllerIndex;
   let preferredPad = readPreference('player/controller');
-  const preview = setupDiagrams(controls, bindings, signal, () => readPad(selectedController(),advance,true));
+  const preview = setupDiagrams(controls, bindings, signal, () => readPad(selectedController(),true));
+  const navigate = menuInput(root,signal);
+  const hint = root.querySelector('#pad-hint');
   const pad = root.querySelector('.pad');
   const overlay = root.querySelector('.touch-overlay');
   const buttons = root.querySelectorAll('[data-key],[data-virtual]');
@@ -89,6 +106,8 @@ export function inputs(root, signal, mobile, playing, change) {
   const sources = new Map();
   const taps = new Map();
   let active = new Set();
+  let previous = new Set(), blocked = new Set();
+  let repeating, repeatAt;
 
   // A separate source per finger/key lets two thumbs press A and move
   // together. Latch fast taps through at least one emulated frame.
@@ -110,6 +129,8 @@ export function inputs(root, signal, mobile, playing, change) {
     active = next;
   }
   function release() {
+    blocked = previous;
+    repeating = null;
     clearGestures();
     taps.clear();
     sources.clear();
@@ -123,18 +144,43 @@ export function inputs(root, signal, mobile, playing, change) {
   function poll() {
     const controller = selectedController();
     updateOverlay(controller);
-    const next = new Set(readPad(controller,advance));
-    // At higher display refresh rates a quick menu tap can fall between
-    // two cartridge frames. Give it the same minimum duration as a key.
-    for (const key of next) {
-      if ((key === 'select' || key === 'start') && !active.has(key)) taps.set(key, performance.now()+55);
+    const held = new Set(readPad(controller));
+    const live = playing();
+    // Buttons act once per press. Only movement repeats, and only inside a menu.
+    const pressed = held.size && (live ? shortcuts : commands).find(key => held.has(key) && !previous.has(key));
+    previous = held;
+    const now = performance.now();
+    if (pressed) {
+      repeating = directions.includes(pressed) ? pressed : null;
+      repeatAt = now + 380;
+      navigate(pressed);
+    } else if (repeating && !held.has(repeating)) {
+      repeating = null;
+    } else if (repeating && now >= repeatAt) {
+      navigate(repeating);
+      repeatAt = now + 100;
+    }
+    // Waiting for release prevents a menu confirmation from also pressing A
+    // on the first frame of a restored or resumed game.
+    if (!live || !playing()) {
+      blocked = held;
+      return false;
+    }
+    for (const key of blocked) if (!held.has(key)) blocked.delete(key);
+    const next = new Set();
+    for (const key of held) {
+      if (blocked.has(key)) continue;
+      if (handheld.has(key) || (advance && (key === 'L' || key === 'R'))) next.add(key);
+      // Latch quick Start and Select taps through a cartridge frame.
+      if ((key === 'select' || key === 'start') && !active.has(key)) taps.set(key,now+55);
     }
     for (const names of sources.values()) for (const name of names) next.add(name);
     for (const [name, until] of taps) {
-      if (until >= performance.now() || !active.has(name)) next.add(name);
-      if (until < performance.now()) taps.delete(name);
+      if (until >= now || !active.has(name)) next.add(name);
+      if (until < now) taps.delete(name);
     }
     apply(next);
+    return true;
   }
   const status = controls.querySelector('.pad-status span');
   const choice = controls.querySelector('#pad-choice');
@@ -156,6 +202,7 @@ export function inputs(root, signal, mobile, playing, change) {
       || pads.find(pad => pad.index === controllerIndex) || pads[0];
     updateOverlay(active);
     controllerIndex = active?.index;
+    hint.hidden = !active;
     choice.hidden = pads.length < 2;
     selectPad(controllerIndex,pads.map(pad => [pad.index,`${pad.index+1} · ${controllerName(pad)}`]));
     preview.report(active,{
@@ -164,7 +211,7 @@ export function inputs(root, signal, mobile, playing, change) {
         : 'No controller detected. Connect a controller and press a button.',
       'touch-panel': canTouch() ? '' : 'No touchscreen detected on this device.'
     });
-    status.textContent = !active ? '' : choice.hidden ? 'Connected · ' + controllerName(active) : 'Only the selected controller is active.';
+    status.textContent = active && choice.hidden ? 'Connected · ' + controllerName(active) : '';
   }
   window.addEventListener('gamepadconnected', report, {signal});
   window.addEventListener('gamepaddisconnected', report, {signal});
@@ -201,5 +248,5 @@ export function inputs(root, signal, mobile, playing, change) {
     release: id => sources.delete(id),
     tap: key => taps.set(key,performance.now()+70)
   });
-  return {poll, release, report, clearPreview:preview.clear};
+  return {poll, release, report, connected:() => controllerIndex !== undefined, clearPreview:preview.clear};
 }

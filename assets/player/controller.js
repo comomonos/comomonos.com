@@ -127,7 +127,7 @@ function faceButtons({face:[x,y,dx,dy],touch,labels}) {
   return [['north',x,y-dy],['west',x-dx,y],['B',x+dx,y],['A',x,y+dy]].map(([key,u,v]) => {
     const legend = touch ? `<path class="symbol" d="${symbols[key]}"/>`
       : `<text class="letter" y="7" data-pad="${key}">${labels[key]}</text>`;
-    return button(key,u,v,'<circle r="15"/>',legend,key === 'A' || key === 'B' ? 'bound' : 'spare');
+    return button(key,u,v,'<circle r="15"/>',legend,key === 'west' ? 'spare' : 'bound');
   }).join('');
 }
 
@@ -171,8 +171,9 @@ function callouts({menu:[mx,my], left, cross, face:[x,y,dx,dy]}) {
     label('start','START',640-sx,14,68,`M${640-sx} 28V33L${640-mx} 46V${my}`) +
     label('up down left right stick-up stick-down stick-left stick-right','D-PAD',47,mid,68,
       `M${u-22} ${v}H111V${q}H${p-22}M111 ${mid}H88`) +
+    label('north','MENU',578,y-dy-25,60,`M${x} ${y-dy}V${y-dy-25}H544`) +
     label('B','B',578,y,24,`M${x+dx} ${y}H560`) +
-    label('A','A',578,y+dy+34,24,`M${x} ${y+dy}H526V${y+dy+34}H560`);
+    label('A','A',578,y+dy,24,`M${x} ${y+dy}H560`);
 }
 
 export function drawController(root, model) {
@@ -192,7 +193,7 @@ export function drawController(root, model) {
   const note = root.querySelector('.rear-note');
   note.hidden = !layout.rear;
   note.textContent = layout.rear ? 'If a rear button repeats another button, that button lights up.' : '';
-  for (const label of root.querySelectorAll('.bindings [data-pad]')) {
+  for (const label of root.closest('dialog').querySelectorAll('.bindings [data-pad], #pad-hint [data-pad]')) {
     label.textContent = layout.labels[label.dataset.pad];
   }
   const names = {...layout.labels};

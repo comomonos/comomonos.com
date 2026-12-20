@@ -51,6 +51,10 @@ html.playing { overflow: hidden; }
 #player svg { pointer-events: none; }
 #player :where(button:not(.button)) { color: inherit; border: 0; padding: 0; background: none; }
 #player :is(button,a):focus-visible { outline: 3px solid var(--highlight); outline-offset: -2px; }
+#player.pad-focus :is(.player-panel,.pause-menu) :is(button,input,a):focus {
+  outline: 3px solid currentColor;
+  outline-offset: -4px;
+}
 .pause-menu, .player-message {
   position: absolute;
   background: var(--paper);
@@ -147,7 +151,7 @@ html.playing { overflow: hidden; }
 }
 .player-bar svg { width: 20px; height: 20px; }
 #game-itch svg { width: 24px; height: 24px; }
-#pause { margin-left: auto; }
+.bar-group + .bar-group > :first-child { margin-left: auto; }
 #player .player-bar :is(button,a):hover { color: var(--highlight); }
 #player button:disabled { opacity: .48; }
 #show-controls svg { width: 25px; height: 20px; }
@@ -191,7 +195,7 @@ html.playing { overflow: hidden; }
   #player .player-bar svg { max-width: min(16px,8vw); max-height: 16px; }
 }
 #player.compact-tools { --tool-size: 32px; }
-/* A full-height game leaves one column of controls on each side. */
+/* Keep each end of the toolbar on its own side of the game. */
 #player.side-tools { --toolbar-space: 0px; }
 #player.side-tools .player-bar {
   inset-inline: env(safe-area-inset-left) env(safe-area-inset-right);
@@ -260,6 +264,17 @@ html.playing { overflow: hidden; }
   grid-template-columns: minmax(0,1fr);
 }
 #player-menu > header { padding: 0; }
+.menu-hints {
+  font-size: .82em;
+  text-align: center;
+  background: var(--trim);
+}
+.menu-hints > div { padding: 6px var(--gutter); border-top: 2px solid var(--border); }
+#player-menu:has(.picking) .menu-hints { display: none; }
+#pad-hint { display: flex; justify-content: space-evenly; gap: .1em .75em; flex-wrap: wrap; }
+#pad-hint b { font-weight: normal; color: var(--accent); }
+#pad-hint .test-hint, #player-menu:has(#test-pad[aria-pressed="true"]) #pad-hint span { display: none; }
+#player-menu:has(#test-pad[aria-pressed="true"]) #pad-hint .test-hint { display: inline; }
 .menu-tabs {
   display: flex;
   flex: 1;
@@ -324,9 +339,14 @@ html.playing { overflow: hidden; }
 }
 #player .options .panel-body > * + button { border-top: 2px solid var(--trim); }
 #player :is(.options .panel-body,.touch-settings) button:enabled:hover { color: var(--accent); }
-#player .options .panel-body button:disabled { cursor: not-allowed; }
+#player .options .panel-body button:disabled { cursor: not-allowed; opacity: 1; }
+#player .options .panel-body button:disabled :is(svg,span), #player .options button:disabled::after {
+  color: color-mix(in srgb,var(--ink) 60%,var(--paper));
+}
 #display small { display: block; font-size: .79em; }
-#player :is(.options .panel-body,.touch-settings) :is(button,input):focus-visible {
+#display button small { color: var(--ink); }
+#player :is(.options .panel-body,.touch-settings) :is(button,input):focus-visible,
+#player.pad-focus :is(.options .panel-body,.touch-settings) :is(button,input):focus {
   outline-color: var(--accent);
   outline-offset: 2px;
 }
@@ -706,6 +726,17 @@ html.playing { overflow: hidden; }
 }
 .pad-heading > span { color: var(--accent); }
 #pad-choice { grid-column: 1 / -1; }
+#player #test-pad {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: .88em;
+  background: var(--trim);
+}
+#player #test-pad:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  background: var(--accent);
+  color: var(--paper);
+}
 .picker {
   display: grid;
   grid-template-columns: 44px minmax(0,1fr) 44px;
