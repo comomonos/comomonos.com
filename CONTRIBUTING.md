@@ -111,7 +111,7 @@ For local reproduction, follow the [isolated preview and Pages checks](.agents/s
 
 ## Pull request previews
 
-When enabled, the [preview workflow](.github/workflows/pr-preview.yml) adds a **Play the preview** comment to PRs from branches in this repository targeting `main`. It updates the same link after each successful check. Compare the commit in the comment with the PR head before reviewing. A failed check leaves the previous preview in place. Closing or merging the PR removes its directory from Pages. Fork PRs run the checks and can be [previewed locally](#check-the-folder).
+When enabled, the [preview workflow](.github/workflows/pr-preview.yml) adds a **Play the preview** comment to PRs from branches in this repository targeting `main`. It updates the same link after each successful check. Compare the commit in the comment with the PR head before reviewing. A failed check leaves the previous preview in place. Closing or merging the PR removes its directory from Pages. Each push to `main` also checks for previews left behind by closed PRs. Fork PRs run the checks and can be [previewed locally](#check-the-folder).
 
 Previews are public. Only use trusted branches with material suitable for publication in the preview repository's Git history. All previews share browser storage on `comomonos.github.io`, separate from saves and preferences on `comomonos.com`. Use a fresh browser profile when comparing saves across PRs.
 

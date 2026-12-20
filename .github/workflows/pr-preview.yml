@@ -4,16 +4,16 @@ on:
   workflow_run:
     workflows: [Check game folders]
     types: [completed]
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [closed]
+  push:
+    branches: [main]
 
-permissions:
-  actions: read
-  pull-requests: write
+permissions: {}
 
 jobs:
-  preview:
+  targets:
     if: >-
       github.repository == 'comomonos/comomonos.com' && vars.COMOMONOS_PR_PREVIEWS == 'true' &&
       ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
@@ -21,7 +21,40 @@ jobs:
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
         github.event.workflow_run.pull_requests[0].base.ref == 'main') ||
-       (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository))
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+       github.event_name == 'push')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      numbers: ${{ steps.select.outputs.numbers }}
+    steps:
+      - name: Select this PR or check for missed closures on main
+        id: select
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number || github.event.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            numbers=$(gh api repos/comomonos/site-previews/contents | jq -c \
+              '[.[] | select(.type == "dir") | .name | select(test("^pr-[1-9][0-9]*$")) | ltrimstr("pr-") | tonumber]')
+          else
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]]
+            numbers="[$PR]"
+          fi
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+
+  preview:
+    needs: targets
+    if: needs.targets.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.targets.outputs.numbers) }}
+    permissions:
+      actions: read
+      pull-requests: write
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # All previews share one publishing branch. Keep each pending update and removal.
@@ -29,7 +62,7 @@ jobs:
       group: site-previews
       queue: max
     env:
-      PR: ${{ github.event.workflow_run.pull_requests[0].number || github.event.number }}
+      PR: ${{ matrix.pr }}
       SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Ignore obsolete builds and reopened pull requests
@@ -40,8 +73,8 @@ jobs:
           [[ "$PR" =~ ^[1-9][0-9]*$ ]]
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
           if jq -e '.base.ref == "main" and .head.repo.full_name == env.GITHUB_REPOSITORY and
-             (if env.GITHUB_EVENT_NAME == "pull_request_target" then .state == "closed"
-              else .state == "open" and .head.sha == env.SHA end)' <<< "$pr" >/dev/null; then
+             (if env.GITHUB_EVENT_NAME == "workflow_run" then .state == "open" and .head.sha == env.SHA
+              else .state == "closed" end)' <<< "$pr" >/dev/null; then
             echo "active=true" >> "$GITHUB_OUTPUT"
           fi
 
