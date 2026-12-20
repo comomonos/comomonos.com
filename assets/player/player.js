@@ -136,7 +136,10 @@ function launch(game, leave) {
     const tall = advance ? width < height && width < 760
       : height >= 920 || width < (height < 500 ? height : height * 1.2);
     const layout = canRotate && preferredLayout ? preferredLayout : tall ? upright : horizontal;
-    device.dataset.layout = layout;
+    if (device.dataset.layout !== layout) {
+      device.dataset.layout = layout;
+      if (panel?.id === 'controls') input.report();
+    }
     rotate.hidden = !canRotate;
     const next = layout === upright ? 'landscape' : 'portrait';
     rotate.title = 'Rotate to ' + next;
@@ -244,14 +247,14 @@ function launch(game, leave) {
     if (event.code === 'KeyP') toggle();
     if (event.code === 'KeyM') mute();
   });
-  for (const button of root.querySelectorAll('[aria-controls]')) {
+  for (const button of root.querySelectorAll('[aria-haspopup="dialog"][aria-controls]')) {
     const child = find('#'+button.getAttribute('aria-controls'));
     listen(button,'click',() => {
       panel = child;
-      input.report();
       update();
       child.returnValue = '';
       child.showModal();
+      if (child.id === 'controls') input.report();
       child.querySelector('.panel-body')?.scrollTo(0,0);
     });
     listen(child,'close',() => {

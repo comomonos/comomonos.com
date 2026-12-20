@@ -181,11 +181,305 @@ html.playing { overflow: hidden; }
   scrollbar-color: var(--border) transparent;
   user-select: text;
 }
-.help table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9em; }
-.help :is(th,td) { padding: .45em .2em; border-bottom: 2px solid var(--trim); }
-.help th, .help h4 { color: var(--accent); font-weight: normal; }
-.help h4 { margin: 12px 0 4px; font-size: 1.15em; }
+.help h4 { color: var(--accent); font-weight: normal; margin: 12px 0 4px; font-size: 1.15em; }
 .help p { margin: .45em 0; font-size: .94em; line-height: 1.15; }
+
+/* The diagrams use the game's menu palette. Filled controls are bound. */
+#controls {
+  width: min(96vw,1120px);
+  --gutter: clamp(10px,2vw,24px);
+  max-height: min(92dvh,950px);
+  margin: max(4dvh,calc((100dvh - 950px)/2)) auto auto;
+  grid-template-rows: auto auto minmax(0,1fr);
+  --press: #39efcb;
+  --press-ink: #10152a;
+}
+#controls-title { outline: none; }
+#controls .panel-body {
+  display: grid;
+  grid-template-columns: minmax(0,38fr) minmax(0,62fr);
+  grid-auto-rows: max-content;
+  column-gap: var(--gutter);
+}
+#controls .panel-body > :is(section:not([role]),.runtime-credit) { grid-column: 1 / -1; }
+#controls [role="tabpanel"] { align-content: center; }
+.device-column {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr);
+  padding: 8px var(--gutter) 8px 0;
+  border-right: 2px solid var(--trim);
+  border-bottom: 2px solid var(--trim);
+}
+.device-views { position: sticky; top: 0; }
+.device-views figure { margin: 0; }
+.device-top { border-top: 2px solid var(--trim); padding-top: 6px; }
+.device-views .device-face { max-height: clamp(150px,38dvh,350px); }
+.device-views.upright .device-top svg { max-height: 52px; }
+#controls section { padding-block: 8px 11px; border-bottom: 2px solid var(--trim); }
+#controls h4 { margin: 0; color: var(--ink); }
+#controls p { margin: .25em 0 0; font-size: .88em; }
+#controls .runtime-credit { margin-top: 10px; font-size: .78em; }
+#controls a { text-decoration: underline; }
+.control-tabs { display: flex; border-bottom: 2px solid var(--border); }
+#controls .control-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  width: 50%;
+  min-height: 48px;
+  padding: 6px 0;
+  color: var(--accent);
+}
+#controls .control-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -4px var(--ink);
+}
+#controls .control-tabs button:is(:hover,:focus-visible) { background: var(--trim); color: var(--ink); }
+.control-tabs svg { width: 1.15em; height: .85em; }
+#keyboard-tab svg { fill: none; }
+.control-tabs .receiving::after {
+  content: "";
+  position: absolute;
+  right: 6%;
+  width: 8px;
+  height: 8px;
+  background: var(--press);
+  box-shadow: 0 0 0 1px var(--press-ink);
+}
+#keyboard-panel:focus-visible { outline: 2px solid var(--border); outline-offset: -2px; }
+.keyboard-status { text-align: center; }
+#controls .keyboard-status { margin-block: .6em; }
+#controls output {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#pressed-keys {
+  font-size: .92em;
+  line-height: 1;
+  padding-block: 2px;
+}
+#pressed-keys:empty::before { content: "Press a key"; color: var(--accent); }
+#controls output:not(:empty) {
+  color: var(--press-ink);
+  background: var(--press);
+  padding-inline: 8px;
+  box-shadow: 0 0 0 1px var(--press-ink);
+}
+.pad-heading { display: flex; align-items: center; gap: .45em; margin-bottom: 8px; }
+.pad-heading label { color: var(--accent); }
+#pad-choice { margin-left: auto; }
+.pad-heading select, .extra-inputs select {
+  min-width: 0;
+  max-width: 55%;
+  padding: 5px;
+  min-height: 44px;
+  border: 2px solid var(--border);
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  font-size: .85em;
+  text-overflow: ellipsis;
+}
+.pad-heading select:focus-visible, .extra-inputs select:focus-visible { outline: 2px solid var(--ink); }
+.extra-inputs { display: flex; flex-wrap: wrap; gap: .3em 1em; justify-content: center; }
+.extra-inputs label { font-size: .9em; margin-top: .3em; }
+@media (max-width: 950px) {
+  .pad-heading { flex-wrap: wrap; gap: .25em; }
+  #pad-layout { max-width: 75%; }
+  .pad-heading #pad-choice { width: 100%; max-width: none; }
+}
+#controls .pad-status {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0,1fr);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pad-status > * { grid-area: 1 / 1; }
+#pressed-buttons:not(:empty) + span { visibility: hidden; }
+.binding-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 4px auto;
+  color: var(--ink);
+  fill: var(--ink);
+  font: 24px/1 var(--pixel);
+  text-anchor: middle;
+}
+.binding-map .callouts path { fill: none; stroke: var(--ink); stroke-width: 2; }
+.binding-map .callouts text { font-size: 26px; }
+.keyboard-map .spare { fill: color-mix(in srgb,var(--border),var(--ink) 25%); }
+.keyboard-map .spare rect { stroke: var(--border); stroke-width: 2; fill: none; }
+.keyboard-map .bound rect { fill: var(--ink); }
+.keyboard-map .bound :is(text,path) { fill: var(--paper); }
+#player:not([data-device="advance"]) .map-advance { display: none; }
+
+.controller-views {
+  display: grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+}
+.controller-views figure { display: grid; align-items: center; grid-template-rows: auto 1fr; margin: 0; }
+.controller-views figcaption, .device-views figcaption { text-align: center; color: var(--accent); font-size: .9em; }
+.face-view { grid-column: 1 / -1; padding-bottom: 6px; }
+.top-view, .back-view { border-top: 2px solid var(--trim); padding-top: 6px; }
+.back-view { border-left: 2px solid var(--trim); }
+#controls .rear-note { font-size: .78em; text-align: center; }
+#controls .pad-status { min-height: 1.3em; }
+@media (max-width: 430px) {
+  #controls .control-tabs button { font-size: .94em; }
+  .controller-views:has(.back-view [data-input]) .top-view,
+  .controller-views:has(.back-view [data-input]) .back-view { grid-column: 1 / -1; border-left: none; }
+  .back-view svg { max-height: 180px; }
+  .control-tabs .receiving::after { width: 6px; height: 6px; }
+}
+
+/* Both devices use the current game's menu colors. */
+.controller-map, .device-map {
+  --edge: color-mix(in srgb,var(--border),var(--ink) 25%);
+  --quiet: color-mix(in srgb,var(--ink),var(--trim) 30%);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.device-map .case { fill: var(--trim); stroke: var(--edge); stroke-width: 1.4; }
+.device-map .seam, .device-map .slots, .device-map .holes { fill: none; stroke: var(--edge); }
+.device-map .slots { stroke-width: 2.4; }
+.device-map .holes { stroke-width: 2; stroke-dasharray: .1 3.9; }
+.device-map .lens { fill: var(--edge); }
+.device-map .glass { fill: var(--paper); stroke: var(--quiet); stroke-width: 1.2; }
+.device-map .glint, .device-map .pivot { fill: var(--trim); opacity: .48; }
+.device-map .led { fill: var(--accent); stroke: var(--paper); stroke-width: .8; }
+.device-map .etch { fill: none; stroke: var(--trim); }
+.device-map .recess { fill: var(--paper); stroke: var(--edge); stroke-width: .8; }
+.device-map [data-action] { color: var(--paper); }
+.device-map [data-action] :is(text,.mark) { fill: currentColor; stroke: none; }
+.device-map [data-action] .legend { fill: var(--ink); }
+.device-top text { font-size: 19px; }
+.pad-body { fill: var(--trim); stroke: var(--edge); stroke-width: 2.5; }
+.controller-map .inset { fill: var(--paper); opacity: .48; }
+.controller-map .seam { fill: none; stroke: var(--edge); stroke-width: 1.8; }
+.controller-map .well { fill: var(--paper); stroke: var(--border); stroke-width: 2; }
+.controller-map .dish { fill: var(--quiet); stroke: var(--edge); stroke-width: 3; }
+.controller-map .speaker-dots { fill: none; stroke: var(--edge); stroke-width: 3; stroke-dasharray: .1 7.9; }
+.pad-shell g.spare.touchpad { fill: var(--paper); }
+.pad-shell use:not(.bound) { color: var(--edge); }
+.pad-shell g:is(.spare,.bumper) {
+  fill: var(--trim);
+  stroke: var(--edge);
+  stroke-width: 2.5;
+  color: var(--quiet);
+}
+.pad-shell .bound, [data-device="advance"] .pad-shell .bumper {
+  fill: var(--ink);
+  color: var(--paper);
+  stroke: none;
+}
+.pad-shell .bound.left-stick { color: var(--ink); }
+.pad-shell :is(text,.mark) { fill: currentColor; stroke: none; }
+.pad-shell .symbol { fill: none; stroke: currentColor; stroke-width: 2; }
+.pad-shell text { font-size: 20px; }
+.pad-shell .bumper text { font-size: 18px; }
+.pad-shell .letter { font: bold 20px/1 Arial,sans-serif; }
+.top-view .pad-shell text, .top-view .callouts text { font-size: 34px; }
+.top-view .controller-map .callouts path { stroke-width: 3; }
+.back-view .pad-shell text { font-size: 27px; }
+
+/* Echo a press on both the physical input and its matching callout. */
+.keyboard-map .keys .lit rect, .controller-map .pad-shell g.lit, .device-map .lit {
+  color: var(--press-ink);
+  fill: var(--press);
+  stroke: var(--press-ink);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.device-map .lit { stroke-width: 1.6; }
+.controller-map .pad-shell use.lit { color: var(--press); }
+.keyboard-map .keys .lit :is(text,path) { fill: var(--press-ink); }
+.binding-map .callouts .lit path { stroke: var(--press); stroke-width: 4; }
+.binding-map .callouts rect { fill: none; }
+.binding-map .callouts .lit rect { fill: var(--press); stroke: var(--press-ink); }
+.binding-map .callouts .lit text { fill: var(--press-ink); }
+
+/* Keep text equivalents for screen readers and for small diagrams. */
+.bindings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .2em .5em;
+  font-size: .92em;
+  margin: .6em 0 0;
+}
+.bindings div { display: flex; gap: .25em; }
+.bindings div:first-child { grid-column: 1 / -1; }
+.bindings dt { color: var(--accent); white-space: nowrap; }
+.bindings dt::after {
+  content: "";
+  display: inline-block;
+  width: .5em;
+  margin-left: .25em;
+  vertical-align: middle;
+  border-top: 2px solid var(--border);
+}
+.bindings dd { margin: 0; }
+@media (min-width: 560px) {
+  #controller-panel .bindings { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .face-view svg { max-height: clamp(184px,27dvh,270px); }
+  .top-view svg, .back-view svg { max-height: clamp(114px,17dvh,160px); }
+  #keyboard-panel .bindings { margin: 12px auto; max-width: 560px; gap: .45em 1em; }
+}
+@media (min-width: 880px) {
+  #keyboard-panel .bindings div:first-child { grid-column: auto; }
+}
+@media (min-width: 560px) and (max-height: 920px) {
+  #controls section { padding-block: 4px 7px; }
+  #controls .panel-body { padding-block: 4px 8px; }
+  #controls .binding-map { margin-block: 0; }
+  #controls .runtime-credit { margin-top: 6px; }
+}
+@media (min-width: 560px) and (max-height: 690px) {
+  .device-column { align-items: start; padding-block: 0; }
+}
+@media (min-width: 560px) and (max-height: 500px) {
+  #controls header { padding-block: 0; }
+  #controls .control-tabs button { min-height: 44px; }
+  #controls figcaption { font-size: .8em; }
+  #player[data-device="advance"] .device-face { max-height: 30dvh; }
+  .device-top svg { max-height: 12dvh; }
+  .device-top { padding-top: 0; }
+  .face-view svg { max-height: 42dvh; }
+}
+
+/* On phones compare the handheld with the bindings, then use the full
+   width for the detailed keyboard or controller drawing. */
+@media (max-width: 559px) {
+  #controls .panel-body { grid-template-columns: minmax(0,43fr) minmax(0,57fr); }
+  .device-column { grid-area: 1 / 1; border-bottom: 0; }
+  .device-views { position: static; }
+  .device-views figcaption { font-size: .83em; }
+  #controls [role="tabpanel"] {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    grid-area: 1 / 1 / span 3 / -1;
+    align-items: center;
+  }
+  #controls #controller-panel { grid-row-end: span 6; }
+  #controls [role="tabpanel"] > * { grid-column: 1 / -1; }
+  #controls [role="tabpanel"] .bindings {
+    grid-area: 1 / 2;
+    grid-template-columns: auto;
+    margin: 0;
+    font-size: .86em;
+  }
+  .keyboard-map, .pad-heading { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--trim); }
+}
+
 .instructions p { margin-top: 0; }
 #guide { width: min(94vw,712px); }
 .instructions:has(article) { padding: 0; }

@@ -1,40 +1,59 @@
+import { setupDiagrams } from './controls.js';
+
 const keys = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
   KeyX: 'A', KeyZ: 'B', Enter: 'start', ShiftLeft: 'select', ShiftRight: 'select'
 };
 
-function controller() {
+function controllers() {
   try {
-    return Array.from(navigator.getGamepads?.() || []).find(pad => pad?.connected);
+    return navigator.getGamepads?.() || null;
   } catch {
     return null; // A host page can disable Gamepad access.
   }
+}
+
+function controllerName(pad) {
+  return pad.id.replace(/\s*\((?:STANDARD GAMEPAD|Vendor:).*$/i,'') || 'Controller';
 }
 
 function isXbox(pad) {
   return /x-?box|0?45e.*0?b4[ef]/i.test(pad.id);
 }
 
-function readPad(pad, advance) {
+// Physical button order from the Gamepad API and the unconverted Xbox HID
+// layout. The latter reports triggers and the D-pad on axes instead.
+const standardButtons = ['A','B','west','north','L','R','LT','RT','select','start','LS','RS','up','down','left','right','home'];
+const xboxButtons = ['A','B',null,'west','north',null,'L','R',null,null,'select','start','home','LS','RS'];
+const handheld = new Set(['A','B','select','start','up','down','left','right']);
+
+function readPad(pad, advance, diagram = false) {
   const held = [];
   if (!pad) return held;
-  // Xbox HID (including 045e:0b4e USB and 045e:0b4f Bluetooth) puts
-  // View/Menu at 10/11 and the D-pad on axes 6/7. In a browser-mapped
-  // layout those buttons are stick clicks and the D-pad is on 12–15.
   const rawXbox = pad.mapping !== 'standard' && isXbox(pad) &&
     pad.buttons.length >= 15 && pad.axes.length >= 8;
-  const down = index => pad.buttons[index]?.pressed;
-  if (down(0)) held.push('A');
-  if (down(1)) held.push('B');
-  if (advance && down(4)) held.push('L');
-  if (advance && down(5)) held.push('R');
-  if (down(rawXbox ? 10 : 8)) held.push('select');
-  if (down(rawXbox ? 11 : 9)) held.push('start');
-  if (pad.axes[1] < -.45 || (rawXbox ? pad.axes[7] < -.45 : down(12))) held.push('up');
-  if (pad.axes[1] > .45 || (rawXbox ? pad.axes[7] > .45 : down(13))) held.push('down');
-  if (pad.axes[0] < -.45 || (rawXbox ? pad.axes[6] < -.45 : down(14))) held.push('left');
-  if (pad.axes[0] > .45 || (rawXbox ? pad.axes[6] > .45 : down(15))) held.push('right');
+  const buttons = rawXbox ? xboxButtons : standardButtons;
+  for (let i = 0; i < pad.buttons.length; i++) {
+    if (!pad.buttons[i]?.pressed) continue;
+    const name = buttons[i];
+    if (diagram) held.push(name || 'extra-' + i);
+    else if (handheld.has(name) || (advance && (name === 'L' || name === 'R'))) held.push(name);
+  }
+  // Only the diagram distinguishes left stick movement from the D-pad.
+  function directions(x, y, prefix) {
+    if (y < -.45) held.push(prefix + 'up');
+    if (y > .45) held.push(prefix + 'down');
+    if (x < -.45) held.push(prefix + 'left');
+    if (x > .45) held.push(prefix + 'right');
+  }
+  directions(pad.axes[0],pad.axes[1],diagram ? 'stick-' : '');
+  if (rawXbox) directions(pad.axes[6],pad.axes[7],'');
+  if (diagram) {
+    directions(pad.axes[2],pad.axes[3],'right-stick-');
+    if (rawXbox && pad.axes[5] > 0) held.push('LT');
+    if (rawXbox && pad.axes[4] > 0) held.push('RT');
+  }
   return held;
 }
 
@@ -51,6 +70,9 @@ function direction(pad, event) {
 export function inputs(root, signal, playing, change) {
   const advance = root.dataset.device === 'advance';
   const bindings = advance ? {...keys,KeyQ:'L',KeyE:'R',Space:'A'} : keys;
+  const controls = root.querySelector('#controls');
+  let controllerIndex;
+  const preview = setupDiagrams(controls, bindings, signal, () => readPad(selectedController(),advance,true));
   const pad = root.querySelector('.pad');
   const buttons = root.querySelectorAll('[data-key]');
   const screen = root.querySelector('.lcd');
@@ -83,8 +105,13 @@ export function inputs(root, signal, playing, change) {
     sources.clear();
     apply(new Set());
   }
+  function selectedController() {
+    const pads = controllers();
+    const selected = pads?.[controllerIndex];
+    return selected?.connected ? selected : pads?.find(pad => pad?.connected);
+  }
   function poll() {
-    const next = new Set(readPad(controller(),advance));
+    const next = new Set(readPad(selectedController(),advance));
     // At higher display refresh rates a quick menu tap can fall between
     // two cartridge frames. Give it the same minimum duration as a key.
     for (const key of next) {
@@ -97,14 +124,26 @@ export function inputs(root, signal, playing, change) {
     }
     apply(next);
   }
-  const status = root.querySelector('.pad-status');
+  const status = controls.querySelector('.pad-status span');
+  const choice = controls.querySelector('#pad-choice');
   function report() {
-    const connected = controller();
-    const xbox = connected && isXbox(connected);
-    root.querySelector('[data-action="select"] td:last-child').textContent = xbox ? 'View' : 'Back';
-    root.querySelector('[data-action="start"] td:last-child').textContent = xbox ? 'Menu' : 'Start';
-    status.textContent = connected ? 'Controller connected' : 'Press a button on your controller to connect.';
+    // Gamepad slots can have holes. Keep the chosen slot until it disconnects.
+    const slots = controllers();
+    const pads = Array.from(slots || []).filter(pad => pad?.connected);
+    const active = pads.find(pad => pad.index === controllerIndex) || pads[0];
+    controllerIndex = active?.index;
+    choice.hidden = pads.length < 2;
+    choice.replaceChildren(...pads.map(pad => new Option(`${pad.index+1} · ${controllerName(pad)}`,pad.index)));
+    if (active) choice.value = active.index;
+    preview(active);
+    if (!slots) status.textContent = 'Controller access is unavailable in this browser.';
+    else if (!active) status.textContent = 'Press a button on your controller to connect.';
+    else status.textContent = choice.hidden ? 'Connected · ' + controllerName(active) : 'Only the selected controller is active.';
   }
+  choice.addEventListener('change', () => {
+    controllerIndex = Number(choice.value);
+    report();
+  }, {signal});
   window.addEventListener('gamepadconnected', report, {signal});
   window.addEventListener('gamepaddisconnected', report, {signal});
   report();

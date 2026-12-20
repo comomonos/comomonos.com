@@ -158,25 +158,118 @@
     </div>
     <dialog id="controls" class="player-panel help" aria-labelledby="controls-title">
       <header>
-        <h3 id="controls-title">Controls</h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close controls" autofocus>×</button></form>
+        <h3 id="controls-title" tabindex="-1" autofocus>Controls</h3>
+        <form method="dialog"><button class="close-panel" aria-label="Close controls">×</button></form>
       </header>
+      <div class="control-tabs" role="tablist" aria-label="Input device">
+        <button type="button" role="tab" id="keyboard-tab" aria-controls="keyboard-panel" aria-selected="true">
+          <svg aria-hidden="true" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="1" width="24" height="16" rx="2"/>
+            <path d="M4 5H22M4 9H22" stroke-dasharray="2 2"/>
+            <path d="M7 13H19"/>
+          </svg>Keyboard
+        </button>
+        <button type="button" role="tab" id="controller-tab" aria-controls="controller-panel" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#gamepad"/></svg>Controller
+        </button>
+      </div>
       <div class="panel-body">
-        <table>
-          <thead><tr><th>Button</th><th>Keyboard</th><th>Controller</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">D-pad</th><td>Arrows or WASD</td><td>D-pad or left stick</td></tr>
-            <tr><th scope="row">A</th><td>X<span class="advance-only" hidden> or Space</span></td><td>A / ×</td></tr>
-            <tr><th scope="row">B</th><td>Z</td><td>B / ○</td></tr>
-            <tr class="advance-only" hidden><th scope="row">L / R</th><td>Q / E</td><td>LB / RB</td></tr>
-            <tr data-action="select"><th scope="row">Select</th><td>Shift</td><td>Back</td></tr>
-            <tr data-action="start"><th scope="row">Start</th><td>Enter</td><td>Start</td></tr>
-          </tbody>
-        </table>
-        <p>Press the device buttons or drag on the screen to use the D-pad. Tap or click the screen for A. Right-click for B.</p>
-        <p>Press P to pause or M to mute.</p>
-        <p class="pad-status" role="status"></p>
-        <p>Emulation by <a href="https://github.com/wasm-gaming/mGBA-wasm/tree/feb5056a1980c41aa2f7262faea4aabb70f2cb59" target="_blank" rel="noopener">mGBA-wasm 0.3.1</a> · <a href="/assets/player/mgba/LICENSE.txt" target="_blank" rel="noopener">MPL 2.0</a></p>
+        <div class="device-column">
+          <div class="device-views">
+            <figure>
+              <figcaption></figcaption>
+              <svg class="binding-map device-map device-face" aria-hidden="true"></svg>
+            </figure>
+            <figure class="device-top advance-only" hidden>
+              <figcaption>Top</figcaption>
+              <svg class="binding-map device-map" viewBox="-2 -2 228 49" aria-hidden="true"></svg>
+            </figure>
+          </div>
+        </div>
+        <section id="keyboard-panel" role="tabpanel" aria-labelledby="keyboard-tab" tabindex="0">
+          <svg class="binding-map keyboard-map" viewBox="0 0 640 214" aria-hidden="true">
+            <g class="keys"></g>
+            <g class="callouts">
+              <g data-input="KeyW KeyA KeyS KeyD"><path d="M106 45V28"/><rect x="72" y="1" width="68" height="26"/><text x="106" y="21">D-PAD</text></g>
+              <g data-input="KeyP"><path d="M362 45V28"/><rect x="328" y="1" width="68" height="26"/><text x="362" y="21">PAUSE</text></g>
+              <g data-input="Enter"><path d="M488 93H536V28"/><rect x="502" y="1" width="68" height="26"/><text x="536" y="21">START</text></g>
+              <g data-input="ShiftLeft"><path d="M46 141V184"/><rect x="9" y="186" width="74" height="26"/><text x="46" y="206">SELECT</text></g>
+              <g data-input="KeyZ"><path d="M98 141V184"/><rect x="86" y="186" width="24" height="26"/><text x="98" y="206">B</text></g>
+              <g data-input="KeyX"><path d="M130 141V184"/><rect x="118" y="186" width="24" height="26"/><text x="130" y="206">A</text></g>
+              <g data-input="KeyM"><path d="M290 141V184"/><rect x="261" y="186" width="58" height="26"/><text x="290" y="206">MUTE</text></g>
+              <g data-input="ShiftRight"><path d="M446 141V184"/><rect x="409" y="186" width="74" height="26"/><text x="446" y="206">SELECT</text></g>
+              <g data-input="ArrowUp ArrowDown ArrowLeft ArrowRight"><path d="M570 141V184"/><rect x="536" y="186" width="68" height="26"/><text x="570" y="206">D-PAD</text></g>
+              <g class="map-advance">
+                <g data-input="KeyQ"><path d="M74 45V34H49V28"/><rect x="37" y="1" width="24" height="26"/><text x="49" y="21">L</text></g>
+                <g data-input="KeyE"><path d="M138 45V34H163V28"/><rect x="151" y="1" width="24" height="26"/><text x="163" y="21">R</text></g>
+                <g data-input="Space"><path d="M222 176V184"/><rect x="210" y="186" width="24" height="26"/><text x="222" y="206">A</text></g>
+              </g>
+            </g>
+          </svg>
+          <p class="keyboard-status"><output id="pressed-keys" aria-label="Pressed keys"></output></p>
+          <dl class="bindings">
+            <div><dt>D-pad</dt><dd>Arrow keys or WASD</dd></div>
+            <div><dt>A</dt><dd>X<span class="advance-only" hidden> or Space</span></dd></div>
+            <div><dt>B</dt><dd>Z</dd></div>
+            <div class="advance-only" hidden><dt>L / R</dt><dd>Q / E</dd></div>
+            <div><dt>Select</dt><dd>Shift</dd></div>
+            <div><dt>Start</dt><dd>Enter</dd></div>
+            <div><dt>Pause</dt><dd>P</dd></div>
+            <div><dt>Mute</dt><dd>M</dd></div>
+          </dl>
+        </section>
+        <section id="controller-panel" role="tabpanel" aria-labelledby="controller-tab" hidden>
+          <div class="pad-heading">
+            <label for="pad-layout">Layout</label>
+            <select id="pad-layout" aria-label="Controller diagram layout" title="Controller diagram layout"></select>
+            <select id="pad-choice" aria-label="Active controller" hidden></select>
+          </div>
+          <div class="controller-views">
+            <figure class="face-view">
+              <figcaption>Faceplate</figcaption>
+              <svg class="binding-map controller-map" viewBox="0 0 640 294" aria-hidden="true">
+                <defs>
+                  <linearGradient id="pad-surface" x2="0" y2="1">
+                    <stop stop-color="var(--ink)" stop-opacity=".13"/>
+                    <stop offset=".45" stop-color="var(--ink)" stop-opacity=".025"/>
+                    <stop offset="1" stop-color="var(--paper)" stop-opacity=".25"/>
+                  </linearGradient>
+                  <g id="map-stick" fill="currentColor">
+                    <circle r="23"/>
+                    <circle r="19" fill="var(--trim)"/>
+                    <circle r="17"/>
+                    <circle r="11.5" fill="none" stroke="var(--trim)" stroke-width="1.5"/>
+                  </g>
+                </defs>
+                <g class="pad-drawing"></g>
+              </svg>
+            </figure>
+            <figure class="top-view">
+              <figcaption>Top</figcaption>
+              <svg class="binding-map controller-map" viewBox="0 0 460 194" aria-hidden="true"></svg>
+            </figure>
+            <figure class="back-view">
+              <figcaption>Back</figcaption>
+              <svg class="binding-map controller-map" viewBox="110 0 420 294" aria-hidden="true"></svg>
+            </figure>
+          </div>
+          <p class="pad-status"><output id="pressed-buttons" aria-label="Controller inputs"></output><span role="status"></span></p>
+          <div class="extra-inputs"></div>
+          <p class="rear-note" hidden></p>
+          <dl class="bindings">
+            <div><dt>D-pad</dt><dd>D-pad or left stick</dd></div>
+            <div><dt>A</dt><dd data-pad="A"></dd></div>
+            <div><dt>B</dt><dd data-pad="B"></dd></div>
+            <div class="advance-only" hidden><dt>L / R</dt><dd><span data-pad="L"></span> / <span data-pad="R"></span></dd></div>
+            <div><dt>Select</dt><dd data-pad="select"></dd></div>
+            <div><dt>Start</dt><dd data-pad="start"></dd></div>
+          </dl>
+        </section>
+        <section>
+          <h4>Touch &amp; mouse</h4>
+          <p>Use the buttons or drag on the screen. Tap or click for A. Right-click for B.</p>
+        </section>
+        <p class="runtime-credit">Emulation by <a href="https://github.com/wasm-gaming/mGBA-wasm/tree/feb5056a1980c41aa2f7262faea4aabb70f2cb59" target="_blank" rel="noopener">mGBA-wasm 0.3.1</a> · <a href="/assets/player/mgba/LICENSE.txt" target="_blank" rel="noopener">MPL 2.0</a></p>
       </div>
     </dialog>
     <dialog id="guide" class="player-panel help" aria-labelledby="guide-title">
