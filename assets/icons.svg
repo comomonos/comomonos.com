@@ -60,6 +60,9 @@
   <symbol id="display" viewBox="0 0 20 18">
     <path fill-rule="evenodd" d="M1 0h18v1h1v12h-1v1h-7v2h4v2H4v-2h4v-2H1v-1H0V1h1zM2 2v10h16V2z"/>
   </symbol>
+  <symbol id="fullscreen" viewBox="0 0 16 16">
+    <path d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/>
+  </symbol>
   <symbol id="picture" viewBox="0 0 20 20">
     <path d="M1 4h3V2h3v2h12v2H7v2H4V6H1zm0 5h12V7h3v2h3v2h-3v2h-3v-2H1zm0 5h6v-2h3v2h9v2h-9v2H7v-2H1z"/>
   </symbol>

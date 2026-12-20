@@ -1,6 +1,6 @@
 import { crt } from './crt.js';
 import { audioControls } from '/assets/player/audio.js';
-import { displayOptions } from '/assets/player/display.js';
+import { availability, displayOptions } from '/assets/player/display.js';
 import { playerMenu, readPreference, writePreference } from '/assets/player/panels.js';
 import { screenScale } from '/assets/player/scale.js';
 
@@ -87,6 +87,14 @@ const settingsMenu = playerMenu(player,{
   },
   close:syncPlayback
 });
+// A click on the game moves keyboard focus into the SDL frame.
+function openMenu(event) {
+  if (event.code !== 'KeyO' || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+      settingsMenu.open || !overlay.hidden || document.fullscreenElement === frame) return;
+  event.preventDefault();
+  showDisplay.click();
+}
+document.addEventListener('keydown',openMenu);
 picture.onclick = () => {
   settingsMenu.close();
   showSettings(true);
@@ -158,7 +166,9 @@ const suspended = () => !fits || !wake.hidden || settingsMenu.open;
 function syncPlayback() {
   const runtime = frame.contentWindow.Module;
   const audio = runtime?.SDL3?.audioContext;
-  picture.disabled = !fits || !wake.hidden || crtFilter.disabled;
+  availability(picture,!wake.hidden ? 'Turn the monitor on to adjust the picture.'
+    : !fits ? 'Enlarge the window or turn off integer scaling.'
+    : crtFilter.querySelector('small').textContent);
   if (suspended()) {
     if (audio?.state === 'running') {
       resumeAudio = true;
@@ -248,7 +258,8 @@ function layout() {
   frame.height = Math.ceil(200 / ratio);
   const size = screenSize.fit(monitor);
   fits = size.fits;
-  enabled = options.useShader(size.enoughPixels,!!filter);
+  const unavailable = !source ? 'Waiting for the game to start.' : filter ? '' : 'WebGL couldn’t start the CRT filter.';
+  enabled = options.useShader(size.enoughPixels,unavailable);
   power.setAttribute('aria-checked',enabled);
   power.textContent = enabled ? 'On' : 'Off';
   power.hidden = find('#tuning').hidden = crtFilter.disabled;
@@ -286,6 +297,7 @@ layout();
 frame.addEventListener('load', () => {
   const runtime = frame.contentWindow;
   if (!runtime.MainLoop) return;
+  runtime.addEventListener('keydown',openMenu,true);
   // SDL creates its own output after startup and can reopen it. Route each
   // new playback node through the site volume once, leaving the export intact.
   let playback;

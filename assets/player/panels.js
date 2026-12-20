@@ -67,6 +67,7 @@ export function playerMenu(player, {signal, open, enter, leave, close}) {
       dialog.returnValue = '';
       dialog.showModal();
       open(dialog);
+      dialog.querySelector('.menu-tabs [aria-selected="true"]').focus();
     }
     section.querySelector('.panel-body').scrollTo(0,0);
     enter?.(id);
