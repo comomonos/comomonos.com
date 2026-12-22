@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 
 export async function checkAdventure({resize, go, evaluate, until, click, box, pointer, key}) {
+  // Use screens large enough for the CRT so its scale limit can't hide a wrong default.
+  const ready = 'q("#standby:enabled") && !q("#crt-filter").disabled';
+  const original = 'q("#player.screen-only") && q("#output").hidden && ' +
+    '["#toggle-device","#crt-filter","#power"].every(id => q(id).getAttribute("aria-checked") === "false")';
+  await resize(844,390,2,true);
+  await go('/games/comomonos/?mobile');
+  await until(ready);
+  assert(await evaluate(original), 'Mobile adventure should start without the monitor or CRT');
   await resize(1440,1120);
   await go('/games/comomonos/');
-  await until('q("#standby:enabled") && !q("#output").hidden');
+  await until(ready);
+  assert(await evaluate(original), 'Desktop adventure should start without the monitor or CRT');
   await click('#show-display');
   await click('#toggle-device');
+  await click('#crt-filter');
   await click('#picture-settings');
+  await until('!q("#output").hidden');
   await click('#power');
   await until('q("#output").hidden');
   await click('#power');
@@ -44,5 +55,5 @@ export async function checkAdventure({resize, go, evaluate, until, click, box, p
   await click('#show-display');
   assert(await evaluate('q("#crt-filter small").offsetHeight && q("#picture-settings small").innerText.includes("3×")'));
   await click('.close-panel');
-  console.log('Checked adventure CRT, pointer alignment, standby, fullscreen and shader threshold');
+  console.log('Checked mobile and desktop adventure defaults, CRT, pointer alignment, standby, fullscreen and shader threshold');
 }

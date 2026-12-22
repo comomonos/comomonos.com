@@ -16,7 +16,7 @@ Object.defineProperty(globalThis,'localStorage',{value:{
   removeItem: key => storage.delete(key)
 }});
 Object.defineProperty(globalThis,'navigator',{value:{}});
-function launch(touch) {
+function launch(touch, filter = 'lcd-shader') {
   globalThis.matchMedia = () => ({matches:touch});
   const buttons = new Map();
   const player = {
@@ -27,6 +27,7 @@ function launch(touch) {
     querySelector(selector) {
       if (!buttons.has(selector)) {
         const button = new EventTarget();
+        if (selector === '#lcd-shader, #crt-filter') button.id = filter;
         button.setAttribute = (key,value) => { button[key] = value; };
         button.querySelector = () => ({});
         buttons.set(selector,button);
@@ -59,4 +60,16 @@ assert(!next.hidden() && !next.settings.integer);
 assert.equal(next.settings.orientation,null);
 assert.equal(next.useShader(true),true);
 assert.equal(storage.has('player/display'),false);
+for (const touch of [false,true]) {
+  const adventure = launch(touch,'crt-filter');
+  assert(adventure.hidden() && !adventure.useShader(true));
+  assert.equal(adventure.settings.integer,!touch);
+  adventure.click('#toggle-device');
+  adventure.set('shader',true);
+  const reopened = launch(touch,'crt-filter');
+  assert(!reopened.hidden() && reopened.useShader(true));
+  reopened.click('#reset-display');
+  assert(reopened.hidden() && !reopened.useShader(true));
+  assert.equal(storage.has('player/display'),false);
+}
 console.log('Checked display defaults, shared settings and reset');
