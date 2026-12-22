@@ -137,6 +137,8 @@ function controls(send, origin, errors) {
     for (const pressed of down === undefined ? [true, false] : [down]) {
       await send('Input.dispatchKeyEvent', {
         type:pressed ? 'keyDown' : 'keyUp', code, key,
+        // Chrome needs the carriage return to activate a focused button.
+        text:pressed && code === 'Enter' ? '\r' : undefined,
         windowsVirtualKeyCode:({Escape:27, Enter:13, Space:32})[code] || 0
       });
     }

@@ -199,7 +199,7 @@ function launch(game, leave) {
   transition?.finished.then(() => transition.cancel(),()=>{});
   lcd.focus({preventScroll:true});
 
-  const states = saveStates(root,game,video,signal,warn);
+  const states = saveStates(root,video,signal,warn);
   applyTheme(game,video);
   function notice(text) {
     message.hidden = false;
@@ -218,8 +218,7 @@ function launch(game, leave) {
     saveAvailability(emulator.revision ? '' : 'The emulator couldn’t create a save state for this game.');
   }
   function tick(now) {
-    // Keep reading a connected pad while the emulation is paused, including
-    // at the startup save prompt. A menu action can reschedule this frame.
+    // Keep reading a connected pad while paused. A menu action can reschedule this frame.
     animation = requestAnimationFrame(tick);
     if (!input.poll()) return;
     const ms = now - last;
@@ -291,7 +290,7 @@ function launch(game, leave) {
     update();
   }
   function closePanel(dialog) {
-    if (panel !== dialog) return; // The startup save picker handles its own dismissal.
+    if (panel !== dialog) return;
     panel = null;
     if (dialog.returnValue === 'loaded') paused = false;
     if (dialog.returnValue === 'restart') start(true);
@@ -366,14 +365,18 @@ function launch(game, leave) {
       clearTimeout(loading);
       if (!warning) message.hidden = true;
       video.setNativeColor(machine.nativeColor);
-      const choice = await states.start(machine,restarting);
+      const restored = await states.start(machine,restarting);
       if (signal.aborted) {
         machine.destroy();
         return;
       }
       emulator = machine;
-      if (choice === 'continue') ready();
+      if (restored) {
+        paused = true;
+        ready();
+      }
       update();
+      if (paused && fits && !panel) resume.focus({preventScroll:true});
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
