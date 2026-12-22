@@ -8,7 +8,9 @@ Start with [a visit to our treehouse](https://comomonos.com/games/comomonos/). I
 
 Press **O** to open the player menu, or choose a toolbar icon to go straight to a section. When there’s more room beside the game, the two ends of the toolbar move down their respective sides. Use the tabs at the top of the menu to switch sections. The game stays paused until you close the menu with **Escape**, a tap outside the window or **×**.
 
-Choose the monitor icon in the toolbar to open **Display**. Phones and tablets start with **Show device** on. The Game Boy follows the window’s orientation and scales to fill the available space. Laptops and desktops start with the case hidden and **Integer scaling** on. On touchscreens, hiding the Game Boy case brings up touch controls until you use a keyboard or connect a controller.
+Choose the monitor icon in the toolbar to open **Display**. The Comomonos adventure starts with **Show device** and **CRT filter** off on all devices. You can turn either one on in **Display**.
+
+On phones and tablets, the Game Boy starts with **Show device** on, follows the window’s orientation and scales to fill the available space. On laptops and desktops, the case starts hidden and **Integer scaling** is on. On touchscreens, hiding the Game Boy case brings up touch controls until you use a keyboard or connect a controller.
 
 **Integer scaling** uses the largest whole number of display pixels per game pixel that fits, accounting for browser zoom and the device case when shown. Turn it off to fill more of the window or play when 1× won’t fit. The Game Boy **Shader** and adventure **CRT filter** turn off below 3× physical scale. They come back when there’s enough room if you left them enabled.
 

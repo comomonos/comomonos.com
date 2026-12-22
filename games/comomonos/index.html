@@ -15,7 +15,7 @@
   <script type="module" src="adventure.js"></script>
 </head>
 <body>
-  <main id="player" aria-label="Comomonos adventure">
+  <main id="player" class="screen-only" aria-label="Comomonos adventure">
     <header class="player-bar">
       <div class="bar-group">
         <a id="leave-game" href="/#games" title="Back to games" aria-label="Back to games">
@@ -56,13 +56,13 @@
       </div>
       <div id="display" class="options" role="tabpanel" aria-labelledby="display-tab" tabindex="-1" hidden>
         <div class="panel-body">
-          <button id="toggle-device" type="button" role="switch" aria-checked="true">
+          <button id="toggle-device" type="button" role="switch" aria-checked="false">
             <svg aria-hidden="true"><use href="/assets/icons.svg#device"/></svg>Show device
           </button>
           <button id="integer-scaling" type="button" role="switch" aria-checked="true">
             <svg aria-hidden="true"><use href="/assets/icons.svg#integer-scaling"/></svg>Integer scaling
           </button>
-          <button id="crt-filter" type="button" role="switch" aria-checked="true">
+          <button id="crt-filter" type="button" role="switch" aria-checked="false">
             <svg aria-hidden="true"><use href="/assets/icons.svg#lcd-shader"/></svg><span>CRT filter<small hidden></small></span>
           </button>
           <button id="picture-settings" type="button" aria-controls="settings">
@@ -107,7 +107,7 @@
               <aside id="settings" aria-labelledby="crt-heading">
                 <header>
                   <h1 id="crt-heading">Picture</h1>
-                  <button id="power" role="switch" aria-label="CRT filter" aria-checked="true">On</button>
+                  <button id="power" role="switch" aria-label="CRT filter" aria-checked="false">Off</button>
                   <button id="close" aria-label="Close settings">×</button>
                 </header>
                 <div id="tuning">

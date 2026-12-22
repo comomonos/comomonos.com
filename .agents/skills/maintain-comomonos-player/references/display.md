@@ -1,6 +1,6 @@
 # Display and hardware
 
-[display.js](../../../../assets/player/display.js) stores overrides across games. Mobile defaults show the device and follow the viewport with fractional scaling. Desktop defaults hide the case and use integer scaling. Reset removes display overrides without touching sound, input or saves.
+[display.js](../../../../assets/player/display.js) stores overrides across games. Mobile defaults use fractional scaling and show the Game Boy case. Desktop defaults use integer scaling and hide the case. The adventure starts with the monitor hidden and the CRT filter off on all platforms. Reset removes display overrides without touching sound, input or saves.
 
 For Game Boy fullscreen, request the document root because the player is a modal dialog. Keep the switch in sync with browser exits and leave fullscreen on teardown only when the player started it. Check denial without a browser gesture, unsupported browsers and the visible hints for disabled options. Fullscreen is never saved as a preference.
 

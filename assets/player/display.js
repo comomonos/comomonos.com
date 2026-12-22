@@ -55,7 +55,9 @@ export function setupFullscreen(button, signal) {
 
 export function displayOptions(player, refresh, signal) {
   const mobile = isMobile(navigator,matchMedia('(pointer: coarse) and (hover: none)').matches);
-  const defaults = {device:mobile,integer:!mobile,shader:true,orientation:null,model:null};
+  const shader = player.querySelector('#lcd-shader, #crt-filter');
+  const crt = shader.id === 'crt-filter';
+  const defaults = {device:mobile && !crt,integer:!mobile,shader:!crt,orientation:null,model:null};
   const key = 'player/display';
   const settings = {...defaults};
   let overrides = {};
@@ -69,7 +71,6 @@ export function displayOptions(player, refresh, signal) {
 
   const device = player.querySelector('#toggle-device');
   const integer = player.querySelector('#integer-scaling');
-  const shader = player.querySelector('#lcd-shader, #crt-filter');
   const hidden = () => player.classList.contains('screen-only');
   // Fullscreen can hide the monitor temporarily without saving a preference.
   function setHidden(value) {
