@@ -36,9 +36,9 @@ Some rear buttons repeat another button, so that button lights up. If your brows
 
 ### Save your place
 
-On Game Boy Classic, Color and Advance, choose **Pause** or press **P** to resume or restart. The disk icon next to Pause opens **Save states**. Choose **New save** to capture the current moment. Each save has a preview and a timestamp. Choose **Load** to return to it, or open **…** to rename, replace, export or delete it.
+On Game Boy Classic, Color and Advance, choose **Pause** or press **P** to pause the game. The disk icon next to Pause opens **Save states**. Choose **New save** to capture the current moment. Each save has a preview and a timestamp. Choose **Load** to return to it, or open **…** to rename, replace, export or delete it.
 
-When you reopen a game, choose **Continue** to resume the save shown in the preview or **Start over** to boot the cartridge from the beginning. Closing the preview with **×**, pressing **Escape** or tapping outside has the same effect as **Start over**. If you have older saves for this version of the game, choose **Load other** to pick one. **Back** returns to the preview.
+When you reopen a game, the player loads your latest manual save or autosave for that version and pauses. Choose **Resume** to keep playing or **Restart** to start from the beginning. You can still load older saves from **Save states**.
 
 **Autosave** starts after your first game input or when you load a save. It updates a separate slot every 30 seconds of play, when you pause and when you leave. Choose **Keep copy** to keep an autosave as a manual save. The autosave switch applies to all Game Boy games. Each game keeps its own saves.
 

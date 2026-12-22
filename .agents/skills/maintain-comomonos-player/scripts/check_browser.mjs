@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 
 export async function checkPlayer({resize, go, click, pointer, key, box, evaluate, until, settle}) {
-  const playing = 'q("#player[open] .lcd:not(.starting) canvas") && !q("#pause").disabled';
+  const ready = 'q("#player[open] .lcd:not(.starting) canvas") && !q("#pause").disabled && !q("#player dialog[open]")';
+  const playing = ready + ' && q(".pause-menu").hidden';
+  const paused = ready + ' && !q(".pause-menu").hidden && document.activeElement === q("#resume")';
+  const frame = 'q(".lcd canvas").toDataURL()';
   const menu = '#player-menu .close-panel';
-  const welcome = 'q("#continue-game").open && q(".last-save img").naturalWidth';
   const upright = 'q(".device-face").viewBox.baseVal.height > q(".device-face").viewBox.baseVal.width';
   const fullscreen = 'document.fullscreenElement === document.documentElement && q("#fullscreen").getAttribute("aria-checked") === "true"';
   const windowed = '!document.fullscreenElement && q("#fullscreen").getAttribute("aria-checked") === "false"';
@@ -202,9 +204,9 @@ export async function checkPlayer({resize, go, click, pointer, key, box, evaluat
   await until(playing);
   console.log('Checked scaling, rotation hints, fullscreen, keyboard and controller menus, input testing and restart');
 
-  await key('Enter');
-  await until('!q("#pause").disabled');
+  // Restart leaves the previous autosave alone. Save the new game before playing.
   await click('#pause');
+  const manual = await evaluate(frame);
   await click('#show-states');
   await until('q("#state-list h4")?.textContent === "Autosave" && !q("#state-list").inert');
   await click('#new-state');
@@ -212,33 +214,40 @@ export async function checkPlayer({resize, go, click, pointer, key, box, evaluat
   await click(menu);
   await leave();
   assert.equal(await evaluate('location.hash'), '#games');
-  await go('/#play/grimfish');
-  await until(welcome);
-  assert.equal(await evaluate('q(".last-save h4").textContent'), 'Save 1');
-  const stamp = await evaluate('q(".last-save time").dateTime');
-  await click('#continue-game [value=other]');
-  await until('q("#states").classList.contains("picking")');
-  await key('Escape');
-  await until(welcome);
-  await pointer(2,2);
-  await until(playing);
-  await leave();
-  await go('/#play/grimfish');
-  await until(welcome);
-  assert.equal(await evaluate('q(".last-save time").dateTime'), stamp);
-  await pad('down');
-  await pad('choose');
-  await until('q("#states").classList.contains("picking")');
-  await pad('down');
-  await until('document.activeElement === q(\'[aria-label="Load Autosave"]\')');
+  await click('[data-cartridge="grimfish"]');
+  await until(paused);
+  assert(await evaluate(frame) === manual, 'Reopen on the latest manual save');
   await pad('choose');
   await until(playing);
+  await key('Enter');
+  await click('#pause');
+  const automatic = await evaluate(frame);
   await click('#show-states');
-  await until('!q("#state-list").inert && q("#state-list h4")');
-  assert.equal(await evaluate('q("#state-list").childElementCount'), 2);
+  await until('q("#state-list h4")?.textContent === "Autosave" && !q("#state-list").inert');
+  const stamp = await evaluate('q("#state-list time").dateTime');
   await click(menu);
   await leave();
-  console.log('Checked autosave, manual save, return prompt, dismissal and loading an older save');
+  await go('/#play/grimfish');
+  await until(paused);
+  await settle();
+  assert(await evaluate(frame) === automatic, 'Stay paused on the latest autosave');
+  await leave();
+  await go('/#play/grimfish');
+  await until(paused);
+  await click('#show-states');
+  await until('!q("#state-list").inert && q("#state-list h4")');
+  assert.equal(await evaluate('q("#state-list time").dateTime'), stamp, 'Leaving before Resume must preserve the autosave');
+  assert.equal(await evaluate('q("#state-list").childElementCount'), 2);
+  await click('[aria-label="Load Save 1"]');
+  await click('#state-list .state-edit:not([hidden]) [type=submit]');
+  await until(playing);
+  await leave();
+  await go('/?reload#play/grimfish');
+  await until(paused);
+  await key('Enter');
+  await until(playing);
+  await leave();
+  console.log('Checked paused restoration of manual saves and autosaves, Resume and loading an older save');
 
   await go('/#play/gravebell');
   await until(playing);
@@ -282,5 +291,11 @@ export async function checkPlayer({resize, go, click, pointer, key, box, evaluat
   await click('#reset-display',true);
   await click(menu,true);
   await leave();
-  console.log('Checked Advance orientation, touch controls and keyboard availability');
+  await go('/?mobile#play/gutshift');
+  await until(paused);
+  await click('#restart',true);
+  await click('#confirm-restart [value=restart]',true);
+  await until(playing);
+  await leave();
+  console.log('Checked Advance orientation, touch controls, keyboard availability and restarting after automatic restore');
 }

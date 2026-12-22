@@ -173,23 +173,6 @@
       </div>
       <div class="player-message" role="status" hidden></div>
     </div>
-    <dialog id="continue-game" class="player-panel help" aria-labelledby="continue-title">
-      <header>
-        <h3 id="continue-title"></h3>
-        <form method="dialog"><button class="close-panel" aria-label="Close and start over" title="Start over">×</button></form>
-      </header>
-      <div class="panel-body">
-        <div class="last-save">
-          <div class="save-frame"><img alt=""></div>
-          <div class="save-details"><h4></h4><time></time></div>
-        </div>
-        <form method="dialog">
-          <button class="primary" value="continue" autofocus><svg aria-hidden="true"><use href="/assets/icons.svg#play"/></svg>Continue</button>
-          <button value="other" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg>Load other</button>
-          <button value="start"><svg aria-hidden="true"><use href="/assets/icons.svg#restart"/></svg>Start over</button>
-        </form>
-      </div>
-    </dialog>
     <dialog id="player-menu" class="player-panel help" aria-label="Player menu">
       <header>
         <div class="menu-tabs" role="tablist" aria-label="Player sections">
@@ -212,10 +195,6 @@
         <form method="dialog"><button class="close-panel" aria-label="Close player menu">×</button></form>
       </header>
       <div id="states" role="tabpanel" aria-labelledby="states-tab" tabindex="-1" hidden>
-        <header class="picker-header">
-          <h3 id="states-title" tabindex="-1">Save states</h3>
-          <form method="dialog"><button class="back-to-choice"><svg aria-hidden="true"><use href="/assets/icons.svg#back"/></svg>Back</button></form>
-        </header>
         <div class="panel-body">
           <div class="state-tools">
             <button type="button" id="new-state" class="primary"><svg aria-hidden="true"><use href="/assets/icons.svg#save"/></svg>New save</button>

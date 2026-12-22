@@ -1,4 +1,4 @@
-import { dismissOutside, preferenceSwitch } from './panels.js';
+import { preferenceSwitch } from './panels.js';
 import { deleteState, exportState, importState, listStates, openStateStore, readState, renameState, writeState } from './state-store.js';
 
 const date = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -17,10 +17,7 @@ function failure(error) {
   return error.message;
 }
 
-export function saveStates(root, game, video, signal, warn) {
-  const choice = root.querySelector('#continue-game');
-  choice.querySelector('h3').textContent = game.title;
-  dismissOutside(choice,signal);
+export function saveStates(root, video, signal, warn) {
   const section = root.querySelector('#states');
   const dialog = section.closest('dialog');
   const find = selector => section.querySelector(selector);
@@ -48,51 +45,27 @@ export function saveStates(root, game, video, signal, warn) {
     dirty = false;
   }
 
-  function ask(panel) {
-    panel.returnValue = '';
-    panel.showModal();
-    if (panel === dialog) find('.back-to-choice').focus({preventScroll:true});
-    panel.querySelector('.panel-body').scrollTo(0,0);
-    return new Promise(resolve => panel.addEventListener('close',() => resolve(panel.returnValue),{once:true}));
-  }
-
-  // The player waits here before running any frames. A confirmed restart
-  // has already made the choice to boot the cartridge from the beginning.
+  // Restore before the first frame so the player can pause on the saved screen.
   async function start(emulator, restart) {
     machine = emulator;
     elapsed = 0;
     played = dirty = false;
-    if (!machine.revision) return;
+    if (!machine.revision) return false;
     if (restart) {
       // Opening the database from pagehide can be too late on a quick reload.
       if (automatic()) openStateStore().catch(() => {});
-      return;
+      return false;
     }
     try {
-      const [latest,...others] = (await saves()).filter(entry => entry.revision === emulator.revision);
-      if (signal.aborted || !latest) return;
-      // A toolbar section can already be open when the cartridge finishes loading.
-      if (dialog.open) await new Promise(resolve => dialog.addEventListener('close',resolve,{once:true}));
-      if (signal.aborted) return;
-      showPreview(choice,latest);
-      choice.querySelector('[value="other"]').hidden = !others.length;
-      while (!signal.aborted) {
-        const answer = await ask(choice);
-        if (signal.aborted) return;
-        if (answer === 'continue') break;
-        if (answer !== 'other') return; // Dismissing the preview also starts over.
-        section.classList.add('picking');
-        section.hidden = false;
-        list.replaceChildren(...others.map(row));
-        if (await ask(dialog) === 'loaded') return 'continue';
-      }
-      if (signal.aborted) return;
+      const latest = (await saves()).find(entry => entry.revision === emulator.revision);
+      if (signal.aborted || !latest) return false;
       const bytes = await readState(latest);
-      if (signal.aborted) return;
+      if (signal.aborted) return false;
       restore(bytes);
-      return 'continue';
+      return true;
     } catch (error) {
       if (!signal.aborted) warn('Could not continue. ' + failure(error));
+      return false;
     }
   }
 
@@ -176,12 +149,6 @@ export function saveStates(root, game, video, signal, warn) {
       restore(bytes);
       dialog.close('loaded');
     }
-    // At startup there's no running game to overwrite or save.
-    if (section.classList.contains('picking')) {
-      manage.hidden = true;
-      action('load').onclick = () => run(load);
-      return item;
-    }
     manage.setAttribute('aria-label','Manage ' + entry.name);
     action('load').disabled = !compatible;
     action('copy').hidden = !entry.auto || !compatible;
@@ -261,23 +228,17 @@ export function saveStates(root, game, video, signal, warn) {
   },{signal});
   function clear() {
     session++;
-    section.classList.remove('picking');
     section.hidden = true;
     list.inert = tools.inert = false;
     list.replaceChildren();
     entries = [];
     status.textContent = '';
   }
-  dialog.addEventListener('close',() => {
-    if (section.classList.contains('picking')) clear();
-  },{signal});
   signal.addEventListener('abort',clear,{once:true});
   return {
     start,
     stop() {
       autosave();
-      choice.close();
-      if (section.classList.contains('picking')) dialog.close();
       machine = null;
     },
     open() { run(); },

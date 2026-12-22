@@ -10,7 +10,7 @@ Use the relevant reference before changing the player. Keep game-specific conten
 - [Architecture](references/architecture.md) covers launch, navigation, the shared menu, audio and teardown.
 - [Display](references/display.md) covers hardware, orientation, physical pixel alignment, palettes and shader limits.
 - [Controls](references/controls.md) covers input detection, touch gestures and controller diagrams.
-- [Saves](references/saves.md) covers battery migration, state compatibility, thumbnails and return prompts.
+- [Saves](references/saves.md) covers battery migration, state compatibility, thumbnails and automatic restoration.
 
 Check Gritmoon for a dual-mode .gb, Grimfish for Color, Gravebell for Classic and Gutshift for Advance. The two Ashgate editions have separate identities. Avoid slug-specific branches. Preserve runtime credits and license notices.
 
