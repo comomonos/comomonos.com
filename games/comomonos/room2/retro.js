@@ -3,12 +3,13 @@ import * as THREE from 'three';
 const {
   Fn, abs, attribute, cameraProjectionMatrix, cos, dot, floor, float, fract, length, max, min, mix, mod, modelViewMatrix,
   normalWorld, normalize, positionLocal, renderOutput, screenCoordinate, screenUV, select, smoothstep, sRGBTransferEOTF,
-  sRGBTransferOETF, step, texture, texture3D, uniform, uv, varying, vec2, vec3, vec4
+  sRGBTransferOETF, sign, sin, step, texture, texture3D, uniform, uv, varying, vec2, vec3, vec4
 } = THREE.TSL;
 
 export const pc = uniform(1);       // 1 for VGA, 0 for PSX
 export const crisp = uniform(0);    // 1 in front of an open console, where the effects would spoil the game
 export const fade = uniform(1);     // 0 is black
+export const mains = uniform(1);    // 0 when the lamps are switched off
 export const flicker = uniform(1);  // brightness of the lamp with the loose contact
 const grid = uniform(new THREE.Vector2(160,120));
 const psx = pc.oneMinus().mul(crisp.oneMinus());
@@ -74,9 +75,10 @@ export function findMiddles(geometry, keep = () => false) {
   geometry.setAttribute('middle',new THREE.BufferAttribute(middle,2));
 }
 
-/* light: 'baked' reads the corner light of bakeLight(), 'tint' takes one light for the whole object from
+/* `grade` changes the colours of the map.
+   light: 'baked' reads the corner light of bakeLight(), 'tint' takes one light for the whole object from
    material.tint, and 'none' glows. */
-export function retro({map, color = '#ffffff', light = 'baked', cut = false, warp = true, fogged = true, plainFaces = false, sortFaces = false} = {}) {
+export function retro({map, color = '#ffffff', light = 'baked', cut = false, warp = true, fogged = true, plainFaces = false, sortFaces = false, grade} = {}) {
   const material = new THREE.MeshBasicNodeMaterial();
   material.baked = light === 'baked';
   // Keep the room shell, decals and working displays clear of sorting errors.
@@ -85,7 +87,8 @@ export function retro({map, color = '#ffffff', light = 'baked', cut = false, war
   material.base = base.value;
   let corner = base;
   if (light === 'baked') {
-    corner = base.mul(attribute('light','vec3').add(attribute('loose','vec3').mul(flicker)));
+    const sum = attribute('light','vec3').add(attribute('mains','vec3').mul(mains)).add(attribute('loose','vec3').mul(flicker));
+    corner = base.mul(sum);
   } else if (light === 'tint') {
     const tint = uniform(new THREE.Color(1,1,1));
     material.tint = tint.value;
@@ -93,8 +96,10 @@ export function retro({map, color = '#ffffff', light = 'baked', cut = false, war
   }
   let rgb = varying(corner), alpha = float(1);
   if (map) {
-    const sample = texture(map,plainFaces ? mix(warped,attribute('middle','vec2'),pc) : warp ? warped : uv());
+    const texel = texture(map,plainFaces ? mix(warped,attribute('middle','vec2'),pc) : warp ? warped : uv());
+    const sample = grade ? vec4(grade(texel.rgb),1) : texel;
     material.image = sample;
+    material.source = texel;
     rgb = rgb.mul(sample.rgb);
     alpha = sample.a;
   }
@@ -108,12 +113,16 @@ export function retro({map, color = '#ffffff', light = 'baked', cut = false, war
   return material;
 }
 
-/* lights: {position, color, power, radius, loose}. A light reaches the corners that face away a little too, as a
+/* Each circuit has its own corner light, so the shader can dim it: what always glows, the lamps on the switch, and the
+   lamp with the loose contact. */
+export const CIRCUITS = ['light','mains','loose'];
+
+/* lights: {position, color, power, radius, circuit}. Without `circuit`, all lights count. A light reaches the corners that face away a little too, as a
    substitute for light that bounces off the walls. */
-export function lightAt(lights, point, normal, out, loose) {
+export function lightAt(lights, point, normal, out, circuit) {
   out.setRGB(0,0,0);
   for (const light of lights) {
-    if (loose !== undefined && !!light.loose !== loose) continue;
+    if (circuit && (light.circuit || 'light') !== circuit) continue;
     const dx = light.position.x-point.x, dy = light.position.y-point.y, dz = light.position.z-point.z;
     const distance = Math.hypot(dx,dy,dz) || 1;
     if (distance > light.radius) continue;
@@ -129,6 +138,7 @@ export function lightAt(lights, point, normal, out, loose) {
 export function bakeLight(scene, lights, ambient) {
   scene.updateMatrixWorld(true);
   const point = new THREE.Vector3(), normal = new THREE.Vector3(), color = new THREE.Color(), turn = new THREE.Matrix3();
+  const half = ambient.clone().multiplyScalar(.5);
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const materials = [mesh.material].flat();
@@ -136,13 +146,13 @@ export function bakeLight(scene, lights, ambient) {
     if (!materials.some(material => material.baked)) return;
     const {position, normal:normals} = mesh.geometry.attributes;
     turn.getNormalMatrix(mesh.matrixWorld);
-    for (const name of ['light','loose']) {
+    for (const name of CIRCUITS) {
       const values = new Float32Array(position.count*3);
       for (let i=0; i<position.count; i++) {
         point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
         normal.fromBufferAttribute(normals,i).applyMatrix3(turn).normalize();
-        lightAt(lights,point,normal,color,name === 'loose');
-        if (name === 'light') color.add(ambient);
+        lightAt(lights,point,normal,color,name);
+        if (name !== 'loose') color.add(half); // Half of the light from all sides comes from the lamps.
         color.toArray(values,i*3);
       }
       mesh.geometry.setAttribute(name,new THREE.BufferAttribute(values,3));
@@ -150,10 +160,11 @@ export function bakeLight(scene, lights, ambient) {
   });
 }
 
-/* 16 ramps of 16 shades, like the palettes that artists built for VGA cards */
-function palette() {
-  const ramps = ['#ffffff','#7086ff','#4a62ff','#5f7ad0','#5a90c8','#46d8d0','#5fe08a','#f0e44a','#ffc23a','#ff8a3a','#ff4a3a',
-    '#ff5a8a','#b06aff','#8f7fd8','#e0a884','#a8745a'];
+const VGA = ['#ffffff','#7086ff','#4a62ff','#5f7ad0','#5a90c8','#46d8d0','#5fe08a','#f0e44a','#ffc23a','#ff8a3a','#ff4a3a',
+  '#ff5a8a','#b06aff','#8f7fd8','#e0a884','#a8745a'];
+/* 16 ramps of 16 shades, like the palettes that artists built for VGA cards. Returns the nearest shade for each colour of
+   a cube with 32 steps on each side. */
+export function palette(ramps) {
   const shades = ramps.flatMap(ramp => {
     const color = new THREE.Color().setStyle(ramp,THREE.LinearSRGBColorSpace);
     return Array.from({length:16},(_,i) => {
@@ -171,28 +182,32 @@ function palette() {
     }
     data.set([...best,255],at);
   }
-  const map = new THREE.Data3DTexture(data,size,size,size);
-  map.needsUpdate = true;
-  return map;
+  return data;
 }
 let table;
 
 // Map both the beam and incoming pointers from the curved glass to the same point on the raster.
-const bendX = .074, bendY = .115, radius = 8;
+// A television bulges more than the monitor of a PC. The radius of the corners is in pixels of the picture.
+const TV = {bendX:.074, bendY:.115, radius:8}, MONITOR = {bendX:.026, bendY:.04, radius:5};
 export function aimThroughGlass(point) {
-  const {x,y} = point;
+  const {x,y} = point, {bendX, bendY, radius} = pc.value ? MONITOR : TV;
   point.set(x*(1+bendX*y*y),y*(1+bendY*x*x));
   const dx = Math.max(0,(Math.abs(point.x)-1)*grid.value.x+radius);
   const dy = Math.max(0,(Math.abs(point.y)-1)*grid.value.y+radius);
   return Math.hypot(dx,dy) <= radius;
 }
 
-function tube(frame, density) {
-  const glass = screenUV.mul(2).sub(1);
+/* Where a point of the glass falls on the picture, and its distance from the rounded edge in pixels of the picture */
+function onGlass(glass, {bendX, bendY, radius}) {
   const raster = glass.mul(glass.yx.mul(glass.yx).mul(vec2(bendX,bendY)).add(1));
   const pixel = raster.add(1).mul(grid);
   const q = abs(raster).sub(1).mul(grid).add(radius);
-  const edge = float(radius).sub(length(max(q,0))).sub(min(max(q.x,q.y),0));
+  return {raster, pixel, edge:float(radius).sub(length(max(q,0))).sub(min(max(q.x,q.y),0))};
+}
+
+function tube(frame, density) {
+  const glass = screenUV.mul(2).sub(1);
+  const {pixel, edge} = onGlass(glass,TV);
   const coverage = smoothstep(-.65,.65,edge.mul(density));
 
   // The beam sweeps horizontally. Keep separate rows and spread bright colours into neighbouring phosphors.
@@ -220,19 +235,92 @@ function tube(frame, density) {
   return vec4(light.mul(beam).mul(mask).mul(vignette).mul(rim).mul(coverage),1);
 }
 
+/* The monitor of the PC. VGA draws each of the 200 rows twice, so the lines are finer than on a television. Dots in
+   triangles make the colours, and the beams for red and blue drift apart towards the corners. `area` is the share of the
+   window that the glass takes; a beige case surrounds it. `power` fades the effects on the way to a device. */
+function monitor(frame, density, area, power) {
+  const glass = screenUV.mul(2).sub(1).div(area);
+  const {raster, pixel, edge} = onGlass(glass,{bendX:power.mul(MONITOR.bendX), bendY:power.mul(MONITOR.bendY), radius:MONITOR.radius});
+  const size = grid.mul(2);
+  const at = screenCoordinate.xy;
+
+  // A sharp beam: hold the middle of a pixel and blend only at its border.
+  const part = fract(pixel);
+  const held = floor(pixel).add(smoothstep(float(.5).sub(.32),float(.5).add(.32),part));
+  const beamAt = vec2(mix(held.x,pixel.x,.25),floor(pixel.y).add(.5));
+  const sample = offset => texture(frame,beamAt.add(offset).div(size)).rgb;
+  const drift = raster.mul(dot(raster,raster)).mul(power).mul(.2);
+  const rgb = vec3(sample(drift).r,sample(vec2(0,0)).g,sample(drift.negate()).b);
+  // Light scatters in the thick glass around bright pixels.
+  let near = vec3(0), wide = vec3(0);
+  for (const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]) near = near.add(sample(vec2(x,y)));
+  for (let i=0; i<8; i++) wide = wide.add(sample(vec2(Math.cos(i*Math.PI/4)*(i%2 ? 7 : 4),Math.sin(i*Math.PI/4)*(i%2 ? 6 : 3.5))));
+  near = near.div(4);
+  wide = wide.div(8);
+  const glow = near.mul(near).mul(.16).add(wide.mul(wide).mul(.3)).mul(power);
+  const light = rgb.add(glow.mul(rgb.oneMinus()));
+
+  // Two scanlines for each row. Below five pixels per row they would beat against the pixels of the display (moiré),
+  // so a smaller window gets one line for each row.
+  const luma = dot(light,vec3(.299,.587,.114)).clamp(0,1);
+  const wave = turns => cos(pixel.y.mul(turns).mul(2*Math.PI));
+  const twin = smoothstep(4.8,5.3,density);
+  const depth = luma.mul(-.5).add(1).mul(power);
+  const lines = wave(2).mul(twin).mul(.3).add(wave(1).mul(twin.oneMinus()).mul(smoothstep(1.8,2.8,density)).mul(.25));
+  const beam = float(1).sub(lines.mul(depth));
+  // Triads of dots, moved by half a triad on every other row
+  const dots = max(1,floor(density.div(4.5)));
+  const row = floor(at.y.div(dots.mul(2)));
+  const phase = floor(at.x.div(dots)).div(3).add(row.mul(.5));
+  const mask = cos(phase.sub(vec3(0,1,2).div(3)).mul(2*Math.PI)).mul(smoothstep(1.5,3,density)).mul(power).mul(.13).add(1);
+  const falloff = dot(raster,raster).mul(.5);
+  const vignette = falloff.mul(falloff).mul(power).mul(-.3).add(1);
+  // A lamp behind the player, faint on the glass
+  const shine = smoothstep(.75,0,length(glass.sub(vec2(-.62,-.72)).mul(vec2(1,1.5)))).mul(.03).mul(power);
+  const picture = light.mul(beam).mul(mask).mul(vignette).mul(1.06).add(vec3(.8,.9,1).mul(shine));
+
+  // The case: a dark gap, a slope that catches the light of the picture, and a narrow plastic front
+  const out = edge.negate();
+  const mirrored = sign(raster).mul(min(abs(raster),abs(raster).mul(-1).add(2))).clamp(-1,1);
+  const spot = mirrored.mul(.9).add(1).mul(grid);
+  // Rough plastic only keeps the colour of the light, so no shape or letter may survive the blur.
+  let spill = vec3(0);
+  for (let i=0; i<16; i++) {
+    const turn = i*2.4, far = Math.sqrt((i+.5)/16)*30;
+    spill = spill.add(texture(frame,spot.add(vec2(Math.cos(turn)*far,Math.sin(turn)*far)).clamp(vec2(0),size).div(size)).rgb);
+  }
+  spill = spill.div(16);
+  const grain = fract(sin(dot(floor(at.div(2)),vec2(12.9898,78.233))).mul(43758.5453)).sub(.5).mul(.022);
+  const beige = vec3(.36,.335,.285);
+  const facing = smoothstep(-.6,.6,abs(raster.y).sub(abs(raster.x))).mul(sign(raster.y)); // 1 below the glass, -1 above
+  const slope = beige.mul(facing.mul(.3).add(.62)).add(spill.mul(.5).mul(smoothstep(6,1,out)));
+  const ridge = smoothstep(1.1,.2,abs(out.sub(6.4))).mul(facing.mul(-.12).add(.1));
+  // The outline of the case, with a rounded edge that is light above and dark below. The room behind it is dark.
+  const corner = abs(glass).sub(1).mul(grid).sub(vec2(18,14)).add(7);
+  const inside = float(7).sub(length(max(corner,0))).sub(min(max(corner.x,corner.y),0));
+  const front = beige.mul(glass.y.mul(-.1).add(.86)).mul(smoothstep(0,3,inside).mul(facing.mul(.25).add(.3)).add(facing.mul(-.25).add(.7))).add(grain);
+  const body = mix(slope,front,smoothstep(5.6,6.8,out)).add(ridge).mul(smoothstep(.4,2.2,out))
+    .mul(smoothstep(-.65,.65,inside.mul(density)));
+  return vec4(mix(body,picture,smoothstep(-.65,.65,edge.mul(density))),1);
+}
+
 export function createPicture(renderer, scene, camera, speech) {
   // Light and dither the native-sized frame before the tube draws it at display resolution.
   const frame = new THREE.RenderTarget(1,1,{type:renderer.getOutputBufferType()});
   const raster = new THREE.RenderTarget(1,1,{depthBuffer:false});
-  const density = uniform(1), curved = uniform(0);
-  const display = new THREE.RenderPipeline(renderer,tube(raster.texture,density));
-  display.outputColorTransform = false;
+  const density = uniform(1), native = uniform(0), power = uniform(1), area = uniform(new THREE.Vector2(1,1));
+  let display = null;
+  const [television,vga] = [tube(raster.texture,density),monitor(raster.texture,density,area,power)].map(node => {
+    const pass = new THREE.RenderPipeline(renderer,node);
+    pass.outputColorTransform = false;
+    return pass;
+  });
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   const room = texture(frame.texture,screenUV);
   // Blend the dialogue on the native grid before colour reduction and the curved beam.
   const letters = texture(speech,screenUV.mul(grid).mul(2).div(speech.image.width));
-  const picture = renderOutput(mix(room,letters,letters.a.mul(curved))).rgb.mul(fade);
+  const picture = renderOutput(mix(room,letters,letters.a.mul(native))).rgb.mul(fade);
   // The GPU's signed 4×4 dither is two checkerboards and alternating rows.
   // -4  0 -3  1
   //  2 -2  3 -1
@@ -242,25 +330,33 @@ export function createPicture(renderer, scene, camera, speech) {
   const check = p => mod(p.x.add(p.y),2);
   const offset = check(at).mul(4).add(mod(at.y,2).mul(2)).add(check(floor(at.mul(.5)))).sub(4);
   const reduced = floor(picture.mul(255).round().add(offset).clamp(0,255).div(8)).div(31);
-  table ||= palette();
+  if (!table) {
+    table = new THREE.Data3DTexture(palette(VGA),32,32,32);
+    table.needsUpdate = true;
+  }
   const indexed = texture3D(table,picture.clamp(0,1).mul(31/32).add(.5/32)).rgb;
   pipeline.outputNode = vec4(mix(mix(reduced,indexed,pc),picture,step(.5,crisp)),1);
   return {
-    resize(width,height,crt) {
-      curved.value = crt ? 1 : 0;
+    /* screen: 'tv', 'monitor' or nothing for sharp pixels. Dialogue only fits the native grid of the room. */
+    resize(width, height, screen, dialogue = !!screen) {
+      display = screen === 'tv' ? television : screen === 'monitor' ? vga : null;
+      native.value = dialogue ? 1 : 0;
       grid.value.set(width/2,height/2);
       frame.setSize(width,height);
-      if (crt) {
-        raster.setSize(width,height);
-        density.value = renderer.domElement.height/height;
-      }
+      if (display) raster.setSize(width,height);
+    },
+    /* The size of the glass as a share of the canvas, and the strength of the monitor */
+    place(x, y, strength) {
+      area.value.set(x,y);
+      power.value = strength;
+      density.value = renderer.domElement.height*y/(grid.value.y*2);
     },
     render() {
       renderer.setRenderTarget(frame);
       renderer.render(scene,camera);
-      renderer.setRenderTarget(curved.value ? raster : null);
+      renderer.setRenderTarget(display ? raster : null);
       pipeline.render();
-      if (curved.value) {
+      if (display) {
         renderer.setRenderTarget(null);
         display.render();
       }

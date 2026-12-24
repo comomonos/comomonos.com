@@ -41,6 +41,10 @@ export function createSound() {
       }
     },
     beep: (from = 800, length = .2) => tone({from, length, volume:.04}),
+    click(on) {
+      burst({length:.04, volume:.5, high:on ? 2600 : 1800, low:500});
+      tone({at:.01, length:.07, volume:.12, from:on ? 210 : 150, to:70});
+    },
     scurry: () => [0,.05,.1].forEach(at => burst({at, length:.025, volume:.08, high:3800, low:2400}))
   };
   return {

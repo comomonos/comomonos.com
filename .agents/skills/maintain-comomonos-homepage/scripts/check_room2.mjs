@@ -34,14 +34,50 @@ async function checkTube(send, evaluate, picture) {
   assert(lettering > 25, 'Expected dialogue inside the CRT');
 }
 
+// The case has the colour of old plastic beside the glass, and the room must fill the glass up to its edge.
+async function checkMonitor(send, evaluate) {
+  const {data} = await send('Page.captureScreenshot',{format:'png'});
+  const [plastic,spread,colors,lettering,behind] = await evaluate(`(async () => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,${data}';
+    await img.decode();
+    const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    Object.assign(ctx.canvas,{width:img.width, height:img.height});
+    ctx.drawImage(img,0,0);
+    const mean = (x,y,w,h) => {
+      const data = ctx.getImageData(x,y,w,h).data, sum = [0,0,0];
+      for (let i=0; i<data.length; i++) if (i%4 < 3) sum[i%4] += data[i]*4/data.length;
+      return sum;
+    };
+    const side = mean(118,300,14,60), other = mean(img.width-132,300,14,60), dark = mean(30,300,60,60);
+    const seen = new Set(), room = ctx.getImageData(240,60,800,560).data;
+    for (let i=0; i<room.length; i+=4*37) seen.add((room[i]>>5)+','+(room[i+1]>>5)+','+(room[i+2]>>5));
+    const bottom = ctx.getImageData(240,560,800,150).data;
+    let gold = 0;
+    for (let i=0; i<bottom.length; i+=4) if (bottom[i] > 190 && bottom[i+1] > 120 && bottom[i] > bottom[i+2]+40) gold++;
+    return [side,Math.max(...side.map((value,i) => Math.abs(value-other[i]))),seen.size,gold,Math.max(...dark)];
+  })()`);
+  assert(plastic[0] > 25 && plastic[0] >= plastic[1] && plastic[1] > plastic[2], 'Expected the beige case of the monitor');
+  assert(behind < 8, 'Expected darkness beside the monitor');
+  assert(spread < 25, 'Expected the same case on both sides');
+  assert(colors > 25, 'Expected the room inside the monitor');
+  assert(lettering > 200, 'Expected dialogue inside the monitor');
+}
+
 export async function checkRoom2({send, resize, go, evaluate, until, box, pointer, key, settle}) {
   const ready = '!q("#dos") && document.documentElement.dataset.renderer';
-  const mode = () => evaluate('[q("#speech").hidden, q("#view").width, q("#view").height]');
+  const mode = () => evaluate('[document.documentElement.dataset.graphics, q("#view").width, q("#view").height]');
+  // The zoom after loading, the zoom to a device and a turned phone take a while on a slow renderer.
+  const expectMode = async expected => {
+    const deadline = Date.now()+20000;
+    while (Date.now() < deadline && String(await mode()) !== String(expected)) await settle();
+    assert.deepEqual(await mode(), expected);
+  };
   await resize(1280,720);
   await go('/games/comomonos/room2/?webgl');
   await until(ready);
-  const psx = [true,960,720];
-  assert.deepEqual(await mode(), psx);
+  const psx = ['psx',960,720], pc = ['pc',1280,720];
+  await expectMode(psx);
   const picture = await box('#view');
   assert.equal(picture.width, 960);
   assert.equal(picture.x, 160);
@@ -50,14 +86,16 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   await settle();
   await checkTube(send,evaluate,picture);
   await key('KeyV');
-  const pc = await mode();
-  assert.equal(pc[0], false);
+  await expectMode(pc);
+  await until('q("#caption").textContent');
+  await settle();
+  await checkMonitor(send,evaluate);
   assert(await evaluate('!q("#video") && !document.body.innerText.includes("PSX")'));
   await key('KeyV');
-  assert.deepEqual(await mode(), psx);
+  await expectMode(psx);
   await evaluate(`['repeat','ctrlKey','metaKey','altKey'].forEach(flag =>
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyV',[flag]:true})))`);
-  assert.deepEqual(await mode(), psx);
+  await expectMode(psx);
 
   // Check that the black corner is outside the tube and the centre can start a drag.
   await evaluate(`(() => {
@@ -67,35 +105,96 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   await pointer(picture.x+2,picture.y+2);
   await pointer(picture.x+picture.width/2,picture.y+picture.height/2);
   assert.deepEqual(await evaluate('captures'), [false,true]);
+  // The case of the monitor is part of the canvas, but it is no part of the room.
+  await key('KeyV');
+  await pointer(125,360);
+  await pointer(640,600);
+  assert.deepEqual(await evaluate('captures'), [false,true,false,true]);
+  await key('KeyV');
+
+  // The room starts in the dark. The switch lights it in both modes and darkens it again.
+  const brightness = async () => {
+    const {data} = await send('Page.captureScreenshot',{format:'png'});
+    return evaluate(`(async () => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,${data}';
+      await img.decode();
+      const ctx = document.createElement('canvas').getContext('2d');
+      Object.assign(ctx.canvas,{width:640, height:240});
+      ctx.drawImage(img,320,360,640,240,0,0,640,240);
+      return ctx.getImageData(0,0,640,240).data.reduce((sum,value,i) => sum+(i%4 < 3 ? value : 0),0)/460800;
+    })()`);
+  };
+  // A slow renderer needs a while to show a change.
+  const expectBrightness = async (accept, message) => {
+    const deadline = Date.now()+20000;
+    let value = await brightness();
+    while (!accept(value) && Date.now() < deadline) value = await brightness();
+    assert(accept(value), message+': '+value);
+    return value;
+  };
+  const flip = () => evaluate('[...document.querySelectorAll("#things button")].at(-3).click()');
+  for (const look of [psx,pc]) {
+    await expectMode(look);
+    await settle();
+    const dark = await brightness();
+    await flip();
+    const bright = await expectBrightness(value => value > dark*1.25,'Expected light, brighter than '+dark);
+    await flip();
+    await expectBrightness(value => value < bright*.8,'Expected a dark room again, darker than '+bright);
+    await key('KeyV');
+  }
+  await expectMode(psx);
+
+  // The security monitor opens in both modes. Its picture is not black, and the arrow keys turn the camera.
+  for (const look of [psx,pc]) {
+    await expectMode(look);
+    await evaluate('[...document.querySelectorAll("#things button")].at(-4).click()');
+    await until('q("#view").width === innerWidth && q("#back").getAttribute("aria-label") === "Back to Room 2"');
+    // Static comes first. Two equal pictures in a row mean that it is over.
+    let before = -9;
+    await expectBrightness(value => {
+      const calm = value > 8 && Math.abs(value-before) < .4;
+      before = value;
+      return calm;
+    },'Expected a calm picture on the security monitor');
+    await key('ArrowRight',true);
+    await expectBrightness(value => Math.abs(value-before) > 1.5,'Expected the camera to turn away from '+before);
+    await key('ArrowRight',false);
+    await key('Escape');
+    await expectMode(look);
+    await key('KeyV');
+  }
+  await expectMode(psx);
 
   // The desk PC owns its keyboard. Changing the room must never filter a working screen.
   await evaluate('q("#things button:nth-last-child(2)").click()');
   await until('q("#keys") === document.activeElement && q("#view").width === innerWidth');
   await key('KeyV');
-  assert.deepEqual(await mode(), [true,1280,720]);
+  await expectMode(['psx',1280,720]);
   await key('Escape');
   await until('q("#view").width === 960');
-  assert.deepEqual(await mode(), psx);
+  await expectMode(psx);
   await key('KeyV');
-  assert.deepEqual(await mode(), pc);
+  await expectMode(pc);
   await resize(390,844,2,true);
   await key('KeyV');
   // The former mode button must leave the top right of the room available to touch.
   assert(await evaluate('document.elementFromPoint(350,40) === q("#view")'));
   await pointer(350,40,true);
-  assert.deepEqual(await mode(), [true,780,1688]);
+  await expectMode(['psx',780,1688]);
   await resize(844,390,1,true);
-  assert.deepEqual(await mode(), [true,520,390]);
+  await expectMode(['psx',520,390]);
   await evaluate(`Object.defineProperty(navigator, 'getGamepads', {
     configurable:true, value:() => [{connected:true, axes:[], buttons:Array.from({length:9},(_,i) => ({pressed:i === 8}))}]
   })`);
   await settle();
-  assert.equal((await mode())[0], false);
+  assert.equal((await mode())[0], 'pc');
   await go('/games/comomonos/room2/?webgl&style=pc');
   await until(ready);
-  assert.equal((await mode())[0], false);
+  assert.equal((await mode())[0], 'pc');
   await go('/games/comomonos/room2/?webgl&style=psx');
   await until(ready);
-  assert.deepEqual(await mode(), [true,520,390]);
-  console.log('Checked Room 2 PSX default, dialogue, graphics switching without a badge, tube framing and corners, touch, controller and sharp PC close-up');
+  await expectMode(['psx',520,390]);
+  console.log('Checked Room 2 PSX default, PC monitor, dialogue, graphics switching without a badge, framing and corners of both screens, light switch, camera view, touch, controller and sharp PC close-up');
 }

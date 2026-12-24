@@ -166,6 +166,22 @@ function pedestals(lab, stands) {
   }
 }
 
+/* The number of the room. It hangs in the same place in both modes. */
+export function createSign() {
+  const sign = paint(64,32,(rect,bolt) => {
+    rect('#171924',0,0,64,32);
+    rect('#685347',1,1,62,30);
+    rect('#372834',2,2,60,28);
+    for (const x of [4,57]) {
+      bolt(x,4);
+      bolt(x,25);
+      for (let i=0; i<3; i++) rect('#e68445',x-1,10+i*5,5,3);
+    }
+    stencil(rect,15,4,'#ffb762');
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(64,32),retro({map:sign,light:'none'}));
+}
+
 // The PC keeps the original brickwork. Fit this shell to the same bounds and collision surfaces.
 export function createLab(width, height, depth, stands) {
   const lab = new THREE.Group();
@@ -184,18 +200,7 @@ export function createLab(width, height, depth, stands) {
     wall.rotation.y = turn;
     lab.add(wall);
   }
-  const sign = paint(64,32,(rect,bolt) => {
-    rect('#171924',0,0,64,32);
-    rect('#685347',1,1,62,30);
-    rect('#372834',2,2,60,28);
-    for (const x of [4,57]) {
-      bolt(x,4);
-      bolt(x,25);
-      for (let i=0; i<3; i++) rect('#e68445',x-1,10+i*5,5,3);
-    }
-    stencil(rect,15,4,'#ffb762');
-  });
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(64,32),retro({map:sign,light:'none'}));
+  const plate = createSign();
   plate.position.set(0,123,-depth/2+1);
   lab.add(plate);
   // Slack leads from the pipe runs to the fluorescent tubes.
@@ -207,5 +212,5 @@ export function createLab(width, height, depth, stands) {
   }
   const [steady,loose] = tubes();
   lab.add(steady,loose);
-  return {group:lab,loose};
+  return {group:lab,steady,loose};
 }
