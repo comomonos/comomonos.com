@@ -23,8 +23,8 @@ emulator of the website, so a new experiment appears there without a change.
 ## PC and PSX graphics
 
 - The room starts in PSX mode. Keep `?style=psx` and `?style=console` working. Use `?style=pc` for the original
-  tall VGA pixels, 256-colour palette and nine courier poses per second. V, the PSX button and controller Select
-  switch in place. Keep the keyboard shortcut out of the visible button, tooltip and loading screen.
+  tall VGA pixels, 256-colour palette and nine courier poses per second. V and controller Select switch in place.
+  Keep both modes free of graphics indicators, mode buttons and shortcut hints.
 - `speech.js` draws dialogue on a 320 × 320 texture page in PSX mode. Sample the active room rectangle from its
   top left before dithering and the CRT pass. The PC uses the finer overlay. Keep `#caption` live in both modes.
 - In `main.js` the PSX picture runs at up to 30 frames per second with 15 courier poses. Landscape uses 320 × 240

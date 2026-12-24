@@ -34,28 +34,27 @@ async function checkTube(send, evaluate, picture) {
   assert(lettering > 25, 'Expected dialogue inside the CRT');
 }
 
-export async function checkRoom2({send, resize, go, evaluate, until, click, box, pointer, key, settle}) {
-  const ready = '!q("#dos") && !q("#video").hidden && document.documentElement.dataset.renderer';
-  const mode = () => evaluate('[q("#video").ariaPressed, q("#view").width, q("#view").height]');
+export async function checkRoom2({send, resize, go, evaluate, until, box, pointer, key, settle}) {
+  const ready = '!q("#dos") && document.documentElement.dataset.renderer';
+  const mode = () => evaluate('[q("#speech").hidden, q("#view").width, q("#view").height]');
   await resize(1280,720);
   await go('/games/comomonos/room2/?webgl');
   await until(ready);
-  const psx = ['true',960,720];
+  const psx = [true,960,720];
   assert.deepEqual(await mode(), psx);
   const picture = await box('#view');
   assert.equal(picture.width, 960);
   assert.equal(picture.x, 160);
-  await until('q("#caption").textContent && q("#speech").hidden');
-  assert.equal(await evaluate('q("#video").textContent.trim()'), 'PSX');
+  assert(await evaluate('!q("#video") && !document.body.innerText.includes("PSX")'));
+  await until('q("#caption").textContent');
   await settle();
   await checkTube(send,evaluate,picture);
   await key('KeyV');
   const pc = await mode();
-  assert.equal(pc[0], 'false');
-  assert.equal(await evaluate('q("#speech").hidden'), false);
+  assert.equal(pc[0], false);
+  assert(await evaluate('!q("#video") && !document.body.innerText.includes("PSX")'));
   await key('KeyV');
   assert.deepEqual(await mode(), psx);
-  assert(await evaluate('q("#speech").hidden'));
   await evaluate(`['repeat','ctrlKey','metaKey','altKey'].forEach(flag =>
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyV',[flag]:true})))`);
   assert.deepEqual(await mode(), psx);
@@ -73,27 +72,30 @@ export async function checkRoom2({send, resize, go, evaluate, until, click, box,
   await evaluate('q("#things button:nth-last-child(2)").click()');
   await until('q("#keys") === document.activeElement && q("#view").width === innerWidth');
   await key('KeyV');
-  assert.deepEqual(await mode(), ['true',1280,720]);
+  assert.deepEqual(await mode(), [true,1280,720]);
   await key('Escape');
-  await until('!q("#video").hidden && q("#view").width === 960');
+  await until('q("#view").width === 960');
   assert.deepEqual(await mode(), psx);
   await key('KeyV');
   assert.deepEqual(await mode(), pc);
   await resize(390,844,2,true);
-  await click('#video',true);
-  assert.deepEqual(await mode(), ['true',780,1688]);
+  await key('KeyV');
+  // The former mode button must leave the top right of the room available to touch.
+  assert(await evaluate('document.elementFromPoint(350,40) === q("#view")'));
+  await pointer(350,40,true);
+  assert.deepEqual(await mode(), [true,780,1688]);
   await resize(844,390,1,true);
-  assert.deepEqual(await mode(), ['true',520,390]);
+  assert.deepEqual(await mode(), [true,520,390]);
   await evaluate(`Object.defineProperty(navigator, 'getGamepads', {
     configurable:true, value:() => [{connected:true, axes:[], buttons:Array.from({length:9},(_,i) => ({pressed:i === 8}))}]
   })`);
   await settle();
-  assert.equal((await mode())[0], 'false');
+  assert.equal((await mode())[0], false);
   await go('/games/comomonos/room2/?webgl&style=pc');
   await until(ready);
-  assert.equal((await mode())[0], 'false');
+  assert.equal((await mode())[0], false);
   await go('/games/comomonos/room2/?webgl&style=psx');
   await until(ready);
-  assert.deepEqual(await mode(), ['true',520,390]);
-  console.log('Checked Room 2 PSX default, dialogue, graphics switching, tube framing and corners, touch, controller and sharp PC close-up');
+  assert.deepEqual(await mode(), [true,520,390]);
+  console.log('Checked Room 2 PSX default, dialogue, graphics switching without a badge, tube framing and corners, touch, controller and sharp PC close-up');
 }
