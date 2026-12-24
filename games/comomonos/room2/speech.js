@@ -14,19 +14,18 @@ const ramp = color => COURIER.map((_,row) => {
 });
 const RAMPS = Object.fromEntries(Object.entries(TROOP).map(([who,color]) => [who,ramp(color)]));
 
-/* The PC uses a finer overlay. The PSX draws into a single texture page large enough for both
-   orientations, with one texel per room pixel. Only upload it when a line changes or reflows. */
-export function createSpeech(screen, announce) {
+/* Draws into a single texture page large enough for every orientation, with one texel per room pixel. Only upload it
+   when a line changes or reflows. */
+export function createSpeech(announce) {
   const page = texture(canvas(320,320));
   page.flipY = false; // Screen coordinates start at the top, like the lettering canvas.
   let width, height, topMargin;
   let queue = [], line = null, age = 0;
 
   function draw() {
-    const target = screen.hidden ? page.image : screen;
-    const ctx = target.getContext('2d');
-    ctx.clearRect(0,0,target.width,target.height);
-    if (screen.hidden) page.needsUpdate = true;
+    const ctx = page.image.getContext('2d');
+    ctx.clearRect(0,0,page.image.width,page.image.height);
+    page.needsUpdate = true;
     if (!line) return;
     const limit = Math.min(300,width-24), words = line.text.split(' ');
     const wrap = width => {
@@ -81,21 +80,11 @@ export function createSpeech(screen, announce) {
       line = null;
       draw();
     },
+    /* The size of the picture in pixels, and the first free row below the button in the corner */
     resize(columns, lines, clearance) {
-      screen.hidden = !!columns;
-      if (screen.hidden) {
-        width = columns;
-        height = lines;
-        topMargin = Math.max(FOOT,clearance);
-      } else {
-        const ratio = devicePixelRatio || 1;
-        const scale = Math.max(1,Math.round(Math.min(innerHeight/330,innerWidth/190)*ratio))/ratio;
-        width = screen.width = Math.floor(innerWidth/scale);
-        height = screen.height = Math.floor(innerHeight/scale);
-        topMargin = width < 260 ? 36 : FOOT;
-        screen.style.width = width*scale + 'px';
-        screen.style.height = height*scale + 'px';
-      }
+      width = columns;
+      height = lines;
+      topMargin = Math.max(FOOT,clearance);
       draw();
     },
     update(dt) {

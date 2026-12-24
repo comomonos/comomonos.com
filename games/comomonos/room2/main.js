@@ -34,7 +34,7 @@ async function start() {
 
   const games = await listExperiments();
   const [room, courier, results] = await Promise.all([
-    createRoom(games.length), createCourier(), Promise.allSettled(games.map(async (game,i) => {
+    createRoom(games.length,SCALE), createCourier(), Promise.allSettled(games.map(async (game,i) => {
       const item = await createConsole(game,i);
       dos.report((game.rom?.split('/').pop() || game.slug).toUpperCase(),'OK');
       return item;
@@ -46,7 +46,7 @@ async function start() {
   const sound = createSound();
   await document.fonts.load('18.67px Jersey');
   const caption = document.querySelector('#caption');
-  const speech = createSpeech(document.querySelector('#speech'),text => { caption.textContent = text; });
+  const speech = createSpeech(text => { caption.textContent = text; });
   /* Each list plays in order. The last remark about a thing has to be a while ago. */
   const said = new Map();
   let hush = 0; // The boss gets a remark before everything else.
@@ -102,16 +102,25 @@ async function start() {
     addThing('Play ' + game.title,
       new THREE.Vector3(slot.x,0,slot.z).addScaledVector(forward,64),
       [w,h,20],center,slot.turn,() => open(item),item.body);
+    interactive.at(-1).item = item;
   });
   addThing('Mix the colors',new THREE.Vector3(room.table.x-30,0,room.table.z-22),[34,56,34],
     new THREE.Vector3(room.table.x,28,room.table.z),0,mix,room.flask);
+  {
+    const {x, y, z} = room.watch.monitor.position;
+    addThing('Watch the camera',new THREE.Vector3(x-42,0,z-24),[48,40,34],new THREE.Vector3(x,y+19,z-2),0,() => open(room.watch));
+    interactive.at(-1).item = room.watch;
+  }
+  addThing('Switch the lights',new THREE.Vector3(room.lever.x,0,room.lever.z-32),[24,34,14],room.lever,0,() => sound.play('click',room.switchLamps()));
   const computer = createComputer(room.desk,SCALE,(...options) => sound.play('beep',...options),text => { caption.textContent = text; });
   {
     const {x, y, z} = computer.body.getWorldPosition(new THREE.Vector3());
     addThing('Use the PC',new THREE.Vector3(x,0,z-34),[62,50,34],new THREE.Vector3(x,y,z+12),0,() => open(computer));
+    interactive.at(-1).item = computer;
   }
   addThing('Back to the website',new THREE.Vector3(room.ladder.x+16,0,room.ladder.z),[24,bounds.height,30],
     new THREE.Vector3(room.ladder.x,bounds.height/2,room.ladder.z),0,leave);
+  interactive.at(-1).reach = 20; // Nobody should leave while reaching for the switch beside the ladder.
 
   room.bake();
 
@@ -138,7 +147,7 @@ async function start() {
   function open(item) {
     if (active || leaving) return;
     const {game} = item;
-    if (item !== computer && !item.playable) {
+    if (!item.sit && !item.playable) {
       location.assign(game.url || game.itch);
       return;
     }
@@ -151,11 +160,10 @@ async function start() {
     active = item;
     input.clear();
     armed = false;
-    const thing = interactive.at(item === computer ? -2 : consoles.indexOf(item));
-    walk = {to:thing.spot, stuck:0};
+    walk = {to:interactive.find(thing => thing.item === item).spot, stuck:0};
     back.setAttribute('aria-label','Back to Room 2');
     status.textContent = '';
-    if (item === computer) return computer.sit();
+    if (item.sit) return item.sit();
     if (loaded === item) return;
     machine?.destroy();
     loaded?.showCover();
@@ -189,12 +197,10 @@ async function start() {
     if (!active) return;
     left = loaded === active;
     active.press(new Set());
-    if (active === computer) {
-      computer.stand();
-      if (computer.disk.formatted && !computer.disk.told) setTimeout(confess,1500);
-    }
+    active.stand?.();
+    if (active === computer && computer.disk.formatted && !computer.disk.told) setTimeout(confess,1500);
     machine?.flush();
-    if (active !== computer && loaded !== active) {
+    if (!active.sit && loaded !== active) {
       abort?.abort();
       request++;
     }
@@ -285,6 +291,7 @@ async function start() {
 
   function setStyle(psx) {
     pc.value = psx ? 0 : 1;
+    document.documentElement.dataset.graphics = psx ? 'psx' : 'pc';
     room.setStyle(psx);
     for (const item of consoles) item.setStyle(psx);
     resize();
@@ -297,8 +304,8 @@ async function start() {
   const raycaster = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const fingers = new Map();
   function aim(event) {
-    const rect = view.getBoundingClientRect();
-    const point = new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+    // The picture is always in the middle of the window.
+    const point = new THREE.Vector2((event.clientX*2-innerWidth)/shown.width,(innerHeight-event.clientY*2)/shown.height);
     if (pixel === 0 && !aimThroughGlass(point)) return false;
     raycaster.setFromCamera(point,camera);
     return true;
@@ -379,7 +386,7 @@ async function start() {
   view.addEventListener('contextmenu',event => event.preventDefault());
 
   const nearest = () => interactive.map(thing => ({thing, gap:Math.hypot(thing.spot.x-position.x,thing.spot.z-position.z)}))
-    .filter(({gap}) => gap < REACH).sort((a,b) => a.gap-b.gap)[0]?.thing;
+    .filter(({thing, gap}) => gap < (thing.reach || REACH)).sort((a,b) => a.gap-b.gap)[0]?.thing;
   addEventListener('keydown',event => {
     if (event.code === 'Escape' && active) return close();
     if (event.code === 'KeyV' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) return toggleStyle();
@@ -400,7 +407,7 @@ async function start() {
     const middle = item.body.localToWorld(item.toLocal(x+w/2,y+h/2));
     const normal = new THREE.Vector3(0,0,1).transformDirection(item.body.matrixWorld);
     const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-    const distance = Math.max(h/2/slope,w/2/slope/camera.aspect)*SCALE*(whole ? 1.03 : 1.12);
+    const distance = Math.max(h/2/slope,w/2/slope/camera.aspect)*SCALE*(item.margin || (whole ? 1.03 : 1.12));
     goal.position.copy(middle).addScaledVector(normal,distance);
     // The keyboard of a phone covers the lower part of the page.
     const covered = item === computer && window.visualViewport ? innerHeight-visualViewport.height*visualViewport.scale : 0;
@@ -434,8 +441,9 @@ async function start() {
       const angle = !pc.value && shot.psx ? shot.psx : shot;
       const [x,y,z] = angle.look;
       goal.position.set(...angle.from);
-      // The lower PSX camera has to tilt down when the courier walks towards the desk.
-      const weight = angle === shot ? .5 : .5+.45*THREE.MathUtils.smoothstep(position.z,bounds.z-145,bounds.z-90);
+      // The low cameras in the middle have to tilt down when the courier walks towards the desk.
+      const near = shot.psx ? THREE.MathUtils.smoothstep(position.z,bounds.z-145,bounds.z-90) : 0;
+      const weight = Math.max(.5+.45*near,innerHeight > innerWidth ? .8 : 0); // An upright phone sees little to the sides.
       goal.lookAt(THREE.MathUtils.lerp(x,position.x,weight),THREE.MathUtils.lerp(y,position.y+34,weight),THREE.MathUtils.lerp(z,position.z,weight));
       goal.rotateZ(angle.roll);
       return;
@@ -452,52 +460,60 @@ async function start() {
   }
   const picture = createPicture(renderer,scene,camera,speech.page);
   let pixel, lastFrame;
+  const shown = {width:1, height:1}; // size of the picture without the case of the monitor
   function resize() {
     pixel = null;
     lastFrame = -1;
     setResolution();
-    if (pc.value) speech.resize();
   }
   addEventListener('resize',resize);
   setStyle(options.get('style') !== 'pc');
-  /* Open the 4:3 picture out to the full window on the way to a device. In portrait, give the room
-     320 lines and keep the width of the phone. The PC keeps its tall VGA pixels. */
+  /* Open the 4:3 picture out to the full window on the way to a device. In portrait, the room fits the width of the phone.
+     The PC has 200 rows of tall VGA pixels, and the case of its monitor stands beside the picture. */
   function setResolution() {
-    const portrait = innerHeight > innerWidth;
-    const lines = portrait ? 320 : 240;
-    const framed = !pc.value && !portrait;
-    const roomWidth = framed ? Math.min(innerWidth,innerHeight*4/3) : innerWidth;
-    const roomHeight = framed ? Math.min(innerHeight,innerWidth*.75) : innerHeight;
-    const coarse = Math.round(pc.value ? Math.max(innerHeight,innerWidth*.6)/200 : roomHeight/lines);
-    // The picture sharpens in whole steps, from the room grid (0 for PSX) to full resolution (-1).
-    let next = Math.max(1,Math.round(THREE.MathUtils.lerp(coarse,1,blend)));
+    const portrait = innerHeight > innerWidth, vga = !!pc.value;
+    const lines = vga ? portrait ? 270 : 200 : portrait ? 320 : 240;
+    // Both looks share one rectangle, so the room keeps its size when the player switches.
+    const roomWidth = portrait ? innerWidth : Math.min(innerWidth,innerHeight*4/3);
+    const roomHeight = portrait ? innerHeight : Math.min(innerHeight,innerWidth*.75);
+    // The picture sharpens in whole steps, from the room grid (0) to full resolution (-1).
+    let next = Math.max(1,Math.round(THREE.MathUtils.lerp(roomHeight/lines,1,blend)));
     if (blend > .98) next = -1;
-    else if (!pc.value && blend === 0) next = 0;
+    else if (blend === 0) next = 0;
     const zoom = next < 0 ? 1 : blend;
-    const width = THREE.MathUtils.lerp(roomWidth,innerWidth,zoom);
-    const height = THREE.MathUtils.lerp(roomHeight,innerHeight,zoom);
+    const width = shown.width = THREE.MathUtils.lerp(roomWidth,innerWidth,zoom);
+    const height = shown.height = THREE.MathUtils.lerp(roomHeight,innerHeight,zoom);
     camera.aspect = width/height;
     // A portrait phone keeps at least 44 degrees across.
-    const fov = pc.value ? FOV : THREE.MathUtils.lerp(53,FOV,zoom);
+    const fov = THREE.MathUtils.lerp(53,FOV,zoom);
     camera.fov = Math.max(fov,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))/camera.aspect)));
     camera.updateProjectionMatrix();
-    document.body.style.setProperty('--picture-width',width+'px');
-    document.body.style.setProperty('--picture-height',height+'px');
-    if (next === pixel) return;
-    pixel = next;
-    view.style.imageRendering = next === 0 ? 'auto' : 'pixelated';
-    if (next === 0) {
-      // Limit the cost on high-density screens. Only the glass needs more pixels than the native image.
-      const ratio = Math.min(devicePixelRatio,6*lines/height);
-      renderer.setDrawingBufferSize(Math.round(width*ratio),Math.round(height*ratio),1);
-      const columns = Math.round(lines*camera.aspect);
-      picture.resize(columns,lines,true);
-      const clearance = Math.ceil((back.getBoundingClientRect().bottom+4)*lines/height);
-      speech.resize(columns,lines,clearance);
-    } else {
-      renderer.setDrawingBufferSize(width,pc.value && next > 1 ? height/1.2 : height,next < 0 ? Math.min(2,devicePixelRatio) : 1/next);
-      picture.resize(view.width,view.height,false);
+    // The case of the monitor needs the whole window.
+    const canvasWidth = vga ? innerWidth : width, canvasHeight = vga ? innerHeight : height;
+    document.body.style.setProperty('--picture-width',canvasWidth+'px');
+    document.body.style.setProperty('--picture-height',canvasHeight+'px');
+    if (next !== pixel) {
+      pixel = next;
+      view.style.imageRendering = next === 0 || (vga && next > 0) ? 'auto' : 'pixelated';
+      const tall = vga ? 1.2 : 1; // The pixels of 320 x 200 on a 4:3 monitor were taller than wide.
+      if (next === 0 || (vga && next > 0)) {
+        // Limit the cost on high-density screens. Only the glass needs more pixels than the native image.
+        const ratio = Math.min(devicePixelRatio,(vga ? 7 : 6)*lines/roomHeight);
+        renderer.setDrawingBufferSize(Math.round(canvasWidth*ratio),Math.round(canvasHeight*ratio),1);
+      }
+      if (next === 0) {
+        const columns = Math.round(lines*camera.aspect*tall);
+        picture.resize(columns,lines,vga ? 'monitor' : 'tv');
+        const clearance = Math.ceil((back.getBoundingClientRect().bottom+4-(innerHeight-height)/2)*lines/height);
+        speech.resize(columns,lines,clearance);
+      } else if (vga && next > 0) {
+        picture.resize(Math.round(width/next),Math.round(height/next/tall),'monitor',false);
+      } else {
+        renderer.setDrawingBufferSize(width,height,next < 0 ? Math.min(2,devicePixelRatio) : 1/next);
+        picture.resize(view.width,view.height);
+      }
     }
+    picture.place(width/canvasWidth,height/canvasHeight,1-zoom);
   }
 
   const hatch = new THREE.Vector3(room.ladder.x,bounds.height,room.ladder.z);
@@ -607,7 +623,8 @@ async function start() {
         }
       } else if (clock.time-noticedAt > .8 && item) {
         remark(item.game.slug,lines.consoles[item.game.slug] || lines.consoles.other,120);
-      } else if (clock.time-noticedAt > .8 && thingNear === interactive.at(-1)) remark('ladder',lines.ladder,120);
+      } else if (clock.time-noticedAt > .8 && thingNear?.item === room.watch) remark('camera',lines.camera,45);
+      else if (clock.time-noticedAt > .8 && thingNear === interactive.at(-1)) remark('ladder',lines.ladder,120);
       else if (close(room.crab) < 30) remark('crab',lines.crab,150);
       else if (close(room.gopher) < 45) remark('gopher',lines.gopher,150);
       else if (clock.time-idleSince > 16) remark('idle',lines.idle,16);
@@ -678,7 +695,10 @@ async function start() {
     speech.update(dt);
     // Two pictures per courier pose. Keep input, camera travel and the emulator at their usual rates.
     const frame = Math.floor(clock.time*30);
-    if (pixel !== 0 || frame !== lastFrame) picture.render();
+    if (pixel !== 0 || frame !== lastFrame) {
+      room.prepare(renderer,camera,pixel === -1);
+      picture.render();
+    }
     lastFrame = pixel === 0 ? frame : -1;
   }
   document.documentElement.dataset.renderer = renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl';

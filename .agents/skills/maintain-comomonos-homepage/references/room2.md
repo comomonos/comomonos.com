@@ -22,23 +22,59 @@ emulator of the website, so a new experiment appears there without a change.
 
 ## PC and PSX graphics
 
-- The room starts in PSX mode. Keep `?style=psx` and `?style=console` working. Use `?style=pc` for the original
-  tall VGA pixels, 256-colour palette and nine courier poses per second. V and controller Select switch in place.
-  Keep both modes free of graphics indicators, mode buttons and shortcut hints.
-- `speech.js` draws dialogue on a 320 × 320 texture page in PSX mode. Sample the active room rectangle from its
-  top left before dithering and the CRT pass. The PC uses the finer overlay. Keep `#caption` live in both modes.
-- In `main.js` the PSX picture runs at up to 30 frames per second with 15 courier poses. Landscape uses 320 × 240
-  centred at 4:3. Portrait uses 320 lines and fits the width. Opening a device expands to the full window,
-  restores sharp pixels and hands input to it.
-- `createPicture()` lights and dithers the native frame before `tube()` draws the PSX picture at display resolution,
-  capped at six output rows per source line. Scanlines and RGB stripes fade at low pixel densities. Keep the beam,
-  glow and glass after the RGB555 conversion and bypass the tube for PC graphics and close-ups.
-- Aim relative to the canvas rectangle. `aimThroughGlass()` and `tube()` share the curvature and rounded corners.
-  Check taps near each edge, rejection of black corners, and the return from a device on both renderers.
-- On the first switch to PSX, `room.js` builds and lights the shell in `lab.js`. It shares the PC room's bounds, devices
-  and collision surfaces. Keep the right light shaft in sync with the flickering tube. The floor uses a 256 × 256
+- The room starts in PSX mode. Keep `?style=psx` and `?style=console` working. `?style=pc` starts with the PC. V and
+  controller Select switch in place. Keep both modes free of graphics indicators, mode buttons and shortcut hints.
+  `data-graphics` on the root element names the mode for the browser checks.
+- `speech.js` draws dialogue on a 320 × 320 texture page, one texel for each pixel of the room. Sample the active room
+  rectangle from its top left before the colour reduction and the pass for the screen. Keep `#caption` live in both modes.
+- In `main.js` the room runs at up to 30 frames per second, with 15 courier poses for the PSX and nine for the PC. In
+  landscape the picture is centred at 4:3: 320 × 240 for the PSX and 320 × 200 tall VGA pixels for the PC. Portrait fits
+  the width with 320 or 270 lines. Both looks share one rectangle: switching must not resize the picture. Opening a device expands to the full window, restores sharp pixels and hands input to it.
+- `createPicture()` lights and reduces the native frame before `tube()` or `monitor()` draws it at display resolution,
+  capped at six or seven output rows per source line. Fine patterns fade at low pixel densities. Keep the beam, glow and
+  glass after the colour reduction and bypass both screens in front of a device.
+- Aim relative to `shown`, the size of the picture in the middle of the window. `aimThroughGlass()` shares the curvature
+  and rounded corners in `TV` and `MONITOR` with the shaders. Check taps near each edge, rejection of black corners and of
+  the case, and the return from a device on both renderers.
+
+- Baked light has one attribute for each entry of `CIRCUITS` in `retro.js`: what always glows, the lamps on the switch and
+  the lamp with the loose contact. Give a new lamp the circuit `mains` in `shine()` and hide its glow in `lamps`, both in
+  `room.js`. The room starts in the dark, and the switch works in
+  both modes. With reduced motion the lamps light without a blink.
+- `watch.js` films the cabin above at 128 × 96, five times per second, and only while its monitor is in view. The small
+  picture shows one monkey after the other.
+- The monitor opens like a console. Its large picture looks the same in both modes: a game of 1996 made of sectors and
+  sprites, at 320 × 200 with its own palette. The camera looks down by sliding its picture so that walls stay upright. The
+  direction keys, a finger or the mouse turn it.
+- `cabin.js` is a scene of its own: the treehouse as a level of 1996, not a copy of the art of the adventure. Walls stand at
+  angles, light falls in hard grey steps, and `floorLight()` paints pools and shadows with straight edges. Keep the troop,
+  their things and their places as in `comomonos/comomonos`.
+- `cabin-art.js` paints its textures in code. Keep them small, dirty and lit from the upper left, with about two units for
+  each texel. Finer textures turn into noise at 320 × 200.
+- `troop.js` models the four monkeys in code and renders them once into a page of flat sprites, four frames each. `cabin.js`
+  adds the dark outline. With reduced motion the cabin holds still.
+
+### The PC
+
+- `monitor()` draws the whole window: the glass, the slope of the case that catches the light of the picture, a narrow plastic
+  front, and darkness beside it. Keep the light of the picture on the slope and free of shapes. VGA doubled its 200 rows, so each row has two scanlines from
+  about five display pixels per row, and one below that to avoid moiré. The monitor stays on during the way to a device
+  while `power` fades the effects and the case leaves the window.
+- On the first switch to the PC, `room.js` builds `cellar.js`. Its bounds match `lab.js`. `bake()` gives the shell light
+  with shadows every `STEP` units. Add the box of a new solid to `blocks` in `room.js`, or it casts no shadow.
+- `reflect()` renders the room upside down at 160 × 100 for the puddles, before each picture and not in front of a device.
+  The water samples it in screen space. The water only slides its rows and has one
+  strength. The rings of the drops are polygons.
+- With reduced motion, `update()` in `cellar.js` holds the water, drops, steam and plinth lights still.
+- Keep to what a PC game of the time could do: 256 colours, nearest texels, light in the vertices, sprites and additive
+  polygons. The palette has 16 ramps of 16 shades in `retro.js`.
+
+### The PSX
+
+- On the first switch to PSX, `room.js` builds and lights the shell in `lab.js`. It shares the bounds, devices and
+  collision surfaces of the PC. Keep the right light shaft in sync with the flickering tube. The floor uses a 256 × 256
   texture page and two triangles per 60-unit plate so the painted lines visibly bend when the camera moves.
-- The central shot has a lower PSX camera that follows the courier towards the desk. The wider field of view blends
+- The central shot has a lower PSX camera. Both central cameras follow the courier towards the desk. The wider field of view blends
   back to the device camera's angle during close-ups. Keep the handhelds and the 02 sign visible on arrival.
 - `courier.js` stores the PC sprite samples with `findMiddles()` before mapping the painted face, uniform and parcel
   onto the PSX model. Both sets of coordinates refer to the same texture page for each blink state.

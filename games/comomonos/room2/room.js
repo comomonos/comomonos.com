@@ -1,37 +1,21 @@
 import * as THREE from 'three';
 import { WIDTH as DESK_WIDTH, DEPTH as DESK_DEPTH, createDesk } from './desk.js';
+import { createCellar } from './cellar.js';
 import { createLab } from './lab.js';
 import { canvas, crop, extrude, filter, loadImage, texture } from './pixels.js';
-import { bakeLight, flicker, lightAt, pc, retro } from './retro.js';
+import { bakeLight, flicker, lightAt, mains, pc, retro } from './retro.js';
+import { createWatch } from './watch.js';
 
 export const WIDTH = 600, HEIGHT = 172;
 const FIRST = 3;      // consoles on the back wall
 const SPACING = 124;  // between two consoles on a side wall
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TEAL = '#63e6c4';
 const DESK_X = -6;
 
 const CELL = 28;      // Target face size for corner lighting. The lab floor uses larger faces for visible warp.
 function random(seed) {
   return () => (seed = seed * 16807 % 2147483647) / 2147483647;
-}
-
-function floorArt() {
-  const out = canvas(160,160), ctx = out.getContext('2d'), rnd = random(7);
-  for (let y=0; y<4; y++) for (let x=0; x<4; x++) {
-    ctx.fillStyle = ['#1f1d38','#211f3c','#1d1b34','#232140'][Math.floor(rnd()*4)];
-    ctx.fillRect(x*40,y*40,40,40);
-    ctx.fillStyle = '#2d2b4d';
-    ctx.fillRect(x*40+1,y*40+1,38,1);
-    ctx.fillRect(x*40+1,y*40+1,1,38);
-    ctx.fillStyle = '#100f20';
-    ctx.fillRect(x*40,y*40,40,1);
-    ctx.fillRect(x*40,y*40,1,40);
-    for (let i=0; i<7; i++) {
-      ctx.fillStyle = rnd() > .5 ? '#282647' : '#181630';
-      ctx.fillRect(x*40+3+Math.floor(rnd()*32),y*40+3+Math.floor(rnd()*34),1+Math.floor(rnd()*4),1);
-    }
-  }
-  return out;
 }
 
 /* The picture has too few colours for a smooth fade, so the dither of the whole picture draws the dots. */
@@ -43,7 +27,7 @@ function haloArt() {
   return out;
 }
 
-export async function createRoom(count) {
+export async function createRoom(count, scale) {
   const [desk, bricks, lab, boss, switches, crabSheet, gopherSheet, icons] = await Promise.all(
     [createDesk(), ...['bricks','lab','boss','switches','crab','gopher'].map(name => loadImage('/assets/rooms/' + name + '.png')),
       fetch('/assets/icons.svg').then(response => response.text())]);
@@ -61,33 +45,15 @@ export async function createRoom(count) {
   };
   const cells = size => Math.max(1,Math.round(size/CELL));
   const lights = [];
-  const shine = (color, power, radius, x, y, z, loose, psx) =>
-    lights.push({color:new THREE.Color(color), power, radius, position:new THREE.Vector3(x,y,z), loose, psx});
-  /* `tile` is the size of the repeated texture. */
-  function plane(width, height, material, tile) {
-    const geometry = new THREE.PlaneGeometry(width,height,cells(width),cells(height));
-    const uv = geometry.attributes.uv;
-    if (tile) for (let i=0; i<uv.count; i++) uv.setXY(i,uv.getX(i)*width/tile[0],uv.getY(i)*height/tile[1]);
-    return new THREE.Mesh(geometry,material);
-  }
+  const shine = (color, power, radius, x, y, z, circuit, psx) =>
+    lights.push({color:new THREE.Color(color), power, radius, position:new THREE.Vector3(x,y,z), circuit, psx});
   const box = (w, h, d, material) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d,cells(w),cells(h),cells(d)),
     typeof material === 'string' ? retro({color:material}) : material);
   const block = (x, z, w, d) => colliders.push([x-w/2,z-d/2,x+w/2,z+d/2]);
 
-  // Shell of the room
-  const floor = plane(WIDTH,depth,retro({map:texture(floorArt(),true)}),[160,160]);
-  floor.material.base.setScalar(2.4);
-  floor.rotation.x = -Math.PI/2;
-  scene.add(floor);
-  const ceiling = plane(WIDTH,depth,retro({color:'#3a2f4c'}));
-  ceiling.rotation.x = Math.PI/2;
-  ceiling.position.y = HEIGHT;
-  scene.add(ceiling);
-  const brick = retro({map:texture(crop(bricks),true), color:'#ffffff'});
-  brick.base.setScalar(2.6); // The art is already dark.
-  const shell = [floor,ceiling], stands = [];
+  // The skirting. The floor, the walls and the ceiling are in cellar.js for the PC and in lab.js for the PSX.
+  const stands = [];
   for (const [length,x,z,turn] of [[WIDTH,0,-z1,0],[WIDTH,0,z1,Math.PI],[depth,-x1,0,Math.PI/2],[depth,x1,0,-Math.PI/2]]) {
-    shell.push(add(plane(length,HEIGHT,brick,[160,120]),x,HEIGHT/2,z,turn));
     add(box(length,7,3,'#5a4a68'),x+Math.sin(turn)*1.5,3.5,z+Math.cos(turn)*1.5,turn);
   }
 
@@ -166,7 +132,16 @@ export async function createRoom(count) {
   }
   block(-232,-z1+10,96,24);
 
-  // Lamps
+  // Lamps. The room starts in the dark, and the light of the switch invites the player to find it. The lamps need a
+  // moment to start, as fluorescent tubes do.
+  let lit = false, since = -9, now = 0;
+  const lamps = []; // what glows while the lamps are on
+  updates.push(time => {
+    now = time;
+    const age = time-since, on = lit && (calm.matches || age > .55 || (age > .1 && age < .2));
+    mains.value = on ? 1 : 0;
+    for (const show of lamps) show(on);
+  });
   const halo = texture(haloArt());
   const addHalo = (color, size, x, y, z, opacity = .3) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:halo, color, opacity, transparent:true,
@@ -182,21 +157,49 @@ export async function createRoom(count) {
     add(new THREE.Mesh(new THREE.BoxGeometry(32,2,4),tube),x,138.4,-12);
     for (const dx of [-14,14]) add(box(1,HEIGHT-142,1,'#2a2440'),x+dx,(HEIGHT+142)/2,-12);
     // Narrow the pools of light on the steel deck, leaving a dark strip between them.
-    shine('#7ae8d8',5.2,300,x,128,-12,!!i,{power:11,radius:207});
+    shine('#7ae8d8',5.2,300,x,128,-12,i ? 'loose' : 'mains',{power:11,radius:207});
     const glow = addHalo('#3fb8b4',72,x,137,-6);
-    if (i) updates.push(time => {
-      const off = time % 9 > 8.2 && Math.floor(time*20) % 3 !== 0;
-      flicker.value = off ? .25 : 1;
-      if (psxLab) psxLab.loose.visible = !off;
-      tube.base.set(off ? '#3f7f7c' : '#c8fff4');
-      glow.visible = !off;
+    lamps.push(on => {
+      const weak = i && now % 9 > 8.2 && Math.floor(now*20) % 3 !== 0;
+      if (i) flicker.value = !on ? 0 : weak ? .25 : 1;
+      for (const shell of [lab3d,cellar]) if (shell) shell[i ? 'loose' : 'steady'].visible = on && !weak;
+      tube.base.set(!on ? '#2a4a50' : weak ? '#3f7f7c' : '#c8fff4');
+      glow.visible = on && !weak;
     });
   }
   // A bare bulb warms the corner of the crate.
   add(box(1,34,1,'#1a1428'),176,HEIGHT-17,z1-84);
-  add(new THREE.Mesh(new THREE.OctahedronGeometry(3.5),retro({color:'#ffd890', light:'none'})),176,HEIGHT-37,z1-84);
-  addHalo('#c8702c',60,176,HEIGHT-37,z1-84);
-  shine('#ff9a3c',3.2,210,176,HEIGHT-46,z1-84);
+  const bulb = retro({color:'#ffd890', light:'none'});
+  add(new THREE.Mesh(new THREE.OctahedronGeometry(3.5),bulb),176,HEIGHT-37,z1-84);
+  const warmth = addHalo('#c8702c',60,176,HEIGHT-37,z1-84);
+  shine('#ff9a3c',3.2,210,176,HEIGHT-46,z1-84,'mains');
+  lamps.push(on => {
+    bulb.base.set(on ? '#ffd890' : '#4a3a3c');
+    warmth.visible = on;
+  });
+
+  // The switch, on the wall between the ladder and the desk. Its neon light shows the way in the dark.
+  const lever = new THREE.Vector3(-108,52,z1-3), handle = box(3,8,4,'#c8463c');
+  pipe([lever.x,lever.y,z1-2],[lever.x,HEIGHT,z1-2],1.2);
+  add(box(13,18,4,'#8d86b8'),lever.x,lever.y,lever.z+1);
+  add(box(5,11,1,'#1a1626'),lever.x,lever.y+1.5,lever.z-1.4);
+  add(handle,lever.x,lever.y,lever.z-3);
+  const neon = retro({color:'#ff9a3c', light:'none'});
+  add(new THREE.Mesh(new THREE.BoxGeometry(2.5,2,1),neon),lever.x,lever.y-6.5,lever.z-1.4);
+  const ember = addHalo('#ff7a2c',22,lever.x,lever.y-6.5,lever.z-3,.5);
+  lamps.push(() => {
+    handle.position.y = lever.y+(lit ? 4 : -1);
+    handle.rotation.x = lit ? .5 : -.5;
+    neon.base.set(lit ? '#5a2c1c' : '#ff9a3c');
+    ember.visible = !lit;
+  });
+
+  // The monitor of the security camera in the cabin above, on the wall behind the crate and away from the games
+  const watch = createWatch(scene,scale);
+  watch.monitor.position.set(158,74,z1-18);
+  watch.monitor.rotation.y = Math.PI;
+  add(box(24,3,20,'#4a4468'),158,72.5,z1-10);
+  for (const dx of [-9,9]) add(box(2,12,2,'#4a4468'),158+dx,66,z1-2);
   shine('#ff7a3c',1.6,130,-232,70,-z1+70);
 
   /* The light that a console throws on the wall behind it */
@@ -250,11 +253,12 @@ export async function createRoom(count) {
   addHalo('#d08030',58,lamp.x,lamp.y-3,lamp.z-3,.4);
 
   // Moving objects take one light for the whole body and stand on a dark spot instead of a real shadow.
-  const ambient = new THREE.Color('#56467a');
+  const ambient = new THREE.Color('#56467a'), around = new THREE.Color();
   let psxLights;
   function tint(material, at) {
     const point = new THREE.Vector3(at.x,at.y+30,at.z);
-    const light = lightAt(pc.value ? lights : psxLights,point,null,material.tint).add(ambient);
+    const on = (pc.value ? lights : psxLights).filter(({circuit}) => !circuit || mains.value);
+    const light = lightAt(on,point,null,material.tint).add(around.copy(ambient).multiplyScalar(mains.value ? 1 : .5));
     // A strong lamp colour would turn the yellow of the parcel box green.
     light.lerp(new THREE.Color().setScalar((light.r+light.g+light.b)/3),.55);
   }
@@ -337,9 +341,6 @@ export async function createRoom(count) {
   const plinthTop = retro({color:'#7a6e94'}), plinthSide = retro({color:'#564a72'});
   function plinth({x, z, turn}, width) {
     add(box(width,12,24,[plinthSide,plinthSide,plinthTop,plinthSide,plinthSide,plinthSide]),x,6,z,turn);
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(width-8,1),retro({color:'#3fd0c0', light:'none'}));
-    add(strip,x+Math.sin(turn)*13,8,z+Math.cos(turn)*13,turn);
-    shell.push(strip);
     stands.push({x,z,turn,width});
     block(x,z,turn ? 26 : width,turn ? width : 26);
   }
@@ -349,13 +350,13 @@ export async function createRoom(count) {
     {area:[-x1,0,-70,z1], from:[34,26,2], look:[-176,62,z1-76], roll:.05},
     {area:[-x1,-z1,-70,0], from:[-54,146,z1-74], look:[-196,34,-z1+82], roll:0},
     {area:[-84,z1-104,84,z1], from:[-58,58,z1-214], look:[-2,52,z1-20], roll:-.04},
-    {area:[-70,10,70,z1-104], from:[50,136,z1-34], look:[0,40,-10], roll:0,
+    {area:[-70,10,70,z1-104], from:[52,112,z1-26], look:[-8,56,-44], roll:0,
       psx:{from:[56,100,z1-34], look:[-12,63,-42], roll:-.035}},
     {area:[-70,-z1,70,10], from:[-108,20,64], look:[26,60,-z1+24], roll:-.06},
     {area:[70,0,x1,z1], from:[44,132,-z1+66], look:[190,26,z1-66], roll:0},
-    {area:[70,-z1,x1,0], from:[92,22,62], look:[232,58,-z1+34], roll:.07}
+    {area:[70,-z1,x1,0], from:[40,24,92], look:[232,58,-z1+34], roll:.07}
   ];
-  let psxLab;
+  let lab3d, cellar;
   const room = {
     crab:crab.mesh.position, gopher:gopher.mesh.position,
     scene, colliders, shots, tint, shadow, bang() {}, scurry() {}, ladder, table, flask, desk, slot, plinth, wallGlow,
@@ -363,14 +364,35 @@ export async function createRoom(count) {
     /* Call this once, after the consoles are in place. */
     bake() { bakeLight(scene,lights,ambient); },
     setStyle(psx) {
-      if (psx && !psxLab) {
-        psxLab = createLab(WIDTH,HEIGHT,depth,stands);
+      if (psx && !lab3d) {
+        lab3d = createLab(WIDTH,HEIGHT,depth,stands);
         psxLights = lights.map(light => light.psx ? {...light,...light.psx} : light);
-        bakeLight(psxLab.group,psxLights,new THREE.Color('#303055'));
-        scene.add(psxLab.group);
+        bakeLight(lab3d.group,psxLights,new THREE.Color('#303055'));
+        scene.add(lab3d.group);
       }
-      if (psxLab) psxLab.group.visible = psx;
-      for (const mesh of shell) mesh.visible = !psx;
+      if (lab3d) lab3d.group.visible = psx;
+      if (!psx && !cellar) {
+        // [x0, y0, z0, x1, y1, z1] of everything that casts a shadow
+        const blocks = [[227,0,-z1,277,98,-z1+36],[-280,0,-z1,-188,116,-z1+19],[table.x-16,0,table.z-16,table.x+16,32,table.z+16],
+          [DESK_X-DESK_WIDTH/2,30,z1-DESK_DEPTH,DESK_X+DESK_WIDTH/2,34,z1],
+          ...stands.map(({x,z,turn,width}) => turn ? [x-12,0,z-width/2,x+12,12,z+width/2] : [x-width/2,0,z-12,x+width/2,12,z+12])];
+        cellar = createCellar({width:WIDTH, height:HEIGHT, depth, stands, blocks, lights, bricks:crop(bricks), halo, hatch:hatch.position});
+        updates.push(time => { if (cellar.group.visible) cellar.update(time); });
+        scene.add(cellar.group);
+      }
+      if (cellar) cellar.group.visible = !psx;
+    },
+    lever, watch,
+    /* Returns whether the lamps are on now. */
+    switchLamps() {
+      lit = !lit;
+      since = now;
+      return lit;
+    },
+    /* Draws the security picture and the reflections for the next picture. A close-up has no water in it. */
+    prepare(renderer, camera, close) {
+      watch.film(renderer,camera,now);
+      if (!close && cellar?.group.visible) cellar.reflect(renderer,scene,camera);
     },
     update(time, dt, courier, yaw) { for (const run of updates) run(time,dt,courier,yaw); }
   };
