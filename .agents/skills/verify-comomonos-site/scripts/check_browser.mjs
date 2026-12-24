@@ -3,6 +3,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {withBrowser} from './browser.mjs';
+import {checkRoom2} from '../../maintain-comomonos-homepage/scripts/check_room2.mjs';
 import {checkPlayer} from '../../maintain-comomonos-player/scripts/check_browser.mjs';
 import {checkAdventure} from '../../maintain-comomonos-crt/scripts/check_browser.mjs';
 
@@ -43,4 +44,5 @@ await withBrowser(async browser => {
   const controls = {...browser, go:navigate};
   await checkPlayer(controls);
   await checkAdventure(controls);
+  await checkRoom2(controls);
 }, root);

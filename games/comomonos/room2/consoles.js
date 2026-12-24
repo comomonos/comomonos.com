@@ -123,9 +123,11 @@ export async function createConsole(game, index) {
   // The covers are larger than their size on screen, and nearest filtering alone breaks their lettering.
   coverMap.generateMipmaps = true;
   coverMap.minFilter = THREE.LinearMipmapLinearFilter;
-  const glass = retro({map:coverMap, light:'none', warp:false});
+  const glass = retro({map:coverMap, light:'none'});
   const [sx,sy,sw,sh] = device.screen;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(sw,sh),glass);
+  // A small fixed texture for the PSX. Reduce the lettering once, then let it shimmer with the room.
+  let smallCover;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(sw,sh,Math.ceil(sw/32),Math.ceil(sh/32)),glass);
   const place = (mesh, x, y, z) => mesh.position.set(x-width/2,height-y,z);
   place(screen,sx+sw/2,sy+sh/2,2);
   body.add(screen);
@@ -173,6 +175,14 @@ export async function createConsole(game, index) {
     color, glow: average(cover),
     playable: !!game.rom,
     toLocal: (x, y, z = 0) => new THREE.Vector3(x-width/2,height-y,z),
+    setStyle(psx) {
+      if (psx && !smallCover) {
+        const art = canvas(sw,sh);
+        art.getContext('2d').drawImage(cover,0,0,sw,sh);
+        smallCover = texture(art);
+      }
+      glass.image.value = psx ? smallCover : coverMap;
+    },
     async setColor(next) {
       this.color = next;
       const old = material.image.value;

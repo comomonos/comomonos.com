@@ -1,16 +1,17 @@
 import * as THREE from 'three';
-import { Quads, canvas, crop, loadImage, pixelsOf, texture } from './pixels.js';
+import { Quads, canvas, loadImage, texture } from './pixels.js';
 import { findMiddles, pc, retro } from './retro.js';
 
 const WIDTH = 41, HEIGHT = 60;
 const FRAMES = {front:0, back:26, side:36}; // frames of courier.png
 const VIEWS = Object.keys(FRAMES);
+const SPRITE_WIDTH = WIDTH*VIEWS.length;
 const HIP = 26, KNEE = 14, SHOULDER = 47, ELBOW = 36, NECK = 48;
 
 /* The three frames side by side. Transparent pixels take the colour of the nearest pixel in the row, because the corners
    of the model do not follow the outline of the sprite. */
 function atlas(sheet, eyesClosed) {
-  const out = canvas(WIDTH*3,HEIGHT), ctx = out.getContext('2d');
+  const page = canvas(SPRITE_WIDTH+80,HEIGHT), ctx = page.getContext('2d');
   VIEWS.forEach((name,i) => ctx.drawImage(sheet,FRAMES[name]*WIDTH,0,WIDTH,HEIGHT,i*WIDTH,0,WIDTH,HEIGHT));
   // The front view reaches around the corner of the head, so the side view must not show a second eye.
   ctx.fillStyle = '#cd8a63';
@@ -24,25 +25,108 @@ function atlas(sheet, eyesClosed) {
     ctx.fillStyle = '#6e3a34';
     if (eyesClosed) ctx.fillRect(Math.min(pupil,white),7,2,1);
   }
-  const image = pixelsOf(out), source = image.data.slice();
-  for (let y=0; y<HEIGHT; y++) for (let x=0; x<WIDTH*3; x++) {
+  const image = ctx.getImageData(0,0,SPRITE_WIDTH,HEIGHT), source = image.data.slice();
+  for (let y=0; y<HEIGHT; y++) for (let x=0; x<SPRITE_WIDTH; x++) {
     const start = Math.floor(x/WIDTH)*WIDTH;
+    const offset = column => (y*SPRITE_WIDTH+column)*4;
     for (let d=0; d<WIDTH; d++) {
-      const c = [x-d,x+d].find(at => at >= start && at < start+WIDTH && source[(y*WIDTH*3+at)*4+3] > 127);
+      const c = [x-d,x+d].find(at => at >= start && at < start+WIDTH && source[offset(at)+3] > 127);
       if (c === undefined) continue;
-      image.data.set(source.subarray((y*WIDTH*3+c)*4,(y*WIDTH*3+c)*4+4),(y*WIDTH*3+x)*4);
+      image.data.set(source.subarray(offset(c),offset(c)+4),offset(x));
       break;
     }
   }
   ctx.putImageData(image,0,0);
-  return out;
+  // Fit the painted polygon faces beside the three sprites on one texture page.
+  ctx.translate(SPRITE_WIDTH,0);
+  const rect = (color,x,y,w,h) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x,y,w,h);
+  };
+  uniform(rect);
+  portrait(rect,eyesClosed);
+  return page;
+}
+
+function uniform(rect) {
+  // Yellow delivery case. The corners wrap over the webbing. The lid has its own shipping label.
+  for (const [x,w] of [[0,32],[32,20]]) {
+    rect('#803e1f',x,0,w,32);
+    rect('#e59027',x+1,1,w-2,29);
+    rect('#ffc639',x+2,2,w-4,25);
+    rect('#ffdf56',x+3,4,w-6,13);
+    rect('#8d4a20',x,6,w,2);
+    rect('#fff391',x,1,w,2);
+    rect('#ffdc3d',x+2,28,w-4,1);
+    for (const u of [x+4,x+w-7]) {
+      rect('#452e2c',u,0,3,32);
+      rect('#745449',u,1,1,29);
+      rect('#222033',u-1,6,5,7);
+      rect('#d5b078',u-1,7,5,2);
+      rect('#ac8565',u,10,3,1);
+    }
+  }
+  rect('#c47523',0,32,32,20);
+  rect('#ffdb52',1,33,30,18);
+  for (const u of [4,25]) rect('#543d35',u,32,3,20);
+  rect('#fff2c4',10,37,12,8);
+  for (const u of [11,12,14,16,19,20]) rect('#564754',u,40,1,4);
+  // Envelope mark
+  rect('#422f34',9,12,14,10);
+  rect('#fff3bc',10,13,12,8);
+  for (let i=0; i<12; i++) rect('#74452c',10+i,18-Math.floor(Math.abs(5.5-i)*.8),1,1);
+  // Jacket with a folded collar and shoulder straps
+  rect('#213963',32,32,28,28);
+  rect('#345487',33,34,26,12);
+  rect('#101932',45,33,2,26);
+  rect('#6884aa',47,40,1,16);
+  for (const u of [35,54]) {
+    rect('#18162d',u,32,3,28);
+    rect('#bd7f38',u,33,1,24);
+    rect('#f1c96a',u,43,3,2);
+  }
+  for (let i=0; i<6; i++) {
+    rect('#c97850',40+i,32+i,12-i*2,1);
+    rect('#6786ac',38+i,33+i,3,2);
+    rect('#6786ac',51-i,33+i,3,2);
+  }
+  rect('#ffd158',48,41,5,3);
+  rect('#131932',39,46,5,5);
+  rect('#446795',39,46,5,1);
+  rect('#151423',32,56,28,4);
+  rect('#d3a360',43,56,6,3);
+}
+
+function portrait(rect, closed) {
+  // Cap, brim shadow and sideburns wrap around the three forward-facing facets.
+  rect('#622f28',52,0,24,24);
+  rect('#bd7153',54,9,20,13);
+  rect('#e29763',56,11,16,10);
+  rect('#f6b778',57,11,14,6);
+  rect('#2b2029',52,0,24,12);
+  rect('#17325a',52,0,24,10);
+  rect('#2e578a',54,1,20,7);
+  rect('#5383a8',55,1,18,2);
+  rect('#ffcd54',61,4,6,3);
+  rect('#ffe28a',60,4,8,1);
+  for (const x of [57,67]) {
+    rect('#502928',x,11,4,1);
+    if (closed) rect('#61322c',x,15,4,1);
+    else {
+      rect('#fff4da',x,12,4,4);
+      rect('#221932',x < 64 ? x+2 : x,12,2,4);
+    }
+  }
+  rect('#6c3430',61,18,6,1);
+  rect('#7c4138',67,17,1,1);
+  rect('#f6af75',62,19,4,1);
 }
 
 export async function createCourier() {
   const sheet = await loadImage('/assets/rooms/courier.png');
   const open = texture(atlas(sheet)), closed = texture(atlas(sheet,true));
-  const material = retro({map:open, light:'tint', cut:true, plainFaces:true});
-  const uv = (view, column, row) => [(VIEWS.indexOf(view)*WIDTH+Math.max(.5,Math.min(WIDTH-.5,column)))/(WIDTH*3),
+  const material = retro({map:open, light:'tint', cut:true, plainFaces:true, sortFaces:true});
+  const uv = (view, column, row) => [(VIEWS.indexOf(view)*WIDTH+Math.max(.5,Math.min(WIDTH-.5,column)))/open.image.width,
     1-Math.max(.5,Math.min(HEIGHT-.5,row))/HEIGHT];
 
   /* Joins rings into a limb. A ring is [height, centre x, centre z, radius x, radius z, row of the sprite]. Heights and
@@ -117,11 +201,36 @@ export async function createCourier() {
   model.traverse(part => {
     if (part.isMesh) findMiddles(part.geometry,part === head.children[0] ? (normal,i) => normal.getZ(i) > .5 : undefined);
   });
+  // The PC samples 'middle', already taken from the sprite. Only the textured faces use these UVs.
+  const skull = head.children[0];
+  for (const mesh of [parcel,torso,skull]) {
+    const {position,normal,uv} = mesh.geometry.attributes;
+    for (let i=0; i<position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      let u,v;
+      if (mesh === skull) {
+        if (normal.getZ(i) < .5) continue;
+        u = 64+x*1.52;
+        v = 23.5-y*1.58;
+      } else if (mesh === torso) {
+        if (normal.getZ(i) < .5) continue;
+        u = 46+x*1.83;
+        v = 32.5+(48.6-y)*1.15;
+      } else if (Math.abs(normal.getY(i)) > .5) {
+        u = 16-x*2;
+        v = 42+(z+9.6)*1.9;
+      } else {
+        u = Math.abs(normal.getX(i)) > .9 ? 42+(z+9.6)*1.9 : 16-x*2;
+        v = .5+(48-y)*31/17;
+      }
+      uv.setXY(i,(SPRITE_WIDTH+u)/open.image.width,1-v/HEIGHT);
+    }
+  }
 
   let phase = 0, frame = -1, scare = 0, fidget = 0, idle = 0, foot = 0;
   let headTurn = 0, headTilt = 0;
   const local = new THREE.Vector3();
-  /* mode: 'idle', 'walk', 'climb' or 'use'. `target` is a point to look at, or null. Poses change 15 times per second.
+  /* mode: 'idle', 'walk', 'climb' or 'use'. `target` is a point to look at, or null.
      Returns true when a foot touches the ground. */
   function animate(dt, mode, time, target, talking) {
     phase = mode === 'walk' || mode === 'climb' ? (phase + dt*(mode === 'walk' ? 1.55 : 1.1)) % 1 : 0;

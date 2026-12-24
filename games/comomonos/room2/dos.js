@@ -70,12 +70,15 @@ function close() {
 }
 function skip(event) {
   if (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Tab') return;
+  // The graphics shortcut is printed before the room has taken over the keyboard.
+  if (event.code === 'KeyV' && !event.repeat) dos.switchVideo = !dos.switchVideo;
   event.preventDefault();
   event.stopPropagation();
   skipped = true;
 }
 export const dos = {
   open: true,
+  switchVideo: false,
   print(text, wait = 130) { queue.push({text, wait}); },
   /* A program line: the name, dots and the result */
   report(name, result) { this.print(name + ' ' + '.'.repeat(Math.max(2,17-name.length)) + ' ' + result); },

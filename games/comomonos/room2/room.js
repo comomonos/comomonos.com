@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { WIDTH as DESK_WIDTH, DEPTH as DESK_DEPTH, createDesk } from './desk.js';
+import { createLab } from './lab.js';
 import { canvas, crop, extrude, filter, loadImage, texture } from './pixels.js';
-import { bakeLight, flicker, lightAt, retro } from './retro.js';
+import { bakeLight, flicker, lightAt, pc, retro } from './retro.js';
 
 export const WIDTH = 600, HEIGHT = 172;
 const FIRST = 3;      // consoles on the back wall
@@ -9,7 +10,7 @@ const SPACING = 124;  // between two consoles on a side wall
 const TEAL = '#63e6c4';
 const DESK_X = -6;
 
-const CELL = 28;      // largest face. Light exists only at the corners, and large faces warp too much.
+const CELL = 28;      // Target face size for corner lighting. The lab floor uses larger faces for visible warp.
 function random(seed) {
   return () => (seed = seed * 16807 % 2147483647) / 2147483647;
 }
@@ -60,8 +61,8 @@ export async function createRoom(count) {
   };
   const cells = size => Math.max(1,Math.round(size/CELL));
   const lights = [];
-  const shine = (color, power, radius, x, y, z, loose) =>
-    lights.push({color:new THREE.Color(color), power, radius, position:new THREE.Vector3(x,y,z), loose});
+  const shine = (color, power, radius, x, y, z, loose, psx) =>
+    lights.push({color:new THREE.Color(color), power, radius, position:new THREE.Vector3(x,y,z), loose, psx});
   /* `tile` is the size of the repeated texture. */
   function plane(width, height, material, tile) {
     const geometry = new THREE.PlaneGeometry(width,height,cells(width),cells(height));
@@ -84,13 +85,14 @@ export async function createRoom(count) {
   scene.add(ceiling);
   const brick = retro({map:texture(crop(bricks),true), color:'#ffffff'});
   brick.base.setScalar(2.6); // The art is already dark.
+  const shell = [floor,ceiling], stands = [];
   for (const [length,x,z,turn] of [[WIDTH,0,-z1,0],[WIDTH,0,z1,Math.PI],[depth,-x1,0,Math.PI/2],[depth,x1,0,-Math.PI/2]]) {
-    add(plane(length,HEIGHT,brick,[160,120]),x,HEIGHT/2,z,turn);
+    shell.push(add(plane(length,HEIGHT,brick,[160,120]),x,HEIGHT/2,z,turn));
     add(box(length,7,3,'#5a4a68'),x+Math.sin(turn)*1.5,3.5,z+Math.cos(turn)*1.5,turn);
   }
 
   // Pipes
-  const steel = retro({color:'#7a78a8'}), ring = retro({color:'#a06a4a'});
+  const steel = retro({color:'#7a78a8'}), ring = retro({color:'#a06a4a', sortFaces:true});
   function pipe(from, to, radius = 4) {
     const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), length = a.distanceTo(b);
     const group = new THREE.Group();
@@ -179,11 +181,13 @@ export async function createRoom(count) {
     const tube = retro({color:'#c8fff4', light:'none'});
     add(new THREE.Mesh(new THREE.BoxGeometry(32,2,4),tube),x,138.4,-12);
     for (const dx of [-14,14]) add(box(1,HEIGHT-142,1,'#2a2440'),x+dx,(HEIGHT+142)/2,-12);
-    shine('#7ae8d8',5.2,300,x,128,-12,!!i);
+    // Narrow the pools of light on the steel deck, leaving a dark strip between them.
+    shine('#7ae8d8',5.2,300,x,128,-12,!!i,{power:11,radius:207});
     const glow = addHalo('#3fb8b4',72,x,137,-6);
     if (i) updates.push(time => {
       const off = time % 9 > 8.2 && Math.floor(time*20) % 3 !== 0;
       flicker.value = off ? .25 : 1;
+      if (psxLab) psxLab.loose.visible = !off;
       tube.base.set(off ? '#3f7f7c' : '#c8fff4');
       glow.visible = !off;
     });
@@ -205,7 +209,7 @@ export async function createRoom(count) {
 
   // Ladder below the hatch. The courier climbs on the side that faces the middle of the room.
   const ladder = new THREE.Vector3(-150,0,z1-62);
-  const iron = retro({color:'#8d86b8'});
+  const iron = retro({color:'#8d86b8', sortFaces:true});
   for (const dz of [-9,9]) add(box(3,HEIGHT,3,iron),ladder.x,HEIGHT/2,ladder.z+dz);
   for (let y=8; y<HEIGHT; y+=10) add(box(2,2,16,iron),ladder.x,y,ladder.z);
   block(ladder.x,ladder.z,6,24);
@@ -232,7 +236,7 @@ export async function createRoom(count) {
     `shape-rendering="crispEdges" fill="${TEAL}">${symbol.innerHTML}</svg>`],{type:'image/svg+xml'}));
   const flaskArt = crop(await loadImage(url));
   URL.revokeObjectURL(url);
-  const flask = new THREE.Mesh(extrude(flaskArt,8),retro({map:texture(flaskArt), light:'none', cut:true}));
+  const flask = new THREE.Mesh(extrude(flaskArt,8),retro({map:texture(flaskArt), light:'none', cut:true, sortFaces:true}));
   add(flask,table.x,33,table.z);
   updates.push(time => { flask.rotation.y = Math.sin(Math.floor(time*8)/8*1.3)*.9; });
   shine('#2fe8b0',1.6,90,table.x,46,table.z);
@@ -247,15 +251,26 @@ export async function createRoom(count) {
 
   // Moving objects take one light for the whole body and stand on a dark spot instead of a real shadow.
   const ambient = new THREE.Color('#56467a');
+  let psxLights;
   function tint(material, at) {
     const point = new THREE.Vector3(at.x,at.y+30,at.z);
-    const light = lightAt(lights,point,null,material.tint).add(ambient);
+    const light = lightAt(pc.value ? lights : psxLights,point,null,material.tint).add(ambient);
     // A strong lamp colour would turn the yellow of the parcel box green.
     light.lerp(new THREE.Color().setScalar((light.r+light.g+light.b)/3),.55);
   }
+  // Two rings of translucent ink make a small, hard-edged shadow on the PSX floor.
+  const mask = canvas(24,24), ink = mask.getContext('2d');
+  for (let y=0; y<24; y++) for (let x=0; x<24; x++) {
+    const r = Math.hypot(x-11.5,y-11.5);
+    if (r > 11) continue;
+    ink.fillStyle = r < 8 ? '#ffffffbf' : '#ffffff66';
+    ink.fillRect(x,y,1,1);
+  }
+  const blob = texture(mask);
+  const shade = new THREE.MeshBasicMaterial({map:halo, color:'#05030c', transparent:true, depthWrite:false});
+  updates.push(() => { shade.map = pc.value ? halo : blob; });
   function shadow(object, size) {
-    const spot = new THREE.Mesh(new THREE.PlaneGeometry(size*2,size*2),new THREE.MeshBasicMaterial({map:halo, color:'#05030c',
-      transparent:true, opacity:1, depthWrite:false}));
+    const spot = new THREE.Mesh(new THREE.PlaneGeometry(size*2,size*2),shade);
     spot.rotation.x = -Math.PI/2;
     scene.add(spot);
     updates.push(() => spot.position.set(object.position.x,.4,object.position.z));
@@ -324,6 +339,8 @@ export async function createRoom(count) {
     add(box(width,12,24,[plinthSide,plinthSide,plinthTop,plinthSide,plinthSide,plinthSide]),x,6,z,turn);
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(width-8,1),retro({color:'#3fd0c0', light:'none'}));
     add(strip,x+Math.sin(turn)*13,8,z+Math.cos(turn)*13,turn);
+    shell.push(strip);
+    stands.push({x,z,turn,width});
     block(x,z,turn ? 26 : width,turn ? width : 26);
   }
   /* Fixed cameras. Each one covers `area` [x0, z0, x1, z1] and leans towards the courier. The angles alternate between
@@ -332,17 +349,29 @@ export async function createRoom(count) {
     {area:[-x1,0,-70,z1], from:[34,26,2], look:[-176,62,z1-76], roll:.05},
     {area:[-x1,-z1,-70,0], from:[-54,146,z1-74], look:[-196,34,-z1+82], roll:0},
     {area:[-84,z1-104,84,z1], from:[-58,58,z1-214], look:[-2,52,z1-20], roll:-.04},
-    {area:[-70,10,70,z1-104], from:[50,136,z1-34], look:[0,40,-10], roll:0},
+    {area:[-70,10,70,z1-104], from:[50,136,z1-34], look:[0,40,-10], roll:0,
+      psx:{from:[56,100,z1-34], look:[-12,63,-42], roll:-.035}},
     {area:[-70,-z1,70,10], from:[-108,20,64], look:[26,60,-z1+24], roll:-.06},
     {area:[70,0,x1,z1], from:[44,132,-z1+66], look:[190,26,z1-66], roll:0},
     {area:[70,-z1,x1,0], from:[92,22,62], look:[232,58,-z1+34], roll:.07}
   ];
+  let psxLab;
   const room = {
     crab:crab.mesh.position, gopher:gopher.mesh.position,
     scene, colliders, shots, tint, shadow, bang() {}, scurry() {}, ladder, table, flask, desk, slot, plinth, wallGlow,
     bounds: {x:x1, z:z1, height:HEIGHT},
     /* Call this once, after the consoles are in place. */
     bake() { bakeLight(scene,lights,ambient); },
+    setStyle(psx) {
+      if (psx && !psxLab) {
+        psxLab = createLab(WIDTH,HEIGHT,depth,stands);
+        psxLights = lights.map(light => light.psx ? {...light,...light.psx} : light);
+        bakeLight(psxLab.group,psxLights,new THREE.Color('#303055'));
+        scene.add(psxLab.group);
+      }
+      if (psxLab) psxLab.group.visible = psx;
+      for (const mesh of shell) mesh.visible = !psx;
+    },
     update(time, dt, courier, yaw) { for (const run of updates) run(time,dt,courier,yaw); }
   };
   return room;
