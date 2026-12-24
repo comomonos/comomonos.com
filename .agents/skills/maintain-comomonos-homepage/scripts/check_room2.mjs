@@ -151,7 +151,7 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
     await expectMode(look);
     await evaluate('[...document.querySelectorAll("#things button")].at(-4).click()');
     await until('q("#view").width === innerWidth && q("#back").getAttribute("aria-label") === "Back to Room 2"');
-    // Static comes first. Two equal pictures in a row mean that it is over.
+    // Two equal pictures in a row mean that the way to the monitor is over.
     let before = -9;
     await expectBrightness(value => {
       const calm = value > 8 && Math.abs(value-before) < .4;

@@ -41,14 +41,16 @@ emulator of the website, so a new experiment appears there without a change.
   the lamp with the loose contact. Give a new lamp the circuit `mains` in `shine()` and hide its glow in `lamps`, both in
   `room.js`. The room starts in the dark, and the switch works in
   both modes. With reduced motion the lamps light without a blink.
-- `watch.js` films the cabin above at 128 × 96, five times per second, and only while its monitor is in view. The small
-  picture shows one monkey after the other.
-- The monitor opens like a console. Its large picture looks the same in both modes: a game of 1996 made of sectors and
-  sprites, at 320 × 200 with its own palette. The camera looks down by sliding its picture so that walls stay upright. The
-  direction keys, a finger or the mouse turn it.
+- `watch.js` films the cabin above at 320 × 200 with its own palette, and only while its monitor is in view. The monitor
+  shows the same picture from afar and as a close-up, in both modes. `tube()` draws it like an old security monitor. It
+  replaces the screen effects of the room, which are off in close-ups.
+- The camera looks down by sliding its picture so that walls stay upright. The direction keys, a finger or the mouse turn it.
 - `cabin.js` is a scene of its own: the treehouse as a level of 1996, not a copy of the art of the adventure. Walls stand at
   angles, light falls in hard grey steps, and `floorLight()` paints pools and shadows with straight edges. Keep the troop,
   their things and their places as in `comomonos/comomonos`.
+- The colours follow Duke Nukem 3D and not the adventure: half of the shades in `GRIME` of `watch.js` are greys and browns,
+  there is no clean green or purple, and `grimy()` dulls what the lamps light. Half of the picture stays darker than a
+  quarter of full brightness. Keep strong colours for fire, screens, the sign, warning stripes and Dago's red.
 - `cabin-art.js` paints its textures in code. Keep them small, dirty and lit from the upper left, with about two units for
   each texel. Finer textures turn into noise at 320 × 200.
 - `troop.js` models the four monkeys in code and renders them once into a page of flat sprites, four frames each. `cabin.js`
