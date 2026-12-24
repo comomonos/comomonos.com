@@ -27,6 +27,10 @@ Watch several changes of direction at phone and desktop widths. The courier and 
 
 Follow the [preview checks](../verify-comomonos-site/SKILL.md). Check the generated homepage as well as the raw preview when changing markup or discovery.
 
+## Open Room 2 from the desk
+
+The old PC in the basement opens Room 2 as a 3D page. Read its [notes](references/room2.md) before changing the desk or the room.
+
 ## Keep discovery automatic
 
 [home.html](../../../home.html) includes the raw [index.html](../../../index.html). Preserve the two gallery markers. Jekyll reads `games/<slug>/metadata.json` through [data_dir](../../../_config.yml) and [the card template](../../../_includes/cards.html) emits ordered links and cover images. The [preview module](../../../_tools/preview.js) reads directory listings when Python serves the raw page. Keep both renderers in sync. [consoles.js](../../../assets/consoles.js) turns the cartridge links into play routes without downloading ROMs or guides up front.
