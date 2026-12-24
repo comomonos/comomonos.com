@@ -7,18 +7,18 @@ import { createInput } from './input.js';
 import { createComputer } from './computer.js';
 import { dos } from './dos.js';
 import { lines } from './lines.js';
-import { createPicture, crisp, fade, pc, setGrid } from './retro.js';
+import { aimThroughGlass, createPicture, crisp, fade, pc } from './retro.js';
 import { createRoom } from './room.js';
 import { createSound } from './sound.js';
 import { createSpeech } from './speech.js';
 
-const LINES = {console:240, pc:200};  // height of the picture in the room, in pixels
 const FOV = 45;
 const SPEED = 92;     // units per second
 const RADIUS = 10;    // of the courier
 const REACH = 80;     // distance at which a key press uses a thing
 
 const view = document.querySelector('#view');
+const video = document.querySelector('#video');
 const back = document.querySelector('#back');
 const status = document.querySelector('#status');
 const things = document.querySelector('#things');
@@ -150,6 +150,7 @@ async function start() {
     sound.quiet(true);
     document.activeElement?.blur();
     active = item;
+    video.hidden = true;
     input.clear();
     armed = false;
     const thing = interactive.at(item === computer ? -2 : consoles.indexOf(item));
@@ -200,6 +201,7 @@ async function start() {
       request++;
     }
     active = null;
+    video.hidden = false;
     walk = null;
     input.clear();
     armed = false;
@@ -207,7 +209,6 @@ async function start() {
     back.setAttribute('aria-label','Back to the website');
     sound.play('close');
     sound.quiet(false);
-    yaw = Math.atan2(camera.position.x-position.x,camera.position.z-position.z);
   }
   addEventListener('pagehide',() => machine?.flush());
   document.addEventListener('visibilitychange',() => {
@@ -230,8 +231,6 @@ async function start() {
   });
 
   for (const type of ['pointerdown','keydown']) addEventListener(type,() => { if (audio?.state !== 'running') wakeAudio(); });
-
-  let pixel = 0; // size of a picture pixel on the screen, or -1 for full resolution
 
   // Walking
   let heading = null, walk = null, facing = 0, yaw = 0, pitch = .3, reach = 150;
@@ -287,24 +286,36 @@ async function start() {
   // The browser can bring back the page as it was: dark, with the courier on the ladder.
   addEventListener('pageshow',event => { if (event.persisted) location.reload(); });
 
-  // Pointers: a tap uses a thing or walks, a drag turns the camera, and fingers press the buttons of an open console.
-  /* The V key, or ?style=console in the address, switches to the look of a console from 1996. */
-  function setStyle(name) {
-    pc.value = name === 'console' ? 0 : 1;
-    pixel = 0;
+  function setStyle(psx) {
+    pc.value = psx ? 0 : 1;
+    room.setStyle(psx);
+    video.setAttribute('aria-pressed',String(psx));
+    for (const item of consoles) item.setStyle(psx);
+    resize();
   }
-  setStyle(options.get('style'));
+  function toggleStyle() {
+    if (!active && !leaving) setStyle(!!pc.value);
+  }
+  video.addEventListener('click',() => {
+    toggleStyle();
+    video.blur();
+  });
+
+  // Pointers: a tap uses a thing or walks, a drag turns the camera, and fingers press the buttons of an open console.
   const raycaster = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const fingers = new Map();
   function aim(event) {
-    raycaster.setFromCamera(new THREE.Vector2(event.clientX/innerWidth*2-1,1-event.clientY/innerHeight*2),camera);
+    const rect = view.getBoundingClientRect();
+    const point = new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+    if (pixel === 0 && !aimThroughGlass(point)) return false;
+    raycaster.setFromCamera(point,camera);
+    return true;
   }
-  function thingAt(event) {
-    aim(event);
+  function thingAtPointer() {
     return raycaster.intersectObjects(interactive.map(thing => thing.hit))[0]?.object.userData.thing;
   }
   function buttonsAt(event) {
-    aim(event);
+    if (!aim(event)) return [];
     const {body, buttons, height, width} = active;
     const local = raycaster.ray.clone().applyMatrix4(body.matrixWorld.clone().invert());
     const point = local.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),new THREE.Vector3());
@@ -323,7 +334,7 @@ async function start() {
     return names;
   }
   view.addEventListener('pointerdown',event => {
-    if (event.button) return;
+    if (event.button || !aim(event)) return;
     status.textContent = '';
     view.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId,{x:event.clientX, y:event.clientY, drag:false, game:!!active});
@@ -336,7 +347,7 @@ async function start() {
   view.addEventListener('pointermove',event => {
     const finger = fingers.get(event.pointerId);
     if (!finger) {
-      if (event.pointerType === 'mouse') view.style.cursor = !active && thingAt(event) ? 'pointer' : '';
+      if (event.pointerType === 'mouse') view.style.cursor = !active && aim(event) && thingAtPointer() ? 'pointer' : '';
       return;
     }
     if (finger.game) {
@@ -358,8 +369,9 @@ async function start() {
     fingers.delete(event.pointerId);
     input.set('pointer' + event.pointerId,[]);
     if (!finger || finger.game || finger.drag || active || event.type === 'pointercancel') return;
+    if (!aim(event)) return;
     if (intro) return skipIntro();
-    const thing = thingAt(event);
+    const thing = thingAtPointer();
     if (thing) return thing.use();
     const point = raycaster.ray.intersectPlane(ground,new THREE.Vector3());
     const outside = !point || Math.abs(point.x) > bounds.x || Math.abs(point.z) > bounds.z;
@@ -378,7 +390,7 @@ async function start() {
     .filter(({gap}) => gap < REACH).sort((a,b) => a.gap-b.gap)[0]?.thing;
   addEventListener('keydown',event => {
     if (event.code === 'Escape' && active) return close();
-    if (event.code === 'KeyV' && !active && !event.repeat) return setStyle(pc.value ? 'console' : 'pc');
+    if (event.code === 'KeyV' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) return toggleStyle();
     if (event.repeat || active || event.target.closest?.('button,a')) return;
     if (['KeyE','Enter','Space','KeyX'].includes(event.code)) {
       if (intro) return skipIntro();
@@ -406,7 +418,8 @@ async function start() {
     goal.up.set(0,1,0);
     goal.lookAt(middle);
   }
-  /* A drag turns a free camera around the courier. The fixed cameras return when the courier walks to another area. */
+  /* A drag turns a free camera around the courier. Keep that angle across close-ups or the camera can
+     return inside the desk. The fixed cameras return when the courier walks to another area. */
   let shot = null, roaming = false;
   function lookFreely() {
     if (roaming) return;
@@ -426,10 +439,13 @@ async function start() {
       }
     }
     if (!roaming) {
-      const [x,y,z] = shot.look;
-      goal.position.set(...shot.from);
-      goal.lookAt(THREE.MathUtils.lerp(x,position.x,.5),THREE.MathUtils.lerp(y,position.y+34,.5),THREE.MathUtils.lerp(z,position.z,.5));
-      goal.rotateZ(shot.roll);
+      const angle = !pc.value && shot.psx ? shot.psx : shot;
+      const [x,y,z] = angle.look;
+      goal.position.set(...angle.from);
+      // The lower PSX camera has to tilt down when the courier walks towards the desk.
+      const weight = angle === shot ? .5 : .5+.45*THREE.MathUtils.smoothstep(position.z,bounds.z-145,bounds.z-90);
+      goal.lookAt(THREE.MathUtils.lerp(x,position.x,weight),THREE.MathUtils.lerp(y,position.y+34,weight),THREE.MathUtils.lerp(z,position.z,weight));
+      goal.rotateZ(angle.roll);
       return;
     }
     const target = new THREE.Vector3(position.x,54,position.z);
@@ -442,26 +458,51 @@ async function start() {
     goal.position.copy(target).addScaledVector(direction,Math.max(4,distance));
     goal.lookAt(target);
   }
+  const picture = createPicture(renderer,scene,camera);
+  let pixel, lastFrame;
   function resize() {
-    camera.aspect = innerWidth/innerHeight;
-    // A portrait phone keeps at least 44 degrees across.
-    camera.fov = Math.max(FOV,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))/camera.aspect)));
-    camera.updateProjectionMatrix();
-    pixel = 0;
+    pixel = null;
+    lastFrame = -1;
+    setResolution();
     speech.resize();
   }
   addEventListener('resize',resize);
-  resize();
-  /* The picture sharpens in whole steps on the way to a console, so that the game shows every pixel. */
+  setStyle(['psx','console'].includes(options.get('style')));
+  /* Open the 4:3 picture out to the full window on the way to a device. In portrait, give the room
+     320 lines and keep the width of the phone. The PC keeps its tall VGA pixels. */
   function setResolution() {
-    const coarsest = Math.max(1,Math.round(Math.max(innerHeight,innerWidth*.6)/LINES[pc.value ? 'pc' : 'console']));
-    const next = blend > .98 ? -1 : Math.max(1,Math.round(THREE.MathUtils.lerp(coarsest,1,blend)));
+    const portrait = innerHeight > innerWidth;
+    const lines = portrait ? 320 : 240;
+    const framed = !pc.value && !portrait;
+    const roomWidth = framed ? Math.min(innerWidth,innerHeight*4/3) : innerWidth;
+    const roomHeight = framed ? Math.min(innerHeight,innerWidth*.75) : innerHeight;
+    const coarse = Math.round(pc.value ? Math.max(innerHeight,innerWidth*.6)/200 : roomHeight/lines);
+    // The picture sharpens in whole steps, from the room grid (0 for PSX) to full resolution (-1).
+    let next = Math.max(1,Math.round(THREE.MathUtils.lerp(coarse,1,blend)));
+    if (blend > .98) next = -1;
+    else if (!pc.value && blend === 0) next = 0;
+    const zoom = next < 0 ? 1 : blend;
+    const width = THREE.MathUtils.lerp(roomWidth,innerWidth,zoom);
+    const height = THREE.MathUtils.lerp(roomHeight,innerHeight,zoom);
+    camera.aspect = width/height;
+    // A portrait phone keeps at least 44 degrees across.
+    const fov = pc.value ? FOV : THREE.MathUtils.lerp(53,FOV,zoom);
+    camera.fov = Math.max(fov,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))/camera.aspect)));
+    camera.updateProjectionMatrix();
+    document.body.style.setProperty('--picture-width',width+'px');
+    document.body.style.setProperty('--picture-height',height+'px');
     if (next === pixel) return;
     pixel = next;
-    renderer.setPixelRatio(next < 0 ? Math.min(2,devicePixelRatio) : 1/next);
-    // The pixels of 320 x 200 on a 4:3 monitor were taller than wide.
-    renderer.setSize(innerWidth,pc.value && next > 1 ? innerHeight/1.2 : innerHeight,false);
-    setGrid(view.width,view.height);
+    view.style.imageRendering = next === 0 ? 'auto' : 'pixelated';
+    if (next === 0) {
+      // Limit the cost on high-density screens. Only the glass needs more pixels than the native image.
+      const ratio = Math.min(devicePixelRatio,6*lines/height);
+      renderer.setDrawingBufferSize(Math.round(width*ratio),Math.round(height*ratio),1);
+      picture.resize(Math.round(lines*camera.aspect),lines,true);
+    } else {
+      renderer.setDrawingBufferSize(width,pc.value && next > 1 ? height/1.2 : height,next < 0 ? Math.min(2,devicePixelRatio) : 1/next);
+      picture.resize(view.width,view.height,false);
+    }
   }
 
   const hatch = new THREE.Vector3(room.ladder.x,bounds.height,room.ladder.z);
@@ -476,7 +517,6 @@ async function start() {
     setTimeout(() => remark('boss',lines.boss,0),900);
   };
   let armed = false; // Keys that were down when the console opened do not reach the game.
-  const picture = createPicture(renderer,scene,camera);
   const clock = {last:performance.now(), time:0};
   function tick() {
     const now = performance.now(), ms = now-clock.last, dt = Math.min(.05,ms/1000);
@@ -486,6 +526,7 @@ async function start() {
     let mode = 'idle';
 
     if (!active && !leaving) {
+      if (pressed.has('select')) toggleStyle();
       const x = held.has('right')-held.has('left') + axes[0], z = held.has('down')-held.has('up') + axes[1];
       if (intro && (x || z || pressed.size)) skipIntro();
       else if (pressed.has('A')) nearest()?.use();
@@ -614,6 +655,11 @@ async function start() {
     }
     travel = Math.min(1,travel+dt/.9);
     const ease = travel*travel*(3-2*travel);
+    const zoom = active ? ease : 1-ease;
+    if (blend !== zoom) {
+      blend = zoom;
+      setResolution();
+    }
     if (active) frameConsole(active);
     else frameRoom();
     if (travel < 1) {
@@ -628,9 +674,6 @@ async function start() {
       camera.position.lerp(goal.position,follow);
       camera.quaternion.slerp(goal.quaternion,follow);
     }
-    blend = active ? ease : 1-ease;
-    if (!active && travel === 1) blend = 0;
-    setResolution();
     room.update(clock.time,dt,position,Math.atan2(camera.position.x-position.x,camera.position.z-position.z));
     shake = Math.max(0,shake-dt*1.8);
     if (shake) camera.position.y += Math.sin(clock.time*60)*shake*2.5;
@@ -638,15 +681,20 @@ async function start() {
     fade.value = leaving ? Math.max(0,Math.min(1,Math.ceil((2-leaving.time)*10)/8)) : intro ? Math.min(1,Math.floor(intro.time*12)/8) : 1;
     computer.update(clock.time);
     speech.update(dt);
-    picture.render();
+    // Two pictures per courier pose. Keep input, camera travel and the emulator at their usual rates.
+    const frame = Math.floor(clock.time*30);
+    if (pixel !== 0 || frame !== lastFrame) picture.render();
+    lastFrame = pixel === 0 ? frame : -1;
   }
   document.documentElement.dataset.renderer = renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl';
-  setResolution();
   picture.render(); // Compiles the shaders while the old screen still covers the canvas.
   dos.report('BOSS.EXE','awake');
   dos.print('');
+  dos.print('V switches PC / PSX graphics.');
   dos.print('Starting Room 2. Mind the ladder.',300);
   await dos.finish();
+  if (dos.switchVideo) toggleStyle();
+  video.hidden = false;
   clock.last = performance.now();
   renderer.setAnimationLoop(tick);
 }

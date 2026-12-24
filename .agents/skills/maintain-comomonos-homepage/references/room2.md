@@ -5,7 +5,6 @@ emulator of the website, so a new experiment appears there without a change.
 
 - `?webgl` and `?webgpu` in the address select the renderer. Firefox gets WebGL 2 without them, because its WebGPU code can
   crash the whole browser.
-- The room looks like a game for an early PC. `?style=console` or the V key switches to the look of a console from 1996.
 - The desk in the basement is markup in `index.html`. `portal.css` draws it and `portal.js` zooms into the PC and back.
 - `dos.js` shows the loading screen, a program on that PC. `main.js` prints a line for each console.
 - `desk.js` builds the desk from `desk-parts.png`. `desk.png` is the same desk for the website.
@@ -18,10 +17,36 @@ emulator of the website, so a new experiment appears there without a change.
 - Browser modules load without a build step. Keep that: the website allows no build.
 - `consoles.js` repeats the screen and button positions of `assets/machines.svg` from the website. A new device needs an
   entry there.
-- `retro.js` holds the look: a picture of 240 lines, corners that snap to a grid, warped textures, baked corner light and
-  15-bit colour. An open console switches the look off, so that the game shows every pixel.
-- A new object uses `retro()` for the material and faces of at most `CELL` units. Real lights and shadows have no effect.
+- Use `retro()` for new solids with faces about `CELL` units across. Only corner lights affect these materials.
 - Every point of the floor needs a fixed camera in `shots` of `room.js` that shows the courier.
+
+## PC and PSX graphics
+
+- The default PC look uses tall VGA pixels, a 256-colour palette and nine courier poses per second. V, the PSX button
+  and controller Select switch in place. `?style=psx` starts in PSX mode. Keep `?style=console` as an alias.
+- In `main.js` the PSX picture runs at up to 30 frames per second with 15 courier poses. Landscape uses 320 × 240
+  centred at 4:3. Portrait uses 320 lines and fits the width. Opening a device expands to the full window,
+  restores sharp pixels and hands input to it.
+- `createPicture()` lights and dithers the native frame before `tube()` draws the PSX picture at display resolution,
+  capped at six output rows per source line. Scanlines and RGB stripes fade at low pixel densities. Keep the beam,
+  glow and glass after the RGB555 conversion and bypass the tube for PC graphics and close-ups.
+- Aim relative to the canvas rectangle. `aimThroughGlass()` and `tube()` share the curvature and rounded corners.
+  Check taps near each edge, rejection of black corners, and the return from a device on both renderers.
+- On the first switch to PSX, `room.js` builds and lights the shell in `lab.js`. It shares the PC room's bounds, devices
+  and collision surfaces. Keep the right light shaft in sync with the flickering tube. The floor uses a 256 × 256
+  texture page and two triangles per 60-unit plate so the painted lines visibly bend when the camera moves.
+- The central shot has a lower PSX camera that follows the courier towards the desk. The wider field of view blends
+  back to the device camera's angle during close-ups. Keep the handhelds and the 02 sign visible on arrival.
+- `courier.js` stores the PC sprite samples with `findMiddles()` before mapping the painted face, uniform and parcel
+  onto the PSX model. Both sets of coordinates refer to the same texture page for each blink state.
+- `retro.js` rounds camera coordinates to quarter units and projected corners to whole pixels. It interpolates UVs,
+  light and fog in screen space, modulates 5-bit texels with 8-bit corner colours and applies the PSX 4 × 4 signed
+  dither before truncating to RGB555.
+  The PSX covers in `consoles.js` are small nearest-filtered textures. Keep the PC covers filtered for legibility.
+- Set `sortFaces:true` on a solid with fixed geometry to give each triangle one depth in `bakeLight()`. Keep per-pixel
+  depth on the room shell, layered hardware and working displays so that screens stay visible at oblique angles.
+- The [browser checks](../scripts/check_room2.mjs) exercise the switch and desk PC. Also drag past the yellow lines
+  with both renderers, check the covers from the side, and open a handheld. V should leave active devices alone.
 
 ## three.js
 

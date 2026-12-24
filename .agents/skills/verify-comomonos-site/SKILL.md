@@ -16,7 +16,7 @@ Run from the root. The playable checkout only needs Python 3 for local serving. 
 
 The [checkout check](scripts/check_checkout.py) includes tracked and non-ignored pending files by default. Use Python 3.12+ for archive extraction and a recent Node with ES module detection. The [browser driver](scripts/browser.mjs) starts a separate loopback Python server on a free port, uses Chrome or Chromium with a disposable profile and isolates physical controllers. Set `CHROME` to an executable if auto-detection fails. Use a trusted checkout. Never put real browser data into tests.
 
-The [gallery test](scripts/check_browser.mjs) calls the [player tests](../maintain-comomonos-player/scripts/check_browser.mjs) and [monitor tests](../maintain-comomonos-crt/scripts/check_browser.mjs). Keep assertions beside the subsystem. The [offline runner](scripts/check.sh) and [folder validator](scripts/check_games.py) own the commands exposed by the two small compatibility launchers in `_tools/`. Keep [preview.js](../../../_tools/preview.js) usable without the skills.
+The [gallery test](scripts/check_browser.mjs) calls the [player tests](../maintain-comomonos-player/scripts/check_browser.mjs), [monitor tests](../maintain-comomonos-crt/scripts/check_browser.mjs) and [Room 2 tests](../maintain-comomonos-homepage/scripts/check_room2.mjs). Keep assertions beside the subsystem. The [offline runner](scripts/check.sh) and [folder validator](scripts/check_games.py) own the commands exposed by the two small compatibility launchers in `_tools/`. Keep [preview.js](../../../_tools/preview.js) usable without the skills.
 
 ## Review visible changes
 
