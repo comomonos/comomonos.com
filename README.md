@@ -6,7 +6,7 @@ We make tiny games for old machines. You can play them right in your browser at 
 
 Start with [a visit to our treehouse](https://comomonos.com/games/comomonos/). It’s a point-and-click adventure, and we’ve hidden two other games inside. Can you find both?
 
-The old PC in the basement takes you into [Room 2 in 3D](https://comomonos.com/games/comomonos/room2/). Press **V**, tap **PSX** or press **Select** on a controller to switch between the original PC graphics and the PlayStation look. Drag to turn the camera. Open a handheld or the desk PC for a sharp close-up, then press **Escape** to return to the room.
+The old PC in the basement takes you into [Room 2 in 3D](https://comomonos.com/games/comomonos/room2/). It starts in PSX mode. Press **V**, tap **PSX** or press **Select** on a controller to switch between the PlayStation look and the [original PC graphics](https://comomonos.com/games/comomonos/room2/?style=pc). Drag to turn the camera. Open a handheld or the desk PC for a sharp close-up, then press **Escape** to return to the room.
 
 Press **O** to open the player menu, or choose a toolbar icon to go straight to a section. When there’s more room beside the game, the two ends of the toolbar move down their respective sides. Use the tabs at the top of the menu to switch sections. The game stays paused until you close the menu with **Escape**, a tap outside the window or **×**.
 
