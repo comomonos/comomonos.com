@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict';
 
+// Decode the published files too. A missing clip can otherwise pass unnoticed because captions keep working.
+async function checkVoices(evaluate) {
+  const clips = await evaluate(`(async () => {
+    const {lines} = await import('./lines.js');
+    const {consoles, ...others} = lines;
+    const all = [...Object.values(consoles),...Object.values(others)].flat();
+    const audio = new OfflineAudioContext(1,1,24000);
+    for (const {clip, at, rest} of all) {
+      const response = await fetch('./voice/' + clip + '.mp3');
+      const buffer = await audio.decodeAudioData(await response.arrayBuffer());
+      if (buffer.duration < .5 || (rest && !(at > 0 && at < buffer.duration))) throw Error('Check voice ' + clip);
+    }
+    return all.map(line => line.clip);
+  })()`);
+  assert.equal(new Set(clips).size, clips.length);
+  console.log('Decoded ' + clips.length + ' Room 2 voices and checked caption timings');
+}
+
 // At 3× the centre of the tube has three rows per scanline and one RGB triplet per texel.
 // Sample the displayed pixels so the test also catches a missing post-processing pass.
 async function checkTube(send, evaluate, picture) {
@@ -75,6 +93,7 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   };
   await resize(1280,720);
   await go('/games/comomonos/room2/?webgl');
+  await key('Space'); // Unlock audio while the DOS screen is still up.
   await until(ready);
   const psx = ['psx',960,720], pc = ['pc',1280,720];
   await expectMode(psx);
@@ -83,6 +102,8 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   assert.equal(picture.x, 160);
   assert(await evaluate('!q("#video") && !document.body.innerText.includes("PSX")'));
   await until('q("#caption").textContent');
+  await until('performance.getEntriesByType("resource").some(r => r.name.endsWith("/voice/arrive.mp3"))');
+  assert.equal(await evaluate('performance.getEntriesByType("resource").filter(r => r.name.includes("/voice/")).length'),1);
   await settle();
   await checkTube(send,evaluate,picture);
   await key('KeyV');
@@ -196,5 +217,6 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   await go('/games/comomonos/room2/?webgl&style=psx');
   await until(ready);
   await expectMode(['psx',520,390]);
+  await checkVoices(evaluate);
   console.log('Checked Room 2 PSX default, PC monitor, dialogue, graphics switching without a badge, framing and corners of both screens, light switch, camera view, touch, controller and sharp PC close-up');
 }

@@ -2,7 +2,6 @@ import { HEIGHT, measure, write } from './letters.js';
 import { canvas, texture } from './pixels.js';
 
 const LINE = HEIGHT+2, FOOT = 12;
-const TOGETHER = 50; // Short sentences appear together up to this number of letters.
 // From the top of the capitals to below the line
 const COURIER = ['#fffbe8','#fff6d2','#ffeeb8','#ffe49c','#fbd680','#f2c468','#e6b054','#d89c46','#c8883c','#b87634','#a8662e','#985828'];
 // The voices from the room above, with their colours from room.commo
@@ -16,11 +15,11 @@ const RAMPS = Object.fromEntries(Object.entries(TROOP).map(([who,color]) => [who
 
 /* Draws into a single texture page large enough for every orientation, with one texel per room pixel. Only upload it
    when a line changes or reflows. */
-export function createSpeech(announce) {
+export function createSpeech(announce, sound) {
   const page = texture(canvas(320,320));
   page.flipY = false; // Screen coordinates start at the top, like the lettering canvas.
   let width, height, topMargin;
-  let queue = [], line = null, age = 0;
+  let queue = [], line = null, voice, age = 0;
 
   function draw() {
     const ctx = page.image.getContext('2d');
@@ -51,34 +50,36 @@ export function createSpeech(announce) {
       ctx.fillRect(x,y,1,1);
     });
   }
-  function show({text, who = 'courier'}) {
+  function show({text, who = 'courier', at, rest}) {
     age = 0;
     const name = who[0].toUpperCase() + who.slice(1), above = who in RAMPS;
-    line = {text:above ? `<${name}> ${text}` : text, who, talk:text.length*.045, end:1.3+text.length*.062};
+    line = {text:above ? `<${name}> ${text}` : text, who, at, rest, talk:text.length*.045, end:1.3+text.length*.062};
     announce(above ? name + ': ' + text : text);
     draw();
+  }
+  function advance() {
+    voice?.stop();
+    const next = queue.shift();
+    if (next) {
+      voice = sound.voice(next.clip);
+      show(next);
+    } else {
+      voice = line = null;
+      announce('');
+      draw();
+    }
   }
   return {
     page,
     get busy() { return !!line; },
-    get talking() { return !!line && line.who === 'courier' && age < line.talk; },
-    get speaker() { return line?.who; },
-    /* list: {who, text}. One after the other. */
-    play(list) { queue = [...list]; show(queue.shift()); },
-    say(text) {
-      queue = [];
-      for (const part of text.match(/[^.!?]+[.!?]+/g)?.map(item => item.trim()) || [text]) {
-        const joined = queue.length ? queue.at(-1).text + ' ' + part : part;
-        if (queue.length && joined.length <= TOGETHER) queue[queue.length-1] = {text:joined};
-        else queue.push({text:part});
-      }
-      show(queue.shift());
+    get talking() {
+      return line?.who === 'courier' && (voice?.duration ? voice.elapsed < voice.duration : age < line.talk);
     },
+    get speaker() { return line?.who; },
+    play(list) { queue = [...list]; advance(); },
     stop() {
       queue = [];
-      if (line) announce('');
-      line = null;
-      draw();
+      if (line) advance();
     },
     /* The size of the picture in pixels, and the first free row below the button in the corner */
     resize(columns, lines, clearance) {
@@ -90,9 +91,13 @@ export function createSpeech(announce) {
     update(dt) {
       if (!line) return;
       age += dt;
-      if (age < line.end) return;
-      if (queue.length) show(queue.shift());
-      else this.stop();
+      // The audio clock runs independently of the frame rate. Leave a beat between speakers.
+      if (voice?.duration) {
+        const end = line.rest ? line.at : voice.duration+.45;
+        if (voice.elapsed < end) return;
+      } else if (age < line.end) return;
+      if (line.rest) show({text:line.rest, who:line.who});
+      else advance();
     }
   };
 }

@@ -1,4 +1,4 @@
-/* Short sounds in the manner of an old sound chip. The browser only allows sound after a key press or a click. */
+/* Recorded dialogue and the short sounds of an old sound chip share the player's volume. */
 export function createSound() {
   let context, out, hum, noise;
   function burst({at = 0, length = .1, volume = .2, low = 100, high = 2000, type = 'bandpass'}) {
@@ -51,8 +51,7 @@ export function createSound() {
     connect(audio, output) {
       if (context) return;
       context = audio;
-      out = context.createGain();
-      out.connect(output);
+      out = output;
       // 8 kHz noise keeps the grain of old samples.
       noise = context.createBuffer(1,8000,8000);
       const data = noise.getChannelData(0);
@@ -72,6 +71,33 @@ export function createSound() {
       hum.connect(filter).connect(out);
     },
     play(name, ...options) { if (context?.state === 'running') sounds[name](...options); },
+    voice(clip) {
+      if (!clip || context?.state !== 'running' || !out.gain.value) return;
+      const request = new AbortController();
+      const requested = context.currentTime;
+      let source, start;
+      async function load() {
+        const response = await fetch(new URL('./voice/' + clip + '.mp3',import.meta.url),{signal:request.signal});
+        if (!response.ok) return;
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        // A slow download must not start speaking halfway through a caption or after a device opens.
+        if (request.signal.aborted || context.currentTime-requested > 1) return;
+        source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(out);
+        start = context.currentTime;
+        source.start();
+      }
+      load().catch(() => {}); // The caption still works offline or without an MP3 decoder.
+      return {
+        get elapsed() { return source && context.currentTime-start; },
+        get duration() { return source?.buffer.duration; },
+        stop() {
+          request.abort();
+          source?.stop();
+        }
+      };
+    },
     /* The room falls silent while a game plays. */
     quiet(on) { if (context) hum.gain.setTargetAtTime(on ? 0 : .008,context.currentTime,.2); }
   };

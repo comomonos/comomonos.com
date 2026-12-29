@@ -25,6 +25,12 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 
 async function start() {
+  const sound = createSound();
+  let audio, gain;
+  // Capture the gesture even when the DOS loading screen consumes it.
+  for (const type of ['pointerdown','pointerup','keydown']) addEventListener(type,() => {
+    if (audio?.state !== 'running') wakeAudio();
+  },true);
   const options = new URLSearchParams(location.search);
   // Firefox 155 can crash as a whole in its WebGPU code: "Cannot get non-existent resource QueueId". A page cannot catch
   // that. WebGL 2 draws the same picture.
@@ -43,10 +49,9 @@ async function start() {
   const {scene, bounds} = room;
   scene.add(courier.model);
   const shadow = room.shadow(courier.model,17);
-  const sound = createSound();
   await document.fonts.load('18.67px Jersey');
   const caption = document.querySelector('#caption');
-  const speech = createSpeech(text => { caption.textContent = text; });
+  const speech = createSpeech(text => { caption.textContent = text; },sound);
   /* Each list plays in order. The last remark about a thing has to be a while ago. */
   const said = new Map();
   let hush = 0; // The boss gets a remark before everything else.
@@ -54,7 +59,7 @@ async function start() {
     const past = said.get(key) || {count:0, time:-Infinity};
     if (speech.busy || active || intro || leaving || dos.open || (key !== 'boss' && clock.time < hush) || clock.time-past.time < pause) return;
     said.set(key,{count:past.count+1, time:clock.time});
-    speech.say(list[past.count % list.length]);
+    speech.play([list[past.count % list.length]]);
   }
   const consoles = results.filter(result => {
     if (result.status === 'rejected') console.error(result.reason);
@@ -132,8 +137,9 @@ async function start() {
   }
 
   // Emulator. The last game stays in memory, paused, until another game starts.
-  let audio, gain, machine, loaded, active, request = 0, abort;
+  let machine, loaded, active, request = 0, abort;
   function wakeAudio() {
+    if (!window.AudioContext) return;
     if (!audio) {
       audio = new AudioContext();
       gain = audio.createGain();
@@ -188,7 +194,6 @@ async function start() {
   function confess() {
     if (active || leaving || computer.disk.told) return;
     computer.disk.told = true;
-    speech.stop();
     speech.play(lines.formatted);
     caught = true;
   }
@@ -232,8 +237,6 @@ async function start() {
     close();
     back.blur();
   });
-
-  for (const type of ['pointerdown','keydown']) addEventListener(type,() => { if (audio?.state !== 'running') wakeAudio(); });
 
   // Walking
   let heading = null, walk = null, facing = 0, yaw = 0, pitch = .3, reach = 150;
@@ -706,6 +709,9 @@ async function start() {
   dos.report('BOSS.EXE','awake');
   dos.print('');
   dos.print('Starting Room 2. Mind the ladder.',300);
+  // Browsers can allow the opening line after the player clicked the PC on the homepage.
+  const fromSite = document.referrer.startsWith(location.origin+'/');
+  if (!audio && !document.hidden && (navigator.userActivation?.hasBeenActive || fromSite)) wakeAudio();
   await dos.finish();
   if (dos.switchVideo) toggleStyle();
   clock.last = performance.now();

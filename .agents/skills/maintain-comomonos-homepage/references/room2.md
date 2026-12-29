@@ -12,7 +12,14 @@ emulator of the website, so a new experiment appears there without a change.
   The games on the disk are only names and never start. `localStorage` keeps the changes to the disk under `room2/disk`.
   `FORMAT C:` bricks the PC for good in that browser. `?disk=new` in the address repairs it.
 - `letters.js` holds the font of the lines. A new line can need a new letter there.
-- `lines.js` holds the courier's lines. The lines have no voice clips.
+- `lines.js` pairs each remark and each turn in the conversation with one `voice/<clip>.mp3`. The courier uses
+  the adventure's `player` voice. Keep the same cast for the four monkeys. Store only the finished 24 kHz mono
+  MP3s here. Keep recording credentials outside the website.
+- For a long remark, split the caption at a pause and set `at` to the time in seconds from the start of the trimmed clip.
+  `speech.js` changes the caption without restarting the voice. It uses reading time when the voice is unavailable.
+  `sound.js` loads just the current line through the room's audio output. Stop it before opening a device or leaving.
+- Check the opening remark from the homepage PC, including a change of graphics during speech. Check the conversation
+  after `FORMAT C:` in a disposable browser profile. Leave the desk PC to hear all 13 turns, then repeat with mute on.
 - One world unit is one pixel of the website's room art. Consoles have half that size.
 - Browser modules load without a build step. Keep that: the website allows no build.
 - `consoles.js` repeats the screen and button positions of `assets/machines.svg` from the website. A new device needs an
