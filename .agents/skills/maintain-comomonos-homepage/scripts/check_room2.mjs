@@ -168,10 +168,16 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   await expectMode(psx);
 
   // The security monitor opens in both modes. Its picture is not black, and the arrow keys turn the camera.
+  let lastMonkey;
   for (const look of [psx,pc]) {
     await expectMode(look);
     await evaluate('[...document.querySelectorAll("#things button")].at(-4).click()');
     await until('q("#view").width === innerWidth && q("#back").getAttribute("aria-label") === "Back to Room 2"');
+    await until('/^(Lobo|Dago|Kartones|Samu): /.test(q("#caption").textContent)');
+    const speaker = await evaluate('q("#caption").textContent.split(":")[0]');
+    assert.notEqual(speaker, lastMonkey);
+    lastMonkey = speaker;
+    await until(`performance.getEntriesByType("resource").some(r => r.name.includes("/voice/${speaker.toLowerCase()}-"))`);
     // Two equal pictures in a row mean that the way to the monitor is over.
     let before = -9;
     await expectBrightness(value => {
@@ -215,8 +221,16 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   await until(ready);
   assert.equal((await mode())[0], 'pc');
   await go('/games/comomonos/room2/?webgl&style=psx');
+  await key('Space');
   await until(ready);
   await expectMode(['psx',520,390]);
+  // In this disposable profile the PC has just lost its disk. The first line must start before Escape.
+  await evaluate('localStorage.setItem("room2/disk", JSON.stringify({formatted:true, told:false}))');
+  await evaluate('q("#things button:nth-last-child(2)").click()');
+  await until('q("#keys") === document.activeElement && q("#caption").textContent.startsWith("Lobo:")');
+  await until('performance.getEntriesByType("resource").some(r => r.name.endsWith("/voice/format-01-lobo.mp3"))');
+  await key('Escape');
+  assert(await evaluate('q("#caption").textContent.startsWith("Lobo:") && !JSON.parse(localStorage.getItem("room2/disk")).told'));
   await checkVoices(evaluate);
   console.log('Checked Room 2 PSX default, PC monitor, dialogue, graphics switching without a badge, framing and corners of both screens, light switch, camera view, touch, controller and sharp PC close-up');
 }

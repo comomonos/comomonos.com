@@ -17,9 +17,12 @@ emulator of the website, so a new experiment appears there without a change.
   MP3s here. Keep recording credentials outside the website.
 - For a long remark, split the caption at a pause and set `at` to the time in seconds from the start of the trimmed clip.
   `speech.js` changes the caption without restarting the voice. It uses reading time when the voice is unavailable.
-  `sound.js` loads just the current line through the room's audio output. Stop it before opening a device or leaving.
-- Check the opening remark from the homepage PC, including a change of graphics during speech. Check the conversation
-  after `FORMAT C:` in a disposable browser profile. Leave the desk PC to hear all 13 turns, then repeat with mute on.
+  `sound.js` loads just the current line. Only the four monkeys go through the low-pass filter and quieter gain.
+- The camera picks a random line from `lines.upstairs` while open, with a different speaker each time. These clips
+  retain their filenames from the adventure. Close the camera to stop the voice and cancel any pending download.
+- Check the opening remark from the homepage PC, including a change of graphics during speech. Use a disposable browser
+  profile for `FORMAT C:`. Lobo starts at the volume label prompt. Escape returns to the room without interrupting
+  the conversation. Mark the disk as told only when all 13 turns finish. Repeat with mute on to check captions.
 - One world unit is one pixel of the website's room art. Consoles have half that size.
 - Browser modules load without a build step. Keep that: the website allows no build.
 - `consoles.js` repeats the screen and button positions of `assets/machines.svg` from the website. A new device needs an
@@ -33,7 +36,8 @@ emulator of the website, so a new experiment appears there without a change.
   controller Select switch in place. Keep both modes free of graphics indicators, mode buttons and shortcut hints.
   `data-graphics` on the root element names the mode for the browser checks.
 - `speech.js` draws dialogue on a 320 × 320 texture page, one texel for each pixel of the room. Sample the active room
-  rectangle from its top left before the colour reduction and the pass for the screen. Keep `#caption` live in both modes.
+  rectangle from its top left before the colour reduction and the pass for the screen. In close-ups keep the caption
+  grid independent of device resolution. Keep `#caption` and the PC's `#terminal` live separately in both modes.
 - In `main.js` the room runs at up to 30 frames per second, with 15 courier poses for the PSX and nine for the PC. In
   landscape the picture is centred at 4:3: 320 × 240 for the PSX and 320 × 200 tall VGA pixels for the PC. Portrait fits
   the width with 320 or 270 lines. Both looks share one rectangle: switching must not resize the picture. Opening a device expands to the full window, restores sharp pixels and hands input to it.
