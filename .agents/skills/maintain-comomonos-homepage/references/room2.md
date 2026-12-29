@@ -18,8 +18,9 @@ emulator of the website, so a new experiment appears there without a change.
 - For a long remark, split the caption at a pause and set `at` to the time in seconds from the start of the trimmed clip.
   `speech.js` changes the caption without restarting the voice. It uses reading time when the voice is unavailable.
   `sound.js` loads just the current line. Only the four monkeys go through the low-pass filter and quieter gain.
-- The camera picks a random line from `lines.upstairs` while open, with a different speaker each time. These clips
-  retain their filenames from the adventure. Close the camera to stop the voice and cancel any pending download.
+- Each entry in `lines.upstairs` is a conversation written for the security camera. Pick a whole conversation
+  at random, play the replies in order and wait 8–14 seconds before the next one. Play each at most once per visit.
+  Closing the camera stops the voice and cancels the remaining replies. Reopening starts with a different exchange.
 - Check the opening remark from the homepage PC, including a change of graphics during speech. Use a disposable browser
   profile for `FORMAT C:`. Lobo starts at the volume label prompt. Escape returns to the room without interrupting
   the conversation. Mark the disk as told only when all 13 turns finish. Repeat with mute on to check captions.

@@ -5,7 +5,7 @@ async function checkVoices(evaluate) {
   const clips = await evaluate(`(async () => {
     const {lines} = await import('./lines.js');
     const {consoles, ...others} = lines;
-    const all = [...Object.values(consoles),...Object.values(others)].flat();
+    const all = [...Object.values(consoles),...Object.values(others)].flat(2);
     const audio = new OfflineAudioContext(1,1,24000);
     for (const {clip, at, rest} of all) {
       const response = await fetch('./voice/' + clip + '.mp3');
@@ -168,16 +168,22 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
   await expectMode(psx);
 
   // The security monitor opens in both modes. Its picture is not black, and the arrow keys turn the camera.
-  let lastMonkey;
+  const conversations = await evaluate('import("./lines.js").then(({lines}) => lines.upstairs)');
+  let previous;
   for (const look of [psx,pc]) {
     await expectMode(look);
     await evaluate('[...document.querySelectorAll("#things button")].at(-4).click()');
     await until('q("#view").width === innerWidth && q("#back").getAttribute("aria-label") === "Back to Room 2"');
-    await until('/^(Lobo|Dago|Kartones|Samu): /.test(q("#caption").textContent)');
-    const speaker = await evaluate('q("#caption").textContent.split(":")[0]');
-    assert.notEqual(speaker, lastMonkey);
-    lastMonkey = speaker;
-    await until(`performance.getEntriesByType("resource").some(r => r.name.includes("/voice/${speaker.toLowerCase()}-"))`);
+    await until('q("#caption").textContent');
+    const opening = await evaluate('q("#caption").textContent');
+    const scene = conversations.find(([first]) => opening.endsWith(first.text));
+    assert(scene, 'Unexpected opening on the camera: ' + opening);
+    assert.notEqual(scene, previous);
+    previous = scene;
+    for (const {text,clip} of scene) {
+      await until(`q("#caption").textContent.endsWith(${JSON.stringify(text)})`);
+      await until(`performance.getEntriesByType("resource").some(r => r.name.endsWith("/voice/${clip}.mp3"))`);
+    }
     // Two equal pictures in a row mean that the way to the monitor is over.
     let before = -9;
     await expectBrightness(value => {
