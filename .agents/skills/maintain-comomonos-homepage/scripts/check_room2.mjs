@@ -18,6 +18,38 @@ async function checkVoices(evaluate) {
   console.log('Decoded ' + clips.length + ' Room 2 voices and checked caption timings');
 }
 
+// With reduced motion the camera is still. Isolate the last reply from the same picture without lettering.
+async function checkCameraCaption(send, evaluate, until, settle) {
+  const clip = {x:200,y:540,width:880,height:160,scale:1};
+  const capture = async () => {
+    await settle();
+    return (await send('Page.captureScreenshot',{format:'png',clip})).data;
+  };
+  const line = await capture();
+  await until('!q("#caption").textContent');
+  const blank = await capture();
+  const [height,colors] = await evaluate(`(async () => {
+    const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    const pixels = async data => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + data;
+      await img.decode();
+      Object.assign(ctx.canvas,{width:img.width,height:img.height});
+      ctx.drawImage(img,0,0);
+      return new Uint32Array(ctx.getImageData(0,0,img.width,img.height).data.buffer);
+    };
+    const a = await pixels('${line}'), b = await pixels('${blank}');
+    const rows = new Set(), shades = new Set();
+    for (let i=0; i<a.length; i++) if (a[i] !== b[i]) {
+      rows.add(Math.floor(i/ctx.canvas.width));
+      shades.add(a[i]);
+    }
+    return [rows.size,shades.size];
+  })()`);
+  assert(height > 20 && height < 55, 'Expected one small line on the camera, got ' + height + ' rows');
+  assert(colors > 100, 'Expected the tube to shade the letters beyond their flat colour ramp');
+}
+
 // At 3× the centre of the tube has three rows per scanline and one RGB triplet per texel.
 // Sample the displayed pixels so the test also catches a missing post-processing pass.
 async function checkTube(send, evaluate, picture) {
@@ -184,6 +216,7 @@ export async function checkRoom2({send, resize, go, evaluate, until, box, pointe
       await until(`q("#caption").textContent.endsWith(${JSON.stringify(text)})`);
       await until(`performance.getEntriesByType("resource").some(r => r.name.endsWith("/voice/${clip}.mp3"))`);
     }
+    await checkCameraCaption(send,evaluate,until,settle);
     // Two equal pictures in a row mean that the way to the monitor is over.
     let before = -9;
     await expectBrightness(value => {

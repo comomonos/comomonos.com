@@ -11,7 +11,8 @@ emulator of the website, so a new experiment appears there without a change.
 - `computer.js` joins the PC to the room: `terminal.js` is its text screen, `disk.js` holds its files and `shell.js` its commands.
   The games on the disk are only names and never start. `localStorage` keeps the changes to the disk under `room2/disk`.
   `FORMAT C:` bricks the PC for good in that browser. `?disk=new` in the address repairs it.
-- `letters.js` holds the font of the lines. A new line can need a new letter there.
+- `letters.js` holds the courier's 12-pixel font and the monkeys' 9-pixel font. Check new dialogue for missing
+  letters in both sizes. Draw strokes on the pixel grid to keep them intact.
 - `lines.js` pairs each remark and each turn in the conversation with one `voice/<clip>.mp3`. The courier uses
   the adventure's `player` voice. Keep the same cast for the four monkeys. Store only the finished 24 kHz mono
   MP3s here. Keep recording credentials outside the website.
@@ -36,9 +37,9 @@ emulator of the website, so a new experiment appears there without a change.
 - The room starts in PSX mode. Keep `?style=psx` and `?style=console` working. `?style=pc` starts with the PC. V and
   controller Select switch in place. Keep both modes free of graphics indicators, mode buttons and shortcut hints.
   `data-graphics` on the root element names the mode for the browser checks.
-- `speech.js` draws dialogue on a 320 × 320 texture page, one texel for each pixel of the room. Sample the active room
-  rectangle from its top left before the colour reduction and the pass for the screen. In close-ups keep the caption
-  grid independent of device resolution. Keep `#caption` and the PC's `#terminal` live separately in both modes.
+- `speech.js` draws room and desk dialogue on a 320 × 320 texture page, one texel for each pixel of the room. Sample the
+  active room rectangle from its top left before the colour reduction and the pass for the screen. Keep `#caption` and
+  the PC's `#terminal` live separately in both modes.
 - In `main.js` the room runs at up to 30 frames per second, with 15 courier poses for the PSX and nine for the PC. In
   landscape the picture is centred at 4:3: 320 × 240 for the PSX and 320 × 200 tall VGA pixels for the PC. Portrait fits
   the width with 320 or 270 lines. Both looks share one rectangle: switching must not resize the picture. Opening a device expands to the full window, restores sharp pixels and hands input to it.
@@ -56,6 +57,9 @@ emulator of the website, so a new experiment appears there without a change.
 - `watch.js` films the cabin above at 320 × 200 with its own palette, and only while its monitor is in view. The monitor
   shows the same picture from afar and as a close-up, in both modes. `tube()` draws it like an old security monitor. It
   replaces the screen effects of the room, which are off in close-ups.
+- Draw camera conversations on the monitor's 320 × 200 caption texture. Sample it at the same curved coordinates
+  as the picture before the scanlines and phosphor stripes. Keep the letters clear of the rounded corners. When the
+  screen has fewer than two CSS pixels per scanline, use the fuller 12-pixel lettering for legibility.
 - The camera looks down by sliding its picture so that walls stay upright. The direction keys, a finger or the mouse turn it.
 - `cabin.js` is a scene of its own: the treehouse as a level of 1996, not a copy of the art of the adventure. Walls stand at
   angles, light falls in hard grey steps, and `floorLight()` paints pools and shadows with straight edges. Keep the troop,
