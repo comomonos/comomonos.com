@@ -73,8 +73,8 @@ export function createLabels(nav, names, level, view) {
     resize,
     get rects() { return list().map(({key,side,rect}) => ({name:key, side, ...rect})); },
     set hover(name) { hover = name; },
-    /* The name under a point of the page */
-    at: (x, y, slack = 0) => list().find(({rect}) => x >= rect.x-slack && x < rect.x+rect.w+slack && y >= rect.y-slack && y < rect.y+rect.h+slack)?.key,
+    /* The name under a point of the page. Names can cross while they glide, and the last one is on top. */
+    at: (x, y, slack = 0) => list().findLast(({rect}) => x >= rect.x-slack && x < rect.x+rect.w+slack && y >= rect.y-slack && y < rect.y+rect.h+slack)?.key,
     /* near: the machine that the courier can start. Its name jumps. blocks: other things on the page, as {x, y, w, h} */
     place(near, bounce, blocks) {
       const now = performance.now(), part = last ? 1-Math.exp(-Math.min(100,now-last)/GLIDE) : 1, done = [...blocks];
