@@ -13,9 +13,27 @@ const inputs = {
 
 const rests = body => body.ground || body.ladder >= 0 || body.swim;
 
-/* A move returns the input for each step, or null when it ends. */
-function moves(level, body) {
+/* What to press until the courier is at rest and can think of a way, or null. steps: how long it has waited. A cap throws
+   it up again and again, and some falls go round the world, so after a while it moves aside. */
+export function calm(body, steps) {
+  if (body.vine >= 0) return {...NONE, down:true, jump:!body.jump};
+  return rests(body) ? null : steps > 90 ? inputs.walk(-1) : NONE;
+}
+
+/* A jump, and a second press that opens the parachute after some steps */
+const glide = (x, after) => Object.assign((body,i) => i > 3 && rests(body) || i && body.ground ? null :
+  {...NONE, x, jump:i < after-1 || i >= after},{cost:JUMP_COST});
+
+/* A move returns the input for each step, or null when it ends. air: the goal hangs in the air or in the water, so the
+   courier also jumps off a rope, opens the parachute and dives. */
+function moves(level, body, air) {
   const list = [];
+  if (air && !body.swim && rests(body)) for (const x of [1,-1]) for (const after of [2,24]) list.push(glide(x,after));
+  if (air && body.swim) for (const x of [0,1,-1]) list.push((after,i) => i < 24 && after.swim ? {...NONE, x, down:true} : null);
+  // A short way on a ladder or a rope, to jump off there
+  if (air) for (const [input,down] of [[inputs.up,false],[inputs.down,true]]) {
+    if (body.ladder >= 0 || level.ladderAt(body.x,body.y,down) >= 0) list.push((after,i) => i < 12 && (!i || after.ladder >= 0) ? input : null);
+  }
   if (body.ladder >= 0) {
     list.push(after => after.ladder >= 0 ? inputs.up : null,after => after.ladder >= 0 ? inputs.down : null);
     return list;
@@ -109,7 +127,8 @@ function createMap(level, goal) {
   return (x, y) => steps[cell(x,y-10)];
 }
 
-/* goal: x, y and near(body), which tells if a body is there. Yields now and then, so the search can spread over several
+/* goal: x, y and near(body), which tells if a body is there. With air it counts at any moment, and not only where the
+   courier can stay. Yields now and then, so the search can spread over several
    frames. Returns {inputs, arrived}: one input per step, to the goal or to the nearest place it can reach. */
 export function* findRoute(level, start, goal) {
   const map = createMap(level,goal), far = body => Math.min(4000,map(body.x,body.y));
@@ -131,16 +150,16 @@ export function* findRoute(level, start, goal) {
       best = node;
       break;
     }
-    for (const move of moves(level,body)) {
+    for (const move of moves(level,body,goal.air)) {
       const after = {...body}, held = [];
       let input, i = 0, done = false;
       while (i < LONGEST && (input = move(after,i))) {
         step(level,after,input);
         held.push(input);
         i++;
-        if (after.ladder >= 0 && goal.near(after)) { done = true; break; }
+        if ((goal.air || after.ladder >= 0) && goal.near(after)) { done = true; break; }
       }
-      if (!held.length || !rests(after)) continue;
+      if (!held.length || !done && !rests(after)) continue;
       if (after.ladder >= 0 && !done && i >= LONGEST) continue;
       const cost = node.cost + held.length + (move.cost || 0), id = key(level,after), old = seen.get(id);
       if (old && old.cost <= cost) continue;

@@ -77,6 +77,7 @@ export function createChip(context, out) {
       tone({from:988, length:.07, volume:.04});
       tone({at:.07, from:1319, length:.2, volume:.045});
     },
+    all: () => tune([784,988,1175,1568,1175,1568,1976],.09,{length:.2, volume:.045}),
     splash() {
       burst({type:'lowpass', from:3800, to:350, length:.55, volume:.42});
       burst({at:.05, from:900, to:2600, length:.3, volume:.1});
