@@ -1,0 +1,4 @@
+interface:
+  display_name: "Comomonos Treehouse World"
+  short_description: "Edit the side-scrolling treehouse and its machines"
+  default_prompt: "Use $maintain-comomonos-treehouse to change the treehouse world and play through it on phone and desktop sizes."

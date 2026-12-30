@@ -42,6 +42,7 @@ Verify the affected behavior and documentation. Report checks and remaining gaps
 ## Project skills
 
 - [Maintain the homepage](.agents/skills/maintain-comomonos-homepage/SKILL.md) for treehouse art, discovery, gallery interaction and the chase.
+- [Maintain the treehouse world](.agents/skills/maintain-comomonos-treehouse/SKILL.md) for the side-scrolling treehouse, its art export, level, route finder and playable machines.
 - [Maintain the adventure CRT](.agents/skills/maintain-comomonos-crt/SKILL.md) for the monitor, SDL capture, on-screen display and pointer alignment.
 - [Maintain the shared player](.agents/skills/maintain-comomonos-player/SKILL.md) for mGBA, controls, saves, rendering and hardware.
 - [Add a game](.agents/skills/add-comomonos-game/SKILL.md) for new folders, metadata, order, artwork or itch.io links.
