@@ -6,7 +6,8 @@ import { createLabels } from './labels.js';
 import { createLevel } from './level.js';
 import { createLife, createSprites } from './life.js';
 import { createMachine } from './machine.js';
-import { findRoute } from './route.js';
+import { calm, findRoute } from './route.js';
+import { createScore } from './score.js';
 import { createSound, toggleMute } from './sound.js';
 import { createTalk } from './talk.js';
 import { createView, loadImage } from './view.js';
@@ -20,6 +21,7 @@ const ROOM2 = '/games/comomonos/room2/';
 const REST = {x:0, up:false, down:false, jump:false, pass:true};
 const PAUSE = 50;        // steps next to a thing before the courier says something about it
 const FAST = 3.3;        // A faster courier leaves a trail.
+const CHEER = 70;        // steps between the last banana and the popup
 const names = {comomonos:'Comomonos', grimfish:'Grimfish', 'grimgate-dx':'Grimgate DX', gritmoon:'Gritmoon', room2:'Room 2'};
 const colors = {comomonos:'#f8c818', grimfish:'#00b09c', 'grimgate-dx':'#9860f0', gritmoon:'#ecbc58', room2:'#60f0d0'};
 const keys = Object.keys(names);
@@ -41,15 +43,22 @@ async function start() {
   const talk = createTalk(text => { caption.textContent = text; });
   const sprite = createSprites(art.sprites,data.frames), sound = createSound();
   const life = createLife(level,sprite,sound.play,name => {
+    // The first banana starts the clock, and the last one stops it.
+    hunt ||= {steps:0, over:0, done:false};
     talk.remark(name,name === 'banana' ? 1e9 : 0);
-    if (name === 'bananas') cheer = 70;
+    if (name === 'banana') return;
+    hunt.done = true;
+    cheer = CHEER;
+    sound.play('all');
   });
+  const score = createScore(sprite,again);
   const labels = createLabels(things,Object.fromEntries(keys.map(name => [name,{name:names[name], color:colors[name],
     title:(name === 'room2' ? 'Go to ' : 'Play ') + names[name], open:() => { if (!shutter && !playing) goTo(name); }}])),level,view);
   let body = createBody(level.start), before = {...body}, wish = 0;
   let route = null;      // {search, inputs, at, then}
   let near = null;       // the machine that the courier can start
   let shutter = null;    // {step, x, y, opening, then}
+  let hunt = null;       // {steps, over, done}: the steps of the clock, and the steps since the last banana
   let corner = {x:0, y:0, w:0, h:0};     // the arrow back to the website, which the names leave free
   let playing = false, ran = 0, idle = 0, climbUp = false, met = null, stay = {at:null, steps:0};
   // How the courier looks: a stretch that swings back, a turn in the air, and short poses
@@ -64,9 +73,14 @@ async function start() {
   };
 
   /* ---- Going somewhere */
-  function send(x, y, then) {
-    route = {goal:{x, y, near:body => body.ground && Math.abs(away(body.x,x)) <= 7 && Math.abs(awayY(body.y,y)) <= 6}, then, search:null, inputs:null, at:0};
+  function send(x, y, then, goal) {
+    route = {goal:{x, y, near:body => body.ground && Math.abs(away(body.x,x)) <= 7 && Math.abs(awayY(body.y,y)) <= 6, ...goal}, then, search:null, inputs:null, at:0, waits:0};
     view.follow();
+  }
+  /* The banana under the pointer. A finger gets some more room, but the ground near a banana is still the ground. */
+  function fruitAt(pageX, pageY, pointer) {
+    const {x, y} = view.toWorld(pageX,pageY), far = item => Math.hypot(away(x,item.x),awayY(y,item.y)), room = 5+Math.min(8,slack(pointer));
+    return life.fruit.filter(item => !item.eaten && far(item) <= room).sort((a,b) => far(a)-far(b))[0];
   }
   function goTo(name) {
     const {x, y} = people[name] || games[name], arrive = () => people[name] ? meet(name) : play(name);
@@ -80,15 +94,18 @@ async function start() {
   function thingAt(pageX, pageY, pointer) {
     const {x, y} = view.toWorld(pageX,pageY), room = slack(pointer);
     const inside = ([x0,y0,x1,y1]) => Math.abs(away(x,(x0+x1)/2)) <= (x1-x0)/2+room && Math.abs(awayY(y,(y0+y1)/2)) <= (y1-y0)/2+room;
-    return labels.at(pageX,pageY,pointer === 'mouse' ? 0 : 5) || keys.find(name => inside(games[name].box)) || level.posts.find(({box}) => inside(box))?.name ||
+    return labels.at(pageX,pageY,pointer === 'mouse' || pointer === 'exact' ? 0 : 5) || keys.find(name => inside(games[name].box)) || level.posts.find(({box}) => inside(box))?.name ||
       Object.keys(people).find(who => inside(people[who].box));
   }
-  const slack = pointer => pointer === 'mouse' ? Math.max(1,view.toLength(2)) : Math.max(5,view.toLength(10));
+  const slack = pointer => pointer === 'exact' ? 0 : pointer === 'mouse' ? Math.max(1,view.toLength(2)) : Math.max(5,view.toLength(10));
   function tap(pageX, pageY, pointer) {
     if (shutter || playing) return;
-    const {x, y} = view.toWorld(pageX,pageY), thing = thingAt(pageX,pageY,pointer);
+    // A banana beside a machine comes before a finger that only just misses the machine.
+    const {x, y} = view.toWorld(pageX,pageY), hit = thingAt(pageX,pageY,'exact'), fruit = !hit && fruitAt(pageX,pageY,pointer);
+    const thing = hit || !fruit && thingAt(pageX,pageY,pointer);
     sound.play('go');
     if (thing) return goTo(thing);
+    if (fruit) return send(fruit.x,fruit.y+10,null,{air:true, near:body => level.takes(body,fruit)});
     // The ground below the click. In the pit there is none, so the ground beside it.
     for (let aside=0; aside<120; aside+=6) for (const place of [x-aside,x+aside]) {
       const floor = level.below(place,y);
@@ -99,8 +116,8 @@ async function start() {
     if (!route.inputs) {
       // Think with both feet on the ground, on a ladder, or in the water.
       if (!route.search) {
-        if (body.vine >= 0) return {...REST, down:true, jump:!body.jump};
-        if (!body.ground && body.ladder < 0 && !body.swim) return REST;
+        const wait = calm(body,route.waits++);
+        if (wait) return wait;
         route.search = findRoute(level,body,route.goal);
       }
       const until = performance.now()+THINK;
@@ -142,6 +159,20 @@ async function start() {
         status.textContent = 'Could not load the game.';
         shutter.opening = true;
       }
+    });
+  }
+  /* A new hunt: all bananas are back, and the courier is where everything starts. */
+  function again() {
+    if (shutter || playing || !hunt?.done) return;
+    sound.play('open');
+    shut(body.x,body.y-10,() => {
+      life.refill();
+      hunt = null;
+      body = createBody(level.start);
+      before = {...body};
+      stretch = pull = tumble = cheer = 0;
+      view.jumpTo(body);
+      Object.assign(shutter,{x:body.x, y:body.y-10, opening:true});
     });
   }
   function leaveGame() {
@@ -307,6 +338,7 @@ async function start() {
       route = null;
       view.follow();
     }
+    if (score.open && !near && now.fresh.has('open')) return again();
     if (body.ground && !near && now.fresh.has('open')) {
       const who = Object.keys(people).find(name => beside(people[name].x,people[name].y,REACH));
       if (who) meet(who);
@@ -316,7 +348,10 @@ async function start() {
     if (now.fresh.has('up')) climbUp = level.ladderAt(body.x,body.y,false) < 0 && body.vine < 0;
     if (!now.up) climbUp = false;
     const next = route ? followRoute() : {...now, up:now.up && !climbUp, jump:now.jump || climbUp};
+    if (hunt?.done) hunt.over++;
     if (next) {
+      // The clock waits while the courier thinks about the way, because that takes longer on a slow computer.
+      if (hunt && !hunt.done) hunt.steps++;
       wish = next.x;
       step(level,body,next);
       ran += Math.abs(body.x-before.x);
@@ -374,7 +409,7 @@ async function start() {
       life.front(context,x,y,size);
     },(x,y) => {
       if (talk.speaker) {
-        const {head} = people[talk.speaker] || {}, blocks = [...labels.rects,corner].map(({x, y, w, h}) => ({x:view.toLength(x), y:view.toLength(y), w:view.toLength(w), h:view.toLength(h)}));
+        const {head} = people[talk.speaker] || {}, blocks = [...labels.rects,...score.rects,corner].map(({x, y, w, h}) => ({x:view.toLength(x), y:view.toLength(y), w:view.toLength(w), h:view.toLength(h)}));
         talk.draw(context,view,head ? seenAt(...head) : seenAt(body.x,body.y-24),x,y,blocks);
       }
       if (shutter) {
@@ -391,15 +426,20 @@ async function start() {
         }
       }
     });
-    things.classList.toggle('away',!!shutter);
-    labels.place(near,Math.abs(Math.sin(time*.09))*4,[corner]);
+    veil(!!shutter);
+    score.show(hunt && {left:life.fruit.filter(item => !item.eaten).length, all:life.fruit.length, steps:hunt.steps, done:hunt.over > CHEER});
+    labels.place(near,Math.abs(Math.sin(time*.09))*4,[corner,...score.rects]);
   }
 
   /* ---- The page */
+  const veil = on => {
+    things.classList.toggle('away',on);
+    score.hide(on);
+  };
   canvas.addEventListener('pointermove',event => {
     if (event.pointerType !== 'mouse') return;
     const thing = thingAt(event.clientX,event.clientY,'mouse');
-    canvas.classList.toggle('link',!!thing);
+    canvas.classList.toggle('link',!!(thing || fruitAt(event.clientX,event.clientY,'mouse')));
     labels.hover = thing;
   });
   addEventListener('keydown',event => {
@@ -413,6 +453,7 @@ async function start() {
     view.resize();
     machine.resize();
     labels.resize();
+    score.resize();
     const {left:x, top:y, width:w, height:h} = back.getBoundingClientRect();
     corner = {x, y, w, h};
   }
@@ -437,7 +478,7 @@ async function start() {
     const passed = Math.min(100,time-(last ?? time));
     last = time;
     if (playing) {
-      things.classList.add('away');
+      veil(true);
       return;
     }
     rest += passed;
@@ -452,7 +493,7 @@ async function start() {
     const {x, y, vx, vy, ground, ladder, vine, line, swim, wall, glide} = body;
     return {x:home(x), y:homeY(y), far:[x,y], vx, vy, ground, ladder, vine, line, swim, wall, glide, pose:figure().name, near, playing, route:!!route, free:view.camera.free,
       zoom:view.zoom, width:view.width, height:view.height, labels:labels.rects, talk:talk.line,
-      camera:[view.camera.x,view.camera.y], eaten:life.fruit.filter(item => item.eaten).length, balls:life.balls.map(({x,y}) => [x,y])};
+      camera:[view.camera.x,view.camera.y], eaten:life.fruit.filter(item => item.eaten).length, bananas:life.fruit.filter(item => !item.eaten).map(({x, y}) => [x,y]), hunt:hunt && {...hunt}, score:score.rects[0], popup:score.open, balls:life.balls.map(({x,y}) => [x,y])};
   }, toPage:(x,y) => view.toPage(...seenAt(x,y)), level};
 }
 

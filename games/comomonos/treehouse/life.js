@@ -211,10 +211,12 @@ export function createLife(level, sprite, play, found) {
     puff(x, y, way) { for (let i=0; i<16; i++) add(x+random(-3,3),y+random(-3,3),way*random(.4,2.2),random(-2,.2),random(20,50),pick(['#ffffff','#84a4d0','#f8c818','#ec4028']),{fall:-.01, large:true}); },
     ghost(name, x, y, flip) { if (!calm.matches) ghosts.push({name, x, y, flip, age:0}); },
     press(index, force) { springs[index].speed = force; },
+    /* All bananas are back. */
+    refill() { for (const item of fruit) item.eaten = false; },
     step(courier, swing) {
       const body = {...courier, y:homeY(courier.y)};
       time++;
-      const reach = fruit.find(item => !item.eaten && Math.abs(away(item.x,body.x)) < 13 && item.y > body.y-27 && item.y < body.y+6);
+      const reach = fruit.find(item => !item.eaten && level.takes(body,item));
       if (reach) {
         reach.eaten = true;
         play('banana');

@@ -45,6 +45,8 @@ export function createLevel(data) {
       const place = home(x), found = waters.find(([x0,x1,top,bottom]) => place >= x0 && place < x1 && homeY(y) < bottom && homeY(y) > top-60);
       return found ? found[2] : null;
     },
+    /* The courier can take a banana from here. */
+    takes: (body, {x, y}) => Math.abs(away(x,body.x)) < 13 && awayY(y,body.y) > -6 && awayY(y,body.y) < 27,
     /* Things are lighter around the moon. */
     pull: (x, y) => Math.hypot(away(x,light[0]),awayY(y,light[1])) < light[2] ? .42 : 1
   };

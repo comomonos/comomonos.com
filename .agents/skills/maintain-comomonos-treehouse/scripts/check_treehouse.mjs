@@ -65,9 +65,10 @@ function tools(page, shots) {
       const found = await evaluate(`(() => {
         const box = ({left,top,right,bottom}) => [left,top,right,bottom], back = box(document.querySelector('#back').getBoundingClientRect());
         return {labels:window.treehouse.state.labels.map(({name,x,y,w,h}) => ({name, box:[x,y,x+w,y+h]})), back, page:[innerWidth,innerHeight],
+          score:[...document.querySelectorAll('#score > div')].filter(e => e.getClientRects().length).map(e => box(e.getBoundingClientRect())),
           shown:[...document.querySelectorAll('#things button')].filter(b => getComputedStyle(b).visibility === 'visible').length};
       })()`);
-      const boxes = [...found.labels.map(item => item.box),found.back], fail = text => { throw Error('Treehouse: ' + text + ' ' + where + ' ' + JSON.stringify(found)); };
+      const boxes = [...found.labels.map(item => item.box),found.back,...found.score], fail = text => { throw Error('Treehouse: ' + text + ' ' + where + ' ' + JSON.stringify(found)); };
       if (found.labels.length !== 5 || found.shown !== 5) fail('a name is missing');
       for (const [a,b,c,d] of boxes) if (a < -1 || b < -1 || c > found.page[0]+1 || d > found.page[1]+1) fail('a name is outside the page');
       boxes.forEach(([a,b,c,d],i) => boxes.slice(i+1).forEach(([e,f,g,h]) => { if (a < g-1 && e < c-1 && b < h-1 && f < d-1) fail('two names cover each other'); }));
@@ -97,6 +98,33 @@ function tools(page, shots) {
       await wait(700);
     }
   };
+}
+
+/* A level with only a few bananas, and the way to fetch them with clicks or taps */
+function hunting({send, evaluate, until, state}) {
+  const only = async list => {
+    const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument',{source:`(() => { const real = window.fetch; window.fetch = async (...all) => {
+      const answer = await real(...all);
+      return String(all[0]).endsWith('level.json') ? new Response(JSON.stringify({...await answer.json(), bananas:${JSON.stringify(list)}})) : answer; }; })()`});
+    return () => send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+  };
+  const shown = () => evaluate(`[...document.querySelectorAll('#score > div')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').map(e => e.className).join()`);
+  const fetchAll = async (list, tap) => {
+    for (const [x,y] of list) {
+      const {eaten} = await state();
+      for (let i=0, last=null; i<40; i++) {
+        const at = await evaluate(`window.treehouse.toPage(${x},${y})`);
+        if (last && Math.hypot(at.x-last.x,at.y-last.y) < 1) break;
+        last = at;
+        await wait(100);
+      }
+      const at = await evaluate(`({...window.treehouse.toPage(${x},${y}), w:innerWidth, h:innerHeight})`);
+      if (at.x < 1 || at.y < 1 || at.x > at.w-1 || at.y > at.h-1) throw Error(`Treehouse: the banana at ${x}, ${y} is outside the page`);
+      await tap(at.x,at.y);
+      await until(`window.treehouse.state.eaten > ${eaten}`);
+    }
+  };
+  return {only, shown, fetchAll};
 }
 
 async function machines({open, evaluate, mouse, pointer, state, check, shot, shots, key, click, playing, left}, names) {
@@ -292,7 +320,7 @@ const parts = {
     await open(1280,720);
     const heard = await evaluate(`(async () => {
       const {createChip} = await import(new URL('sound.js',location.href)), list = {};
-      const calls = {step:['wood'], 'step grass':['grass'], 'step stone':['stone'], jump:[], land:['wood',5], rung:[true], banana:[], splash:[], abyss:[], spring:[true], kick:[], chute:[], cannon:[], grab:[], zip:[5], skid:[], scrape:[], boing:[1], chirp:[], plop:[], stroke:[], near:[], go:[], open:[], close:[], below:[], scurry:[]};
+      const calls = {step:['wood'], 'step grass':['grass'], 'step stone':['stone'], jump:[], land:['wood',5], rung:[true], banana:[], all:[], splash:[], abyss:[], spring:[true], kick:[], chute:[], cannon:[], grab:[], zip:[5], skid:[], scrape:[], boing:[1], chirp:[], plop:[], stroke:[], near:[], go:[], open:[], close:[], below:[], scurry:[]};
       for (const [name,options] of Object.entries(calls)) {
         const context = new OfflineAudioContext(1,44100*1.5,44100);
         createChip(context,context.destination)[name.split(' ')[0]](...options);
@@ -457,6 +485,116 @@ const parts = {
     await until('window.treehouse?.state.ground');
     await click('#back',true);
     await until(`location.pathname === '/'`);
+  },
+  /* The banana hunt, in a level with only a few bananas. A click or a tap fetches them. */
+  async bananas(page) {
+    const {open, evaluate, pointer, key, press, playing, click, left, until, state, check, shot, names} = page;
+    const {only, shown, fetchAll} = hunting(page);
+    const pit = [[976,678],[904,678],[1442,690]];
+    const restore = await only(pit);
+    await open(1600,1000);
+    await evaluate(`dispatchEvent(new KeyboardEvent('keydown',{key:'-', bubbles:true}))`);
+    await wait(600);
+    check((await state()).hunt === null && await shown() === '','there is no clock before the first banana');
+    await fetchAll(pit.slice(0,1),pointer);
+    await wait(300);
+    let now = await state();
+    check(await shown() === 'clock' && now.hunt.steps > 5 && now.hunt.steps < 60,'the first banana starts the clock');
+    await names('during the hunt');
+    await shot('hunt');
+    await press('Comomonos');
+    await playing('comomonos');
+    const paused = (await state()).hunt.steps;
+    await wait(1000);
+    check((await state()).hunt.steps === paused && await shown() === '','the clock waits while a game is open');
+    await click('#back',true);
+    await left();
+    await fetchAll(pit.slice(1),pointer);
+    const {steps} = (await state()).hunt;
+    await until('window.treehouse.state.popup');
+    await wait(200);
+    now = await state();
+    const text = await evaluate(`document.querySelector('#score .said').textContent`), tenths = Math.floor(steps/6);
+    check(now.hunt.steps === steps && text === `3 bananas, ${Math.floor(tenths/600)}:${String(Math.floor(tenths/10)%60).padStart(2,'0')}.${tenths%10}`,'the last banana stops the clock, and the popup has the time: ' + text);
+    check(await shown() === 'popup','the popup is there');
+    await names('with the popup');
+    await shot('hunt-popup');
+    await until('window.treehouse.state.ground');
+    const {x} = await state();
+    await key('ArrowRight',true);
+    await wait(500);
+    await key('ArrowRight',false);
+    check((await state()).x !== x && await shown() === 'popup','the courier can walk on with the popup');
+    // Try again also ends the way that the courier is on.
+    await press('Gritmoon');
+    await until('window.treehouse.state.route');
+    await click('#score button',true);
+    await until('!window.treehouse.state.hunt && window.treehouse.state.ground');
+    await wait(900);
+    now = await state();
+    check(!now.route && now.eaten === 0 && Math.abs(now.x-968) < 3 && Math.abs(now.y-490) < 3 && await shown() === '','Try again starts from the beginning');
+    await shot('hunt-again');
+    await restore();
+  },
+  /* The same with a finger, and at last with the keyboard */
+  async 'phone-bananas'(page) {
+    const {open, evaluate, touch, key, until, state, check, shot, names} = page, {only, fetchAll} = hunting(page);
+    const near = [[976,678],[904,678]], tap = async (...at) => { await touch('touchStart',at); await touch('touchEnd'); };
+    /* As far away as it goes. Every press needs its own frame. */
+    const away = async () => {
+      for (let i=0; i<8; i++) {
+        await evaluate(`dispatchEvent(new KeyboardEvent('keydown',{key:'-', bubbles:true}))`);
+        await wait(80);
+      }
+      await wait(700);
+      check((await state()).zoom === 1,'the whole world is in view');
+    };
+    let restore = await only(near);
+    await open(390,844,3,true);
+    await wait(300);
+    await fetchAll(near.slice(0,1),tap);
+    await wait(300);
+    await names('during the hunt on a phone');
+    await shot('hunt-phone');
+    await fetchAll(near.slice(1),tap);
+    await until('window.treehouse.state.popup');
+    await wait(200);
+    await names('with the popup on a phone');
+    await shot('hunt-phone-popup');
+    await tap(...await evaluate(`(({x,y,width,height}) => [x+width/2,y+height/2])(document.querySelector('#score button').getBoundingClientRect())`));
+    await until('!window.treehouse.state.hunt && !window.treehouse.state.eaten');
+    await wait(900);
+    await fetchAll(near,tap);
+    await until('window.treehouse.state.popup');
+    await key('Enter');
+    await until('!window.treehouse.state.hunt && !window.treehouse.state.eaten');
+    await restore();
+    // From far away a finger has a lot of room around a machine. The banana beside it still counts.
+    const beside = [[1770,96],[335,574]];
+    restore = await only([[976,678],...beside]);
+    for (const [i,place] of beside.entries()) {
+      await open(844,390,3,true);
+      await away();
+      await fetchAll([place],tap);
+      check(!(await state()).playing,'a tap on a banana beside a machine fetches the banana ' + i);
+    }
+    await restore();
+    for (const [name,...size] of [['small',320,568,2,true],['wide',844,390,3,true]]) {
+      restore = await only(near.slice(0,1));
+      await open(...size);
+      await wait(300);
+      await away();
+      await fetchAll(near.slice(0,1),tap);
+      await until('window.treehouse.state.popup');
+      await wait(200);
+      await names('with the popup on a phone: ' + name);
+      // The words of the courier are free too, here below the courier.
+      const covered = await evaluate(`(() => { const {talk, labels, score, width} = window.treehouse.state, k = innerWidth/width, r = talk.rect;
+        return [...labels,score].filter(l => l.x < (r.x+r.w)*k-1 && r.x*k+1 < l.x+l.w && l.y < (r.y+r.h)*k-1 && r.y*k+1 < l.y+l.h).map(l => l.name || 'popup').join(); })()`);
+      check(!covered,`nothing covers the last words on a phone: ${name}, ${covered}`);
+      await shot('hunt-' + name);
+      await restore();
+    }
   },
   /* The world goes on for ever: after a whole round everything is there again, and a click still works. */
   async endless({open, mouse, evaluate, state, check, shot, pointer, playing, names, painted}) {
