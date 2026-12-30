@@ -445,6 +445,12 @@ const parts = {
         return {balloon:[b.left,b.top,b.right,b.bottom], text:a.textContent, over:b.left < h.right && h.left < b.right && b.top < h.bottom && h.top < b.bottom}; })()`);
       check(text === 'Come explore!' && balloon[0] >= 0 && balloon[2] <= size[0] && !over,'the balloon fits on a page of ' + size[0]);
       await shot('home-' + size[0]);
+      // A screen reader may put the link in the middle. The picture and the wordmark must not move with it.
+      const moved = await evaluate(`(() => {
+        document.querySelector('.invite').scrollIntoView({block:'center', inline:'center', behavior:'instant'});
+        const {scrollLeft, scrollTop} = document.querySelector('.hero');
+        return scrollLeft || scrollTop; })()`);
+      check(!moved,'the hero stays in place on a page of ' + size[0]);
     }
     check(await evaluate(`!/Meet the troop|Browse games/.test(document.body.textContent)`),'the old buttons are gone');
     await click('.invite span',true);
