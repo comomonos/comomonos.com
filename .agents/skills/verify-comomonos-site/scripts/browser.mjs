@@ -122,7 +122,8 @@ function controls(send, origin, errors) {
         await send('Input.dispatchMouseEvent', {type, x, y, button:'left', clickCount:1});
       }
     }
-    await settle();
+    // A link opens another page, and then there is no frame of this one to wait for.
+    await settle().catch(error => { if (!/navigated|context was destroyed/i.test(error.message)) throw error; });
   }
   async function click(selector, touch = false) {
     const el = 'q(' + JSON.stringify(selector) + ')';
