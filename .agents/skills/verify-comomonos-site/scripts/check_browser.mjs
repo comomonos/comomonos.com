@@ -44,5 +44,5 @@ await withBrowser(async browser => {
   const controls = {...browser, go:navigate};
   await checkPlayer(controls);
   await checkAdventure(controls);
-  await checkRoom2(controls);
+  await checkRoom2(controls,games);
 }, root);

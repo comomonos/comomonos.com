@@ -1,24 +1,79 @@
 # Room 2 in 3D
 
-[/games/comomonos/room2/](../../../../games/comomonos/room2/) is the basement as a 3D room. It reads the experiments, covers, ROMs and
-emulator of the website, so a new experiment appears there without a change.
+[/games/comomonos/room2/](../../../../games/comomonos/room2/) opens the lab. Add `#treehouse` for the standalone entrance
+upstairs. Both floors use the site's game folders, artwork and emulator. See the [player controls](../../../../README.md#explore-in-3d).
+
+## Both floors
+
+- `index.html` starts the loading screen and imports `main.js` inside the error handler. Keep import failures
+  inside that handler so the player can retry. List each room module in the import map. When changing shared
+  exports, bump the room's `?v=` values together. The browser may still have old modules cached from several releases ago.
+  Check a return visit with cached scripts as well as a fresh profile.
+- `consoles.js` reads both sets of cards from the generated homepage or the game folders on a plain Python server.
+  Keep the site order within each floor. The Games dialog in `library.js` uses the very same devices and their covers.
+  Only a selection may load a ROM or the adventure. The flask rotates the lab colors only.
+- `main.js` moves the courier and shadow between scenes. Bake the courier once before the first move so sorted PSX faces
+  have their triangle centers. Each floor has its own camera shots, walkable bounds, obstacles and buttons in `#things`.
+  The last button on each floor is the ladder or hatch. Its spot is the starting point for the climb on that floor.
+- `treehouse.js` stages a treetop freight station. Four consoles stand against the sunset. Further releases get
+  pairs of places along the sides. Keep the hatch opening aligned with the climb in `main.js`. `canopy.js` paints
+  the skyline, fronds, boards, postal badges and Lobo's game.
+- Small flocks of swallows alternate between the two ends of the deck. Check the first crossing under the
+  sign about five seconds after opening `#treehouse`, then watch above the troop about twelve seconds later.
+  Reduced motion hides the flock and leaves the distant calls audible.
+- `workshop.js` places the troop, props and dialogue shots. `crew.js` builds four jointed models with painted
+  expression pages and individual gestures. Keep the separate security monitor joke in `cabin.js` and `troop.js`.
+- `lines.workshop` contains original exchanges for the freight deck. `createChatter` in `speech.js` keeps separate
+  sets for the deck and the monitor. Play an exchange automatically about a second after arrival. Leave 8–14 seconds
+  between exchanges and use each at most once per visit. Walking, turning and changing graphics must leave the
+  dialogue running and the courier visible. Opening Games or a device, climbing and leaving stop the exchange.
+- The two monkeys turn towards each other. Their voices follow their positions in stereo without the floor filter.
+  Their mouths follow short samples of the decoded voice, falling back to caption time when muted. Check both
+  standard and reduced motion. A turn's optional `cue` plays once even when the caption spans two cards.
+- Tapping a monkey starts a close-up of the first exchange they lead. A turn's optional `view` selects a prop
+  shot from `portraits`. Only these close-ups take over the walking camera. Return to the room at the end of the
+  exchange or when the player moves, taps the picture or presses Escape.
+- `treehouse.js` uses the same gusts for the fronds, loose leaves and the stereo rustle in `sound.js`.
+  Strong gusts at the west rail release leaves that tumble across the deck. Two leaves settle on the boards
+  at each end. Walk through a settled leaf with the arrow keys or tap the boards by it. The courier should
+  flick one boot and the leaf should tumble with a single soft rustle over the wooden footsteps. Check that
+  it stays where it lands, can be kicked again and lifts from its new spot when the next gust arrives.
+  Standing still, turning and passing an airborne leaf should make no rustle.
+  Keep the landing spots away from the hatch, metal runners and stands. Check the free camera and far rail.
+  Keep the leaves out of game and dialogue close-ups. Reduced motion
+  hides the loose leaves and stills the fronds while the wind continues.
+  Listen for stronger gusts near the rails and distant bird calls
+  from either side. Check that the wind, birds, airship and fan soften under speech and fade out on entering
+  the lab or starting a game. Return upstairs and check for duplicate sounds. Test mute and the first tap.
+  At each footfall, listen for a hollow wooden knock upstairs, a metallic rung on the ladder and a dry step in
+  the lab. The deck builds eight short samples on first use and avoids repeating one on consecutive steps.
+- `library.js` opens the site's adventure player in a same-origin frame. Route its back link and Escape from both
+  the launcher and the SDL frame to the room. Keep Escape available to the adventure's own dialogs first.
+- Test starting on each floor, walking in both directions, talking to the troop, switching graphics and using the Games
+  dialog across floors with touch and a controller. Check direct clicks on the four devices in portrait and landscape,
+  returning from the adventure and restoring a paused handheld after climbing. The [browser checks](../scripts/check_room2.mjs)
+  also compare both shelves with the game folders on raw, generated and nested previews.
+
+## Lab and dialogue
 
 - `?webgl` and `?webgpu` in the address select the renderer. Firefox gets WebGL 2 without them, because its WebGPU code can
   crash the whole browser.
 - The desk in the basement is markup in `index.html`. `portal.css` draws it and `portal.js` zooms into the PC and back.
-- `dos.js` shows the loading screen, a program on that PC. `main.js` prints a line for each console.
+- `dos.js` shows the loading screen, a program on that PC. `main.js` prints a line for each console. Direct visits
+  to the treehouse use the same loading time to show the wordmark and dusk art.
 - `desk.js` builds the desk from `desk-parts.png`. `desk.png` is the same desk for the website.
 - `computer.js` joins the PC to the room: `terminal.js` is its text screen, `disk.js` holds its files and `shell.js` its commands.
   The games on the disk are only names and never start. `localStorage` keeps the changes to the disk under `room2/disk`.
   `FORMAT C:` bricks the PC for good in that browser. `?disk=new` in the address repairs it.
 - `letters.js` holds the courier's 12-pixel font and the monkeys' 9-pixel font. Check new dialogue for missing
   letters in both sizes. Draw strokes on the pixel grid to keep them intact.
-- `lines.js` pairs each remark and each turn in the conversation with one `voice/<clip>.mp3`. The courier uses
-  the adventure's `player` voice. Keep the same cast for the four monkeys. Store only the finished 24 kHz mono
-  MP3s here. Keep recording credentials outside the website.
+- `lines.js` pairs each remark and each turn in the conversation with one `voice/<clip>.mp3`. Write original
+  dialogue for Room 2 and the treehouse. Keep the same cast as the adventure (the courier is `player`) and record
+  new takes. Store only the finished 24 kHz mono MP3s here. Keep recording credentials outside the website.
 - For a long remark, split the caption at a pause and set `at` to the time in seconds from the start of the trimmed clip.
   `speech.js` changes the caption without restarting the voice. It uses reading time when the voice is unavailable.
-  `sound.js` loads just the current line. Only the four monkeys go through the low-pass filter and quieter gain.
+  `sound.js` loads just the current line. Apply the low-pass filter and quieter gain when the courier is downstairs
+  and the voices come from the floor above.
 - Each entry in `lines.upstairs` is a conversation written for the security camera. Pick a whole conversation
   at random, play the replies in order and wait 8–14 seconds before the next one. Play each at most once per visit.
   Closing the camera stops the voice and cancels the remaining replies. Reopening starts with a different exchange.
@@ -30,7 +85,7 @@ emulator of the website, so a new experiment appears there without a change.
 - `consoles.js` repeats the screen and button positions of `assets/machines.svg` from the website. A new device needs an
   entry there.
 - Use `retro()` for new solids with faces about `CELL` units across. Only corner lights affect these materials.
-- Every point of the floor needs a fixed camera in `shots` of `room.js` that shows the courier.
+- Every point of each floor needs a fixed camera in `shots` of `room.js` or `treehouse.js` that shows the courier.
 
 ## PC and PSX graphics
 
