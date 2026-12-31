@@ -19,6 +19,7 @@ python3 -B "$site/check_games.py" "$@"
 node "$player/check_cartridges.cjs"
 node "$player/check_display.mjs"
 node "$player/check_states.mjs"
+node "$skills/maintain-comomonos-treehouse/scripts/check_level.mjs"
 
 # Validate the adventure export without executing the downloaded code.
 node --check games/comomonos/game.js

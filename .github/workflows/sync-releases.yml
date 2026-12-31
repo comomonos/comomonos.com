@@ -137,7 +137,7 @@ jobs:
             esac
           done
 
-      - name: Merge only the checked commit
+      - name: Rebase and merge only the checked commit
         if: steps.propose.outputs.pr
         env:
           GH_TOKEN: ${{ steps.site.outputs.token }}
@@ -147,4 +147,4 @@ jobs:
           base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           test "$base" = "$(git rev-parse HEAD^)"
           gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
-            -f sha="$SHA" -f merge_method=squash --jq '.merged' | grep -qx true
+            -f sha="$SHA" -f merge_method=rebase --jq '.merged' | grep -qx true
