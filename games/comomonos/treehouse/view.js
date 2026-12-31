@@ -1,6 +1,6 @@
 /* The window on the world: how large a pixel is, where the camera looks, and the layers with their own speed. The world is
    a loop in both directions, so the camera can go on for ever to every side, and a large view shows a part of it twice. */
-const AREA = 620000;        // world pixels in the usual view, about 1050 x 590: more than a quarter of the world
+const AREA = 620000;        // world pixels in the usual view, about 1050 x 590
 const CLOSEST = 4;          // times closer than the usual view
 const behind = {far:.22, near:.5};      // their speed to the side. Their speed up comes from their height.
 const HORIZON = 500;        // With this row in the middle of the view, the layers are where world.py drew them.
@@ -88,7 +88,7 @@ export function createView(canvas, level, art) {
       down = Math.round(innerHeight*ratio);
       // A world pixel is never smaller than a CSS pixel at first, so the courier is easy to see on a phone.
       usual = Math.max(Math.ceil(ratio),Math.round(Math.sqrt(across*down/AREA)));
-      // From farthest away the view is about as large as the world.
+      // At the widest zoom, one world pixel still gets at least one display pixel.
       farthest = between(Math.round(Math.min(across/level.width,down/level.height)),1,usual);
       goal = zoom = between(Math.round(usual*part),farthest,usual*CLOSEST);
       fingers = false;
@@ -162,7 +162,7 @@ export function createView(canvas, level, art) {
         camera.speedY *= .93;
       } else {
         // A jump does not move the view up and down. Higher ground, a ladder, a flight and a long fall do.
-        const rests = body.ground || body.ladder >= 0 || body.vine >= 0 || body.line >= 0 || body.swim;
+        const rests = body.ground || body.ladder >= 0 || body.vine >= 0 || body.line >= 0 || body.hook >= 0 || body.swim;
         const high = Math.min(70,height*.2);
         if (rests || body.y > ground) ground = body.y;
         else if (body.y < ground-high) ground = body.y+high;

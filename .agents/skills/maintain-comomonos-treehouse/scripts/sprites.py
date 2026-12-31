@@ -146,6 +146,9 @@ COURIER={'stand':body(STAND,0,ARM_DOWN),'breath':body(STAND,0,ARM_DOWN,head=(0,1
  'land':body('.ppppp.\neep.pee',-0,('..bb.\n.bss.',3,1),torso=(0,2),head=(0,1),bag=(-1,1)),
  'climb0':climb(0),'climb1':climb(1),'hang':hang('.pppp.\n.pppp.\n.pp.pp\n.ee.pp\n....ee',0),'hang-back':hang('..pppp.\n.ppppp.\npppp...\neepp...\n..ee...',-1),'hang-front':hang('.pppp...\n.pppppp.\n....pppe\n.....pee',0),
  'wall':body('..pppp.\n..pp.pee\n..pp..e.\n.ppee...\n..ee....',0,('.ss\n.ss\nbb.\nbb.',5,-3),head=(-1,0),bag=(-1,0)),
+ 'dash':body('eeppppppppp..\ne..pppppppppp\n..ee......ppp\n..........pee\n..........eee',-6,('ssbbbbb',-5,1),head=(4,2),torso=(2,0),bag=(-2,-2)),
+ 'stride0':body('..pppppee\n.pppp..ee\nppp......\n.pp......\n.ee......',0,('..ss\n.bb.\nbb..',4,-3),head=(-2,0),bag=(-1,0)),
+ 'stride1':body('.ppp..\n.pppp.\n..ppppp\n.p...ee\nee....',0,('ssbb\n..bb',-2,1),head=(-2,0),bag=(-1,0),far=('..ss\n.bb.\nbb..',4,-4)),
  'swim0':swim(0),'swim1':swim(1)}
 for i in (1,2): COURIER['land'][20+i]=COURIER['land'][20+i]
 # ---- the troop and the animals
@@ -281,8 +284,20 @@ FRAMES={**{k:trim(paint(g)) for k,g in COURIER.items()},'parcel':paint(small()),
  'dago':trim(paint(hammock())),'dago-breath':trim(paint(hammock(1))),'dago-talk':trim(paint(hammock(0,True))),
  'crab':paint(grid(CRAB)),'crab2':paint(change(CRAB,('.r.r....r.r.',0,7),(',',0,7),(',',11,7))),'banana':paint(grid(BANANA)),'bird':paint(grid(BIRD)),'fly0':paint(grid(FLY[0])),'fly1':paint(grid(FLY[1])),'fish':paint(grid(FISH)),
  'cap-pink':cap('pink',13,15),'cap-teal':cap('teal',15,17),'cap-red':cap('red',14,16),'cap-violet':cap('violet',12,14),'chute':layer(41,20,chute),**{f'beach{i}':np.rot90(layer(15,15,beach),-i) for i in range(4)}}
+def train(s):
+    s.box(1,1,46,16,'steel',.68)
+    for dx in (4,13,22,31):
+        s.rect(dx,4,7,6,'041030'); s.rect(dx,4,7,2,'fff490')
+    s.rect(1,13,46,2,'ec4028')
+    for dx in (8,36): s.ball(dx,17,2,2,'steel')
+def fan(s,i):
+    s.draw((0,0,37,37),lambda X,Y: (np.hypot(X-18,Y-18)<18)&
+           (np.sin(np.arctan2(Y-18,X-18)*6+np.hypot(X-18,Y-18)*.13+i*np.pi/4)>0),.5,'red')
+    s.ball(18,18,5,5,'steel')
 def crop(a): y=np.flatnonzero((a[...,3]>0).any(1)); return a[y[0]:y[-1]+1]
 FRAMES={k:crop(a) for k,a in FRAMES.items()}; spin=trim(crop(paint(ball()))); FRAMES.update({f'ball{i}':np.rot90(spin,-i) for i in range(4)})
+FRAMES['train']=layer(48,21,train)
+for i in range(8): FRAMES['fan'+str(i)]=layer(37,37,lambda s:fan(s,i))
 if __name__=='__main__':
     folder=sys.argv[1]; w=256; x=y=row=0; places={}
     for n,a in FRAMES.items():

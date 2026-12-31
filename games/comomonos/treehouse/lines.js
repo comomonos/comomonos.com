@@ -8,13 +8,19 @@
 
 /* The courier's remarks about places and things */
 export const remarks = {
-  arrive: ["A treehouse. Four monkeys, four games and no doorbell."],
+  arrive: ["A treehouse. Four monkeys, eleven games and no doorbell."],
   comomonos: ["Comomonos. A game about delivering bananas to monkeys. No comment."],
   grimfish: ["Grimfish. You catch the fish, and then the fish fights you. Fair."],
   'grimgate-dx': ["Grimgate DX. A gate full of monsters. No delivery address."],
   gritmoon: ["Gritmoon. A whole war for a bit of sand. I have it in my shoes for free."],
   played: ["One more. For quality control.", "I'm on my break. It's a long break.", "I almost had it. The machine knows."],
-  room2: ["Room 2 is down there. More games, more stairs."],
+  gutshift: ["Gutshift. I used to drive that route. I walk now."],
+  'chop-chop-mf': ["Chop Chop MF! I'm leaving the parcel outside."],
+  catmouflage: ["Catmouflage. One of these boxes is purring."],
+  gbacity: ["GBACity. A whole city and nobody numbered the houses."],
+  'ashgate-gb': ["Ashgate. Third left, second right. Same box."],
+  'ashgate-gbc': ["Ashgate in colour. Same box. Yellow stripes."],
+  gravebell: ["Gravebell. Finally, a doorbell. I'm not ringing it."],
   lake: ["The lake. The bag is waterproof. I'm not.", "Wet again. The fish looked surprised too."],
   mist: ["Purple, and no floor. I don't deliver there.", "I fell for a while. Nobody signed for it."],
   ship: ["A pirate ship. No pirates. Somebody parked it and left."],

@@ -2,11 +2,11 @@
    around. The wheel, two fingers, + and - and the shoulder buttons zoom. A click or a tap is a place to go to. */
 const keys = {
   ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyW:'up', KeyS:'down', KeyA:'left', KeyD:'right',
-  Space:'jump', KeyX:'jump', KeyZ:'jump', Enter:'open', KeyE:'open', ShiftLeft:'look', ShiftRight:'look'
+  Space:'jump', KeyX:'jump', KeyZ:'jump', KeyC:'dash', Enter:'open', KeyE:'open', ShiftLeft:'look', ShiftRight:'look'
 };
 // By their sign, because keyboards have them in different places
 const zooms = {'+':'closer', '=':'closer', '-':'farther', '_':'farther'};
-const buttons = {0:'jump', 1:'jump', 2:'open', 9:'open', 3:'leave', 4:'farther', 5:'closer', 6:'farther', 7:'closer', 12:'up', 13:'down', 14:'left', 15:'right'};
+const buttons = {0:'jump', 1:'dash', 2:'open', 9:'open', 3:'leave', 4:'farther', 5:'closer', 6:'farther', 7:'closer', 12:'up', 13:'down', 14:'left', 15:'right'};
 const STICK = .35;
 const SLOP = 7;         // CSS pixels. A finger that moves less than this is a tap.
 const LOOK_SPEED = 10;  // world pixels per step in the usual view
@@ -31,7 +31,58 @@ export function createInput(canvas, view, {tap, look, zoom, busy}) {
     if (keys[event.code]) held.add(event.code);
   });
   addEventListener('keyup',event => held.delete(event.code));
-  addEventListener('blur',() => held.clear());
+  // Each thumb owns its own press. Keep the centre of the screen free for tapping and looking around.
+  const controls = document.querySelector('#controls'), touches = new Map();
+  let swipe, pendingAim;
+  const clear = () => {
+    swipe = null;
+    pendingAim = 0;
+    held.clear();
+    pressed.clear();
+    touches.clear();
+    for (const button of controls.children) button.classList.remove('held');
+  };
+  addEventListener('blur',clear);
+  const release = event => {
+    if (swipe?.id === event.pointerId) swipe = null;
+    const old = touches.get(event.pointerId);
+    touches.delete(event.pointerId);
+    if (old && ![...touches.values()].includes(old)) old.classList.remove('held');
+  };
+  function hold(event) {
+    const button = document.elementFromPoint(event.clientX,event.clientY)?.closest('#controls button');
+    if (swipe?.id === event.pointerId && button?.dataset.action !== 'jump') {
+      const dy = event.clientY-swipe.y;
+      if (Math.abs(dy) >= 13 && swipe.aim !== Math.sign(dy)) {
+        // A short flick still counts if the finger is gone before the next frame.
+        pendingAim = swipe.aim = Math.sign(dy);
+        pressed.add('dash');
+      }
+      return;
+    }
+    if (button === touches.get(event.pointerId)) return;
+    release(event);
+    if (!button || busy()) return;
+    touches.set(event.pointerId,button);
+    if (button.dataset.action === 'dash') swipe = {id:event.pointerId, y:event.clientY, aim:0};
+    pressed.add(button.dataset.action);
+    button.classList.add('held');
+  }
+  controls.addEventListener('pointerdown',event => {
+    event.preventDefault();
+    document.activeElement?.blur?.();
+    controls.setPointerCapture(event.pointerId);
+    hold(event);
+  });
+  controls.addEventListener('pointermove',event => { if (controls.hasPointerCapture(event.pointerId)) hold(event); });
+  controls.addEventListener('click',event => {
+    if (!event.detail && !busy() && event.target.dataset.action) {
+      pressed.add(event.target.dataset.action);
+      event.target.blur();
+    }
+  });
+  controls.addEventListener('lostpointercapture',release);
+  controls.addEventListener('contextmenu',event => event.preventDefault());
 
   /* Two fingers: the distance between them is the zoom, and their middle moves the view. */
   function spread() {
@@ -140,14 +191,12 @@ export function createInput(canvas, view, {tap, look, zoom, busy}) {
   safari('gestureend',() => {});
 
   return {
-    clear() {
-      held.clear();
-      pressed.clear();
-    },
+    clear,
     /* Call once per step. */
     read() {
       // A press that is already over still counts for one step.
       const fresh = new Set(pressed), names = new Set([...held].map(code => keys[code]).concat(...pressed));
+      for (const button of touches.values()) names.add(button.dataset.action);
       pressed.clear();
       const controller = readController(), next = new Set();
       controller?.buttons.forEach((button,i) => { if (button.pressed && buttons[i]) next.add(buttons[i]); });
@@ -163,7 +212,7 @@ export function createInput(canvas, view, {tap, look, zoom, busy}) {
       pad = next;
       const axis = (less, more) => names.has(more)-names.has(less);
       const speed = LOOK_SPEED*view.far;
-      const result = {fresh, controller:next.size > 0, x:axis('left','right'), up:names.has('up'), down:names.has('down'), jump:names.has('jump'),
+      const result = {fresh, controller:next.size > 0, x:axis('left','right'), up:names.has('up'), down:names.has('down'), jump:names.has('jump'), dash:names.has('dash'),
         lookX:Math.abs(lookX) > .2 ? lookX*speed : 0, lookY:Math.abs(lookY) > .2 ? lookY*speed : 0};
       if (names.has('look')) {
         // Shift and the arrows move the view, and the courier stays.
@@ -172,6 +221,8 @@ export function createInput(canvas, view, {tap, look, zoom, busy}) {
         Object.assign(result,{x:0, up:false, down:false});
         for (const name of ['up','down']) fresh.delete(name);
       }
+      result.aim = pendingAim || swipe?.aim || +result.down - +result.up;
+      pendingAim = 0;
       return result;
     }
   };

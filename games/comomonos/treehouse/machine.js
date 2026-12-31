@@ -4,16 +4,17 @@ import { loadImage } from './view.js';
 import { readController } from './input.js';
 import { savedVolume } from './sound.js';
 
-const NATIVE = [160,144], PC = [320,200];
+const NATIVE = [160,144], ADVANCE = [240,160], PC = [320,200];
+const CLASSIC = [[29,45,34,255],[73,94,55,255],[142,161,78,255],[193,207,111,255]];
 const TILE = 96, RING = 12;
 /* Places on the sheets of panels.py: x, y, width, height. The pressed picture is this much lower. */
 const PRESSED = 56;
-const pictures = {cross:[290,0,53,53], round:[350,0,28,29], small:[413,3,28,13]};
+const pictures = {cross:[290,0,53,53], round:[350,0,28,29], small:[413,3,28,13], L:[403,22,38,15], R:[403,38,38,15]};
 const keys = {
   ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyW:'up', KeyS:'down', KeyA:'left', KeyD:'right',
-  KeyX:'A', KeyZ:'B', Space:'A', Enter:'start', ShiftLeft:'select', ShiftRight:'select'
+  KeyX:'A', KeyZ:'B', Space:'A', KeyQ:'L', KeyE:'R', Enter:'start', ShiftLeft:'select', ShiftRight:'select'
 };
-const controller = {0:'A', 1:'B', 8:'select', 9:'start', 12:'up', 13:'down', 14:'left', 15:'right'};
+const controller = {0:'A', 1:'B', 4:'L', 5:'R', 8:'select', 9:'start', 12:'up', 13:'down', 14:'left', 15:'right'};
 const LEAVE = 3;            // the same button as in Room 2
 const SHORTEST = 55;        // ms. A shorter press can fall between two frames of the game.
 const NEAR = 9;             // A finger this far beside a button still presses it.
@@ -26,8 +27,9 @@ export function createMachine(canvas, {status, left}) {
   function layout() {
     const {sheet, native} = current, ratio = devicePixelRatio || 1;
     const w = Math.round(innerWidth*ratio), h = Math.round(innerHeight*ratio);
-    const tall = h > w, pc = native === PC;
-    const need = pc ? [native[0]+4,native[1]+4] : tall ? [native[0]+6,native[1]+122] : [native[0]+148,native[1]+8];
+    const tall = h > w, pc = native === PC, advance = native === ADVANCE;
+    const below = advance ? 142 : 114;
+    const need = pc ? [native[0]+4,native[1]+4] : tall ? [native[0]+6,native[1]+below+8] : [native[0]+148,native[1]+8];
     const scale = Math.max(1,Math.floor(Math.min(w/need[0],h/need[1])));
     const width = Math.ceil(w/scale), height = Math.ceil(h/scale);
     canvas.width = width;
@@ -36,7 +38,7 @@ export function createMachine(canvas, {status, left}) {
     canvas.style.height = height*scale/ratio + 'px';
     const x = Math.floor((width-native[0])/2);
     const top = Math.ceil(58*ratio/scale); // below the arrow of the page
-    const y = tall && !pc ? Math.min(Math.max(8,top),height-native[1]-114) : Math.floor((height-native[1])/2);
+    const y = tall && !pc ? Math.min(Math.max(8,top),height-native[1]-below) : Math.floor((height-native[1])/2);
     const buttons = {};
     if (!pc) {
       const [,,cross] = pictures.cross, [,,round] = pictures.round, [,,small,low] = pictures.small;
@@ -49,6 +51,10 @@ export function createMachine(canvas, {status, left}) {
       const under = tall ? Math.min(height-low,middle+44) : middle+44;
       place('select',tall ? width/2-18 : first,under,small,low);
       place('start',tall ? width/2+18 : second,under,small,low);
+      if (advance) {
+        place('L',first,middle-44,38,15);
+        place('R',second,middle-44,38,15);
+      }
     }
     Object.assign(current,{scale, ratio, x, y, buttons});
 
@@ -128,7 +134,8 @@ export function createMachine(canvas, {status, left}) {
       }
     }
     for (const [name,box] of Object.entries(buttons)) {
-      const [sx,sy,w,h] = pictures[name === 'pad' ? 'cross' : name.length === 1 ? 'round' : 'small'];
+      const [source,sy,w,h] = pictures[name] || pictures[name === 'pad' ? 'cross' : name.length === 1 ? 'round' : 'small'];
+      const sx = source+native[0]-NATIVE[0]; // wider frame on Advance sheets
       context.drawImage(sheet,sx,sy+(held.has(name) ? PRESSED : 0),w,h,box.x,box.y,w,h);
       if (name !== 'pad') continue;
       const third = 17;
@@ -156,7 +163,7 @@ export function createMachine(canvas, {status, left}) {
     if (leave && current.leave === false) return left();
     current.leave = leave;
     if (game) {
-      for (const name of ['up','down','left','right','A','B','select','start']) game.key(name,held.has(name));
+      for (const name of Object.values(controller)) game.key(name,held.has(name));
       const frame = game.step(Math.max(0,time-(current.time ?? time)));
       if (frame) {
         color(frame);
@@ -225,11 +232,11 @@ export function createMachine(canvas, {status, left}) {
     gain.connect(open.audio.destination);
     const game = await boot({slug, rom:folder + metadata.rom},gain,open.stop.signal,text => { status.textContent = text; });
     if (open.stop.signal.aborted) return game?.destroy();
-    if (!game.nativeColor) {
+    if (!game.nativeColor && open.native !== ADVANCE) {
       open.shades = metadata.colorPalette?.map(key => {
         const value = parseInt(metadata.theme[key].slice(1,7),16);
         return [value>>16,value>>8&255,value&255,255];
-      });
+      }) || CLASSIC;
     }
     open.game = game;
   }
@@ -237,8 +244,8 @@ export function createMachine(canvas, {status, left}) {
   return {
     resize() { if (current) layout(); },
     volume() { if (current?.gain) current.gain.gain.value = savedVolume(); },
-    async open(slug) {
-      const native = slug === 'comomonos' ? PC : NATIVE;
+    async open(slug, device) {
+      const native = device === 'pc' ? PC : device === 'advance' ? ADVANCE : NATIVE;
       const open = {slug, native, buttons:{}, sources:new Map(), ending:[], stop:new AbortController()};
       open.sheet = await loadImage(`art/panel-${slug}.png`);
       open.picture = document.createElement('canvas');
