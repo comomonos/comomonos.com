@@ -6,7 +6,17 @@ We make tiny games for old machines. You can play them right in your browser at 
 
 Start with [a visit to our treehouse](https://comomonos.com/games/comomonos/). It’s a point-and-click adventure, and we’ve hidden two other games inside. Can you find both?
 
-The old PC in the basement takes you into [Room 2 in 3D](https://comomonos.com/games/comomonos/room2/). It starts in PSX mode. Press **V** or **Select** on a controller to switch between the PlayStation look and [PC graphics on an old VGA monitor](https://comomonos.com/games/comomonos/room2/?style=pc). Drag to turn the camera. Open a handheld or the desk PC for a sharp close-up, then press **Escape** to return to the room.
+## Explore in 3D
+
+Start in the [3D treehouse](https://comomonos.com/games/comomonos/room2/#treehouse) to play our releases, or enter [Room 2](https://comomonos.com/games/comomonos/room2/) through the old PC in the basement to try our experiments. The ladder and hatch connect the two floors.
+
+- Tap a device to play. Tap the floor to walk or drag to turn the camera. You can also move with the arrow keys or left stick and use **Enter** or the bottom face button to interact.
+- Choose **Games**, press **G** or press **Start** on a controller to pick a game from either floor.
+- The monkeys chat as you walk around the treehouse. Choose **Games → Visit the troop** to see them on the freight deck. Tap a monkey for a close-up, then tap the picture, walk or press **Escape** to return to the room.
+- Press **L** or a shoulder button to change floors. Press **Escape** or the top face button to leave a device. The back arrow in the room returns to the website.
+- The rooms start in PSX mode. Press **V** or **Select** to switch between the PlayStation look and [PC graphics on an old VGA monitor](https://comomonos.com/games/comomonos/room2/?style=pc).
+
+The courier and the monkeys use the player's saved volume and mute settings. If your browser blocks sound, tap the room or press a key to enable it. Captions stay on either way.
 
 ## Run through the treehouse
 
