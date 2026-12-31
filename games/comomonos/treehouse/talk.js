@@ -104,23 +104,25 @@ export function createTalk(announce) {
       else play(chatter[order.splice(at,1)[0]]);
     },
     /* hx and hy: the head of the speaker. x and y move world coordinates to the canvas. The balloon stays beside the blocks. */
-    draw(context, view, [hx,hy], x, y, blocks = []) {
+    draw(context, view, [hx,hy], x, y, fixed, names) {
       if (!line) return;
       const large = Math.max(1,Math.ceil(LETTERS/7/view.size-.25)), limit = Math.min(WIDEST,Math.floor(view.width/large)-PAD*2-8);
       if (line.drawn?.limit !== limit) line.drawn = {limit, canvas:drawBalloon(line.text,COLORS[line.who],limit)};
       const {canvas} = line.drawn, width = canvas.width*large, height = canvas.height*large;
       const place = ([aside,up,under]) => [Math.round(Math.max(4,Math.min(view.width-width-4,x+hx-width/2+aside))),
         Math.round(under ? y+hy+BODY+TIP*large+up : Math.max(4,Math.min(view.height-height-TIP*large-4,y+hy-height-TIP*large-up)))];
-      const free = shift => {
+      const free = blocks => shift => {
         const [a,b] = place(shift);
-        return b+height+4 <= view.height && blocks.every(({x:c, y:d, w, h}) => a+width+2 <= c || c+w+2 <= a || b+height+2 <= d || d+h+2 <= b);
+        return b >= 0 && b+height+4 <= view.height && blocks.every(({x:c, y:d, w, h}) => a+width+2 <= c || c+w+2 <= a || b+height+2 <= d || d+h+2 <= b);
       };
-      if (!line.shift || !free(line.shift)) {
+      if (!line.shift || !free(fixed)(line.shift)) {
         // To the side as far as the tip still points at the head, and then higher. Below the speaker only if nothing else is free
         const options = [[0,0]], most = width/2-8*large;
         for (let up=0; up<=72*large; up+=6*large) for (let aside=0; aside<=most; aside+=4) options.push([aside,up],[-aside,up]);
         options.sort(([a,b],[c,d]) => Math.abs(a)+b*2-Math.abs(c)-d*2);
-        line.shift = options.find(free) || options.map(([aside,up]) => [aside,up,true]).find(free) || [0,0];
+        // On a small screen the names can make room. The clock and the controls cannot.
+        const both = options.concat(options.map(([aside,up]) => [aside,up,true]));
+        line.shift = both.find(free([...fixed,...names])) || both.find(free(fixed)) || [0,0];
       }
       const [left,top] = place(line.shift);
       const tip = Math.round(Math.max(left+6*large,Math.min(left+width-6*large,x+hx)));

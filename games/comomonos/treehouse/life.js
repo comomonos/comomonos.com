@@ -83,6 +83,7 @@ export function createLife(level, sprite, play, found) {
   const parts = [];   // small things in the air
   const ghosts = [];  // where a fast courier was a moment ago
   const fruit = bananas.map(([x,y]) => ({x, y, eaten:false}));
+  let picked = -Infinity, chain = 0;
   const flies = Array.from({length:40},(_,i) => ({x:random(520,1400), y:random(500,590), turn:random(0,7), color:i % 4 ? '#f8f000' : '#60f0d0'}));
   const springs = level.springs.map(() => ({press:0, speed:0}));
   const vines = level.vines.map((_,i) => ({turn:0, spin:0, phase:i*1.7}));
@@ -207,19 +208,25 @@ export function createLife(level, sprite, play, found) {
     fruit, balls, birds,
     get scared() { return crab.scared; },
     dust(x, y, count = 5, force = .7) { if (!calm.matches) burst(x,y-1,count,['#d0c098','#908068','#f8ecc8'],force,{fall:.02}); },
+    sparks(x, y) { if (!calm.matches) burst(x,y-1,5,['#60f0d0','#fff490','#ffffff'],1.4,{fall:.05}); },
     splash(x, y, force = 1.9) { burst(x,y,Math.round(9*force),['#28b0f8','#b0f8ff','#ffffff','#1064e8'],force); },
     puff(x, y, way) { for (let i=0; i<16; i++) add(x+random(-3,3),y+random(-3,3),way*random(.4,2.2),random(-2,.2),random(20,50),pick(['#ffffff','#84a4d0','#f8c818','#ec4028']),{fall:-.01, large:true}); },
     ghost(name, x, y, flip) { if (!calm.matches) ghosts.push({name, x, y, flip, age:0}); },
     press(index, force) { springs[index].speed = force; },
     /* All bananas are back. */
-    refill() { for (const item of fruit) item.eaten = false; },
+    refill() {
+      picked = -Infinity;
+      for (const item of fruit) item.eaten = false;
+    },
     step(courier, swing) {
       const body = {...courier, y:homeY(courier.y)};
       time++;
       const reach = fruit.find(item => !item.eaten && level.takes(body,item));
       if (reach) {
         reach.eaten = true;
-        play('banana');
+        chain = time-picked <= 36 ? Math.min(7,chain+1) : 0;
+        picked = time;
+        play('banana',chain);
         found(fruit.every(item => item.eaten) ? 'bananas' : 'banana');
         burst(reach.x,reach.y,9,['#f8f000','#f89800','#ffffff'],1.2);
       }
@@ -280,6 +287,14 @@ export function createLife(level, sprite, play, found) {
     draw(context, x, y, [wide,high], mouth, rider) {
       const seen = (x0, x1, y0, y1) => x+x1 > -40 && x+x0 < wide+40 && y+y1 > -40 && y+y0 < high+40;
       const put = (name, px, py, ...rest) => { if (seen(px,px,py,py)) sprite(context,name,x+px,y+py,...rest); };
+      const tick = calm.matches ? 0 : time;
+      for (const [cx,cy] of level.fans) put('fan'+Math.floor(tick/4)%8,cx,cy+18);
+      // The elevated train slows to a stop before changing direction at each end.
+      const [west,east,track] = level.train;
+      if (seen(west,east,track-22,track)) {
+        const distance = (east-west-5*48)*(.5+.5*Math.cos(tick*.012));
+        for (let i=0; i<5; i++) put('train',west+24+i*48+distance,track-1);
+      }
       const dot = (px, py, w, h, color) => {
         if (!seen(px,px,py,py)) return;
         context.fillStyle = color;
@@ -296,7 +311,7 @@ export function createLife(level, sprite, play, found) {
       // The lines hang through under the courier.
       level.lines.forEach((line,i) => {
         const {picture, x:left, y:top} = ropes[i];
-        // The moon's line goes over the end of the loop.
+        // The line from the city to the mast goes over the end of the loop.
         for (const px of [left,left-level.width]) {
           if (!seen(px,px+picture.width,top,top+picture.height)) continue;
           if (rider?.line !== i) {

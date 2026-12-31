@@ -8,6 +8,33 @@ Start with [a visit to our treehouse](https://comomonos.com/games/comomonos/). I
 
 The old PC in the basement takes you into [Room 2 in 3D](https://comomonos.com/games/comomonos/room2/). It starts in PSX mode. Press **V** or **Select** on a controller to switch between the PlayStation look and [PC graphics on an old VGA monitor](https://comomonos.com/games/comomonos/room2/?style=pc). Drag to turn the camera. Open a handheld or the desk PC for a sharp close-up, then press **Escape** to return to the room.
 
+## Run through the treehouse
+
+Choose the courier on the homepage to [play the 2D platformer](https://comomonos.com/games/comomonos/treehouse/). All eleven games have their own corner of the island. Race along the sunset highway, climb the museum roof or take the zipline from the city back to the ship. Pick up the first banana to start the clock and the last of the 345 to stop it. Playing a cabinet pauses the hunt.
+
+| Move | Keyboard | Controller |
+| --- | --- | --- |
+| Run, climb or drop through a platform | Arrows or WASD | D-pad or left stick |
+| Jump, jump again in midair or kick off a wall | Space, X or Z | Bottom face button |
+| Dash in any direction, hold to sprint or grapple | C | Right face button |
+| Play a nearby game or talk | Enter or E | Left face button or Start |
+| Look around | Shift + arrows | Right stick |
+| Zoom | + or − | Shoulder buttons |
+
+**Try holding right and dash from the start.** The courier catches the gold ring above the treehouse and swings out over the branches. Let go early to change the launch. You can jump and dash as often as you like, even in midair. Bananas are for the hunt. Every move is available from the start.
+
+- **Jump** during a dash or a landing roll to carry your speed. Hold a midair jump through its peak to open the parachute. Time a jump just before hitting a mushroom for a higher bounce.
+- **Dash** down in the air to dive and bounce. Dash from a vine to slingshot away. Hold dash across the water to skip along the surface.
+- **Keep running** to vault low ledges, roll after a fall and grind the city rail. Jump or dash into a wall to run up it. Keep pressing toward the top for a boost, or jump to kick away.
+
+On touchscreens use the left arrows to run and the two right buttons to dash and jump. Swipe up or down from dash to aim. Slide from dash to jump for a running leap.
+
+**Tap or click** a game name, a banana or the ground for an automatic trip. The courier looks for a quick route and varies the moves on repeat visits. Move, jump or dash to take over. Drag to look around and pinch to zoom.
+
+Use the back arrow or the top face button to return to the island. For cartridge games, **Escape** also returns you to the island, **X** and **Z** press A and B, **Enter** presses Start and **Shift** presses Select. **Q** and **E** press L and R on Advance games.
+
+## The website player
+
 Press **O** to open the player menu, or choose a toolbar icon to go straight to a section. When there’s more room beside the game, the two ends of the toolbar move down their respective sides. Use the tabs at the top of the menu to switch sections. The game stays paused until you close the menu with **Escape**, a tap outside the window or **×**.
 
 Choose the monitor icon in the toolbar to open **Display**. The Comomonos adventure starts with **Show device** and **CRT filter** off on all devices. You can turn either one on in **Display**.

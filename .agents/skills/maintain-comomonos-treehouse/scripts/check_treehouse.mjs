@@ -22,17 +22,17 @@ function tools(page, shots) {
       await until('window.treehouse?.state.ground');
     },
     /* Hold the arrows toward x, with Space down, until the state is as asked. The page itself presses the keys. */
-    steer: (x, done) => evaluate(`new Promise((resolve,reject) => {
+    steer: (x, done, coast = 0) => evaluate(`new Promise((resolve,reject) => {
       const send = (type,code) => dispatchEvent(new KeyboardEvent(type,{code, bubbles:true}));
       let held = '', steps = 0;
       const hold = code => { if (code === held) return; if (held) send('keyup',held); if (code) send('keydown',code); held = code; };
       send('keydown','Space');
       requestAnimationFrame(function next() {
-        const {x, y, vx, vy, vine, line, wall} = window.treehouse.state, way = ${x}-x;
-        if (${done} || ++steps > 1500) {
+        const {x, y, vx, vy, vine, line, wall, stride} = window.treehouse.state, way = window.treehouse.level.away(x,${x})-vx*${coast};
+        if (${done} || ++steps > 480) {
           hold('');
           send('keyup','Space');
-          return steps > 1500 ? reject(Error('The courier never got to: ${done}')) : resolve();
+          return steps > 480 ? reject(Error('The courier never got to ${done} from '+x+', '+y)) : resolve();
         }
         hold(Math.abs(way) < 3 ? '' : way > 0 ? 'ArrowRight' : 'ArrowLeft');
         requestAnimationFrame(next);
@@ -65,11 +65,11 @@ function tools(page, shots) {
       const found = await evaluate(`(() => {
         const box = ({left,top,right,bottom}) => [left,top,right,bottom], back = box(document.querySelector('#back').getBoundingClientRect());
         return {labels:window.treehouse.state.labels.map(({name,x,y,w,h}) => ({name, box:[x,y,x+w,y+h]})), back, page:[innerWidth,innerHeight],
-          score:[...document.querySelectorAll('#score > div')].filter(e => e.getClientRects().length).map(e => box(e.getBoundingClientRect())),
+          score:[...document.querySelectorAll('#score > div, #controls button')].filter(e => e.getClientRects().length).map(e => box(e.getBoundingClientRect())),
           shown:[...document.querySelectorAll('#things button')].filter(b => getComputedStyle(b).visibility === 'visible').length};
       })()`);
       const boxes = [...found.labels.map(item => item.box),found.back,...found.score], fail = text => { throw Error('Treehouse: ' + text + ' ' + where + ' ' + JSON.stringify(found)); };
-      if (found.labels.length !== 5 || found.shown !== 5) fail('a name is missing');
+      if (found.labels.length !== 11 || found.shown !== 11) fail('a name is missing');
       for (const [a,b,c,d] of boxes) if (a < -1 || b < -1 || c > found.page[0]+1 || d > found.page[1]+1) fail('a name is outside the page');
       boxes.forEach(([a,b,c,d],i) => boxes.slice(i+1).forEach(([e,f,g,h]) => { if (a < g-1 && e < c-1 && b < h-1 && f < d-1) fail('two names cover each other'); }));
     },
@@ -92,7 +92,10 @@ function tools(page, shots) {
       const {x, y, w, h} = (await state()).labels.find(item => item.name === key);
       return [x+w/2,y+h/2];
     },
-    playing: name => until(`window.treehouse.state.playing === '${name}'`),
+    playing: name => until(`window.treehouse.state.playing === '${name}'`).catch(async error => {
+      const {x,y,vx,vy,route,near,playing} = await state();
+      throw Error(error.message + ' ' + JSON.stringify({x,y,vx,vy,route,near,playing}));
+    }),
     left: async () => {
       await until('!window.treehouse.state.playing');
       await wait(700);
@@ -143,6 +146,8 @@ async function machines({open, evaluate, mouse, pointer, state, check, shot, sho
     at = await place(name);
     check(at.seen,'the view reaches ' + name);
     const before = await state(), began = Date.now();
+    const covering = before.labels.find(r => at.x >= r.x && at.x < r.x+r.w && at.y >= r.y && at.y < r.y+r.h);
+    check(!covering || covering.name === name,covering?.name + ' covers the screen of ' + name);
     await pointer(at.x,at.y);
     await wait(1700);
     await shot('to-' + name);
@@ -154,6 +159,7 @@ async function machines({open, evaluate, mouse, pointer, state, check, shot, sho
       await shot('play-' + name);
       await click('#back');
     } else {
+      check(await evaluate(`!q('#status').textContent && performance.getEntriesByType('resource').some(r => r.name.includes('/games/${name}/') && /\\.gb[ac]?$/.test(r.name))`),'loaded the cartridge for ' + name);
       await shot('title-' + name);
       await key('KeyX',true);
       await wait(150);
@@ -223,6 +229,93 @@ const parts = {
   /* A click sends the courier to each machine, also after looking for it. The keys play and Escape goes back. */
   machines: page => machines(page,['grimfish','grimgate-dx']),
   'more-machines': page => machines(page,['gritmoon','comomonos']),
+  rooftops: page => machines(page,['catmouflage','gravebell']),
+  underground: page => machines(page,['chop-chop-mf','ashgate-gb']),
+  skyline: page => machines(page,['ashgate-gbc','gutshift','gbacity']),
+  async flow({open, key, until, shot, state, check, touch, box, name, playing, left, click}) {
+    await open(1280,720);
+    await key('ArrowRight',true);
+    await key('KeyC',true);
+    await until('window.treehouse.state.hook >= 0');
+    await shot('grapple');
+    await until('window.treehouse.state.hook < 0 && window.treehouse.state.vy < 0');
+    await key('KeyC',false);
+    await key('ArrowRight',false);
+    await open(390,844,3,true);
+    const {x,y,width,height} = await box('#controls [data-action=dash]');
+    const dash = [x+width/2,y+height/2];
+    await touch('touchStart',dash);
+    await touch('touchMove',[dash[0],dash[1]-45]);
+    await touch('touchEnd');
+    await until('window.treehouse.state.aim === -1 && window.treehouse.state.vy < 0');
+    await touch('touchStart',dash);
+    await touch('touchMove',[dash[0],dash[1]+20]);
+    await touch('touchEnd');
+    await until('window.treehouse.state.aim === 1 && window.treehouse.state.vy < 0');
+    await shot('touch-bounce');
+    const go = async game => {
+      await touch('touchStart',await name(game));
+      await touch('touchEnd');
+      await until('window.treehouse.state.route');
+    };
+    await go('gbacity');
+    await until('window.treehouse.state.vx !== 0');
+    await touch('touchStart',dash);
+    await touch('touchEnd');
+    await until('!window.treehouse.state.route');
+    check(!(await state()).playing,'a dash takes over an automatic trip');
+    await go('grimgate-dx');
+    await playing('grimgate-dx');
+    await click('#back',true);
+    await left();
+  },
+  async boosts({open, key, check, until, shot, state, evaluate, touch, box, names, press, playing, left, resize}) {
+    await open(1280,720);
+    await key('Space',true);
+    await until('window.treehouse.state.vy < -1');
+    await key('Space',false);
+    await key('Space',true);
+    await until('window.treehouse.state.doubled');
+    await shot('double-jump');
+    await key('Space',false);
+    await key('KeyC');
+    await until('window.treehouse.state.vx > 4');
+    await shot('air-dash');
+    await until('window.treehouse.state.ground');
+    const pads = pressed => evaluate(`Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{connected:true, axes:[-1,0], buttons:[{}, {pressed:${pressed}}]}]}) && true`);
+    await pads(true);
+    await until('window.treehouse.state.vx < -4');
+    await pads(false);
+    await open(390,844,3,true);
+    const centre = async name => {
+      const {x,y,width,height} = await box('#controls [data-action='+name+']');
+      check(width >= 44 && height >= 44,'thumb target for ' + name);
+      return [x+width/2,y+height/2];
+    };
+    const right = await centre('right'), dash = await centre('dash'), jump = await centre('jump');
+    await touch('touchStart',right,jump);
+    await until('window.treehouse.state.vx > 1 && !window.treehouse.state.ground');
+    await touch('touchEnd');
+    await wait(60);
+    await touch('touchStart',jump);
+    await until('window.treehouse.state.doubled');
+    await touch('touchEnd');
+    await touch('touchStart',dash);
+    await until('window.treehouse.state.vx > 4');
+    await touch('touchEnd');
+    await until('window.treehouse.state.ground && !window.treehouse.state.vx');
+    check((await state()).x > 1000,'a thumb dash carries the courier forward');
+    await names('after a touch dash');
+    await press('Catmouflage');
+    await playing('catmouflage');
+    await wait(2300);
+    await shot('advance-tall');
+    await resize(844,390,3,true);
+    await wait(300);
+    await shot('advance-wide');
+    await key('Escape');
+    await left();
+  },
   /* Every game has its name on the page at every zoom. A click on a name sends the courier there. */
   async zoom({open, send, mouse, pointer, state, check, evaluate, shot, playing, key, left, names, painted, name:nameOf}) {
     const sign = async text => {
@@ -238,7 +331,7 @@ const parts = {
     for (const [name,...size] of [['1080p',1920,1080],['tablet',1180,820,2],['small',1280,720]]) {
       await open(...size);
       const first = await state();
-      check(first.width > 900 && first.zoom*20/(size[2] || 1) >= 20,name + ' shows half of the world at first and the courier is not tiny');
+      check(first.width > 900 && first.zoom*20/(size[2] || 1) >= 20,name + ' shows the tree with a clear view of the courier');
       await names(name + ' at first');
       for (let i=0; i<9; i++) await sign('-');
       const now = await state();
@@ -265,7 +358,7 @@ const parts = {
     // A quick spin arrives as one event.
     await mouse('mouseWheel',x,y,{deltaX:0, deltaY:600});
     await wait(900);
-    check((await state()).zoom === 1,'a quick spin shows the whole world');
+    check((await state()).zoom === 1,'a quick spin reaches the widest view');
     await mouse('mouseWheel',x,y,{deltaX:0, deltaY:-240});
     await wait(600);
     check((await state()).zoom === 3,'two notches are two steps');
@@ -320,7 +413,7 @@ const parts = {
     await open(1280,720);
     const heard = await evaluate(`(async () => {
       const {createChip} = await import(new URL('sound.js',location.href)), list = {};
-      const calls = {step:['wood'], 'step grass':['grass'], 'step stone':['stone'], jump:[], land:['wood',5], rung:[true], banana:[], all:[], splash:[], abyss:[], spring:[true], kick:[], chute:[], cannon:[], grab:[], zip:[5], skid:[], scrape:[], boing:[1], chirp:[], plop:[], stroke:[], near:[], go:[], open:[], close:[], below:[], scurry:[]};
+      const calls = {step:['wood'], 'step grass':['grass'], 'step stone':['stone'], jump:[], double:[], dash:[], land:['wood',5], rung:[true], banana:[], all:[], splash:[], abyss:[], spring:[true], kick:[], chute:[], cannon:[], grab:[], zip:[5], skid:[], scrape:[], boing:[1], chirp:[], plop:[], stroke:[], near:[], go:[], open:[], close:[], scurry:[]};
       for (const [name,options] of Object.entries(calls)) {
         const context = new OfflineAudioContext(1,44100*1.5,44100);
         createChip(context,context.destination)[name.split(' ')[0]](...options);
@@ -355,8 +448,8 @@ const parts = {
     await key('KeyM');
     check(await evaluate(`window.level === 1 && !JSON.parse(localStorage.getItem('player/audio')).muted`),'M brings the sound back');
   },
-  /* By hand: into the lake. A click brings the courier out of the water and down to Room 2. */
-  async ways({open, press, playing, key, left, until, shot}) {
+  /* By hand into the lake. A click brings the courier to a cartridge without ever leaving the level. */
+  async ways({open, press, playing, key, left, until, shot, check, evaluate}) {
     await open(1280,720);
     await press('Grimfish');
     await playing('grimfish');
@@ -367,14 +460,17 @@ const parts = {
     await wait(500);
     await shot('swim');
     await key('ArrowLeft',false);
-    await press('Room 2');
+    await press('Gutshift');
     await wait(1200);
     await shot('out-of-the-lake');
-    await until('location.pathname.endsWith("/room2/")');
+    await playing('gutshift');
+    await key('Escape');
+    await left();
+    check(await evaluate(`location.pathname === '${url}' && !performance.getEntriesByType('resource').some(r => r.name.includes('/room2/'))`),'the 2D world is self-contained');
   },
   /* The moves that a click never makes: a vine, a line, a wall, the cannon and the parachute. */
   async moves({open, walk, steer, state, key, until, check, shot}) {
-    await open(1920,1080);
+    await open(3200,1120);
     await walk(630,440);
     await steer(628,'vine >= 0');
     await key('ArrowRight',true);
@@ -390,28 +486,35 @@ const parts = {
     await until('window.treehouse.state.ground');
     check((await state()).x < 300,'the line ends at the ship');
     await walk(200,578);
-    await steer(256,'vx > 5');
+    await steer(256,'vx > 5',6); // release a little before the cannon to allow for momentum
     await wait(250);
     await shot('cannon');
     await until('window.treehouse.state.ground');
     check((await state()).x > 560,'the cannon shoots into the tree');
     await walk(720,222);
-    await key('ArrowLeft',true);
-    await until('!window.treehouse.state.ground');
-    await wait(120);
+    // Jump straight up so the nearby zipline cannot catch the courier on the way down.
     await key('Space',true);
+    await until('window.treehouse.state.vy < -1');
+    await key('Space',false);
+    await wait(70);
+    await key('Space',true);
+    await until('window.treehouse.state.doubled');
     await until('window.treehouse.state.glide > 20');
     await shot('parachute');
     check((await state()).vy < 1,'the parachute is slow');
     await key('Space',false);
-    await key('ArrowLeft',false);
-    await walk(1722,600);
-    await steer(1740,'wall > 0');
+    await walk(1709,600);
+    await key('ArrowRight',true);
+    await key('KeyC');
+    await until('window.treehouse.state.stride > 0');
+    await shot('wall-run');
+    await until('window.treehouse.state.wall > 0');
     await shot('wall');
+    await key('ArrowRight',false);
   },
   /* The world is a loop up and down too: through the pit, through the lake, up the rope of the tree, and out of the cave. */
   async joins({open, walk, steer, state, key, until, check, shot, evaluate}) {
-    await open(1920,1120);
+    await open(3200,1120);
     const height = await evaluate('window.treehouse.level.height'), floors = async () => Math.floor((await state()).far[1]/height);
     await walk(1416,640);
     let floor = await floors();
@@ -451,7 +554,7 @@ const parts = {
     await walk(150,578);
     await key('ArrowLeft',true);
     await until('window.treehouse.state.swim');
-    await until('window.treehouse.state.x < 58');
+    await until('window.treehouse.state.x < 90');
     await key('ArrowLeft',false);
     floor = await floors();
     await key('ArrowDown',true);
@@ -547,7 +650,7 @@ const parts = {
         await wait(80);
       }
       await wait(700);
-      check((await state()).zoom === 1,'the whole world is in view');
+      check((await state()).zoom === 1,'the view is at its widest');
     };
     let restore = await only(near);
     await open(390,844,3,true);
@@ -600,7 +703,7 @@ const parts = {
   async endless({open, mouse, evaluate, state, check, shot, pointer, playing, names, painted}) {
     await open(1280,720);
     const first = await state();
-    for (let i=0; i<24; i++) {
+    for (let i=0; i<36; i++) {
       await mouse('mouseWheel',640,360,{deltaX:-105, deltaY:7});
       await wait(20);
     }
@@ -620,7 +723,7 @@ const parts = {
     await names('after a round to the top');
     await shot('round-up');
     const at = await evaluate(`(() => { const {x,y} = window.treehouse.level.games.grimfish; return window.treehouse.toPage(x,y-25); })()`);
-    check(at.x > -640 && at.x < 1920 && at.y > -800 && at.y < 1500,'there is always a copy close to the view');
+    check(Math.abs(at.x-640) <= width/2 && Math.abs(at.y-360) <= height/2,'there is always a copy close to the view');
     for (let i=0, place=at; i<40 && (place.x < 60 || place.x > 1220 || place.y < 60 || place.y > 660); i++) {
       await mouse('mouseWheel',640,360,{deltaX:place.x < 60 ? -45 : place.x > 1220 ? 45 : 1, deltaY:place.y < 60 ? -45 : place.y > 660 ? 45 : 1});
       await wait(30);
@@ -657,14 +760,14 @@ const parts = {
     for (let i=0; i<30 && now.x <= start.x+20; i++) await wait(100), now = await state();
     check(now.x > start.x+20,'a tap sends the courier');
     await wait(1500);
-    // Two fingers show the whole world, and a tap on a name goes there.
+    // Two fingers zoom out, and a tap on a name goes there.
     await touch('touchStart',[120,420],[270,420]);
     for (let i=1; i<=12; i++) await touch('touchMove',[120+i*5.5,420],[270-i*5.5,420]);
     await shot('phone-pinch');
     await touch('touchEnd');
     await wait(500);
     now = await state();
-    check(now.zoom === 1,'two fingers show the whole world');
+    check(now.zoom === 1,'two fingers reach the widest view');
     await names('after two fingers');
     await painted('on a phone');
     await shot('phone-far');

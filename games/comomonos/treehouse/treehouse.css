@@ -30,3 +30,24 @@ iframe { position: fixed; border: 0; background: #07060d; }
 #score .said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 #things button { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; will-change: transform; }
 #things canvas { position: static; }
+/* The two pairs of thumb buttons leave the map and its names free in the middle. */
+#controls { display: none; }
+@media (any-pointer: coarse) {
+  #controls:not(.away) {
+    position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right));
+    display: flex; gap: 6px; touch-action: none; pointer-events: none; user-select: none; -webkit-user-select: none;
+  }
+  #controls button {
+    width: clamp(48px, 14vw, 62px); aspect-ratio: 1; background: #0c1424cc; color: #b0f8ff;
+    border: 2px solid currentColor; padding: 0; pointer-events: auto; touch-action: none;
+  }
+  #controls button.held { color: #0c1424; background: #fff4d6; border-color: #fff4d6; }
+  #controls button::before, #controls [data-action=dash]::after {
+    content: ""; display: inline-block; vertical-align: middle; width: 14px; height: 24px; background: currentColor;
+    clip-path: polygon(0 0, 40% 0, 100% 50%, 40% 100%, 0 100%, 55% 50%);
+  }
+  #controls [data-action=left]::before { transform: rotate(180deg); }
+  #controls [data-action=dash] { margin-left: auto; color: #60f0d0; }
+  #controls [data-action=jump] { color: #f8c818; }
+  #controls [data-action=jump]::before { transform: rotate(-90deg); }
+}

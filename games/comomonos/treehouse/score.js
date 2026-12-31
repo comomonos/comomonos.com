@@ -73,7 +73,7 @@ export function createScore(sprite, again) {
       }
       const time = timeOf(hunt.steps);
       if (hunt.done) {
-        const title = `${hunt.all} bananas`;
+        const title = hunt.all === 1 ? '1 banana' : `${hunt.all} bananas`;
         line(pictures.title,title,LIGHT);
         line(pictures.time,time,GOLD,3);
         line(pictures.again,'Try again',INK,1,HEIGHT);

@@ -1,6 +1,6 @@
 /* The level behind the picture. art/level.json comes from world.py, which draws both. The world is a loop in both
    directions: after its right end comes its left end, and below its bottom comes its top. A place keeps counting
-   (x = 2000 is x = 80), and only this file brings it back. */
+   (x = 3280 is x = 80), and only this file brings it back. */
 const WALL = 1, FLOOR = 2;
 
 /* A cell is one pixel of the world. A floor carries you from above and lets you through from below. */

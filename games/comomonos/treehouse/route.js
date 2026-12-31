@@ -1,11 +1,10 @@
 /* Finds a way through the level by playing it. Each try runs the real moves of body.js, so the courier can follow the
-   result press by press: it runs, jumps, climbs, slides and bounces like a player would. It passes the vines, which move. */
+   result press by press, including the release of a swing or a change of direction in midair. */
 import { step } from './body.js';
 
 const LONGEST = 420;     // steps of one move. The long lines need that many.
-const JUMP_COST = 14;    // Prefer walking where both work.
-const HURRY = 1.25;   // Trust the straight distance a little more. Finds a good way much sooner than the best one.
-const NONE = {x:0, up:false, down:false, jump:false, pass:true};
+const HURRY = 1.05;   // Trust the distance through open cells to find a good route quickly.
+const NONE = {x:0, up:false, down:false, jump:false, dash:false, pass:true};
 
 const inputs = {
   walk: x => ({...NONE, x}), up: {...NONE, up:true}, down: {...NONE, down:true}
@@ -20,15 +19,59 @@ export function calm(body, steps) {
   return rests(body) ? null : steps > 90 ? inputs.walk(-1) : NONE;
 }
 
-/* A jump, and a second press that opens the parachute after some steps */
-const glide = (x, after) => Object.assign((body,i) => i > 3 && rests(body) || i && body.ground ? null :
-  {...NONE, x, jump:i < after-1 || i >= after},{cost:JUMP_COST});
+/* A double jump. Hold the second press for a long glide to a banana. */
+const double = (x, after, glide) => Object.assign((body,i) => i > 3 && rests(body) || i && body.ground ? null :
+  {...NONE, x, jump:i < after-1 || i >= after && (glide || i < after+20)},{style:1});
+
+// Each trip favours a different way of covering open ground. A preference is worth
+// just a few frames. Keep the same set of choices for tight landings and tunnels.
+function shortcuts(level, body, goal) {
+  const dx = level.away(body.x,goal.x), dy = level.awayY(body.y,goal.y);
+  const list = [], add = (style, move) => list.push(Object.assign(move,{style}));
+  const toward = Math.sign(dx) || body.face, style = goal.style ?? 0;
+  const run = [26,19,32][style];
+  for (const x of [toward,-toward]) {
+    // Keep running over roofs and rails. A held dash also skips water and swings from rings.
+    add(0,(b,i) => i >= run && rests(b) ? null : {...NONE, x, dash:i !== run-1});
+    // Jump out of a dash or a landing roll. Catch a vine on this arc and sling off it.
+    add(2,(b,i) => {
+      const takeoff = body.roll ? 0 : style === 2 ? 7 : 4;
+      if (i > takeoff && rests(b)) return null;
+      if (b.vine >= 0) return {...NONE, x, dash:!b.dashHeld};
+      const lift = b.vy > 0 && level.springs.some(s => s.y > b.y && s.y-b.y < 17 && Math.abs(level.away(b.x,s.x)) <= s.half);
+      return {...NONE, x, pass:false, dash:!i && !body.roll, jump:i >= takeoff && i < takeoff+19 || lift};
+    });
+    if (x !== toward && rests(body)) continue;
+    // Gain height, then turn the arc toward the landing. Re-aim in the air as needed.
+    const high = Math.max(0,-dy), rises = Math.min(5,Math.max(1,Math.ceil(high/85)));
+    for (const across of Math.abs(dx) < 70 ? [0,x] : [x]) add(1,(b,i) => {
+      if (i && rests(b)) return null;
+      const left = level.away(b.x,goal.x), steer = Math.abs(left-b.vx*5) < 8 ? 0 : Math.sign(left-b.vx*5);
+      const beat = Math.floor(i/14);
+      if (beat < rises) {
+        const jump = style === 2 ? beat%2 === 0 : style === 0 && beat%3 === 1;
+        return {...NONE, x:i < 9 ? across : steer, aim:-1, jump, dash:!jump && i%14 === 0};
+      }
+      if (style === 1 && i === rises*14 && b.vy < 0 && Math.abs(left) > 200) return {...NONE, x:steer, jump:true};
+      return {...NONE, x:steer, dash:i === rises*14+(style === 1 ? 6 : 0) && Math.abs(left) > 95};
+    });
+    if (dy > 32 || !rests(body)) add(2,(b,i) => {
+      if (!i && body.ground) return inputs.down;
+      if (i && rests(b)) return null;
+      return {...NONE, x, aim:1, dash:i === (body.ground ? 1 : 0), down:true};
+    });
+  }
+  return list;
+}
 
 /* A move returns the input for each step, or null when it ends. air: the goal hangs in the air or in the water, so the
    courier also jumps off a rope, opens the parachute and dives. */
-function moves(level, body, air) {
-  const list = [];
-  if (air && !body.swim && rests(body)) for (const x of [1,-1]) for (const after of [2,24]) list.push(glide(x,after));
+function moves(level, body, goal) {
+  const list = shortcuts(level,body,goal), {air} = goal;
+  if (!body.swim && rests(body)) for (const x of [1,-1]) {
+    list.push(double(x,24,false));
+    if (air) for (const after of [2,24]) list.push(double(x,after,true));
+  }
   if (air && body.swim) for (const x of [0,1,-1]) list.push((after,i) => i < 24 && after.swim ? {...NONE, x, down:true} : null);
   // A short way on a ladder or a rope, to jump off there
   if (air) for (const [input,down] of [[inputs.up,false],[inputs.down,true]]) {
@@ -38,12 +81,13 @@ function moves(level, body, air) {
     list.push(after => after.ladder >= 0 ? inputs.up : null,after => after.ladder >= 0 ? inputs.down : null);
     return list;
   }
-  if (!rests(body)) return [0,1,-1].map(x => after => rests(after) ? null : inputs.walk(x));
+  if (!rests(body)) return list.concat([0,1,-1].map(x => after => rests(after) ? null : inputs.walk(x)));
   const jump = (x, hold, steer) => Object.assign((after,i) => i > 3 && rests(after) || i && after.ground ? null :
-    {...NONE, x:i < steer ? x : 0, jump:!i || i < hold && after.vy < 0 && after.line < 0},{cost:JUMP_COST});
+    {...NONE, x:i < steer ? x : 0, jump:!i || i < hold && after.vy < 0 && after.line < 0},{style:1});
   for (const x of [1,-1]) {
     if (body.swim) list.push((after,i) => i < 14 && !after.ground ? inputs.walk(x) : null);
     else {
+      list.push(Object.assign((after,i) => i < 10 || !rests(after) ? {...NONE, x, dash:!i} : null,{style:0}));
       list.push((after,i) => i < 6 || !rests(after) ? inputs.walk(x) : null);
       list.push((after,i) => i < 6 && after.ground ? inputs.walk(x) : rests(after) ? null : NONE);
     }
@@ -89,11 +133,19 @@ function createQueue() {
   };
 }
 
-const key = (level, body) => (Math.floor(level.home(body.x)/5)*300 + Math.floor(level.homeY(body.y)/4))*6 + (Math.sign(Math.round(body.vx/1.5))+1)*2 + (body.ladder >= 0);
+// On a long trip we only need one way to reach each stretch of floor. Keep
+// finer positions and approach directions near a landing, shaft or ladder.
+function key(level, body, remaining) {
+  const x = level.home(body.x), y = level.homeY(body.y);
+  if (remaining > 40 && body.ladder < 0 && level.ladderAt(x,y,true) < 0 && level.ladderAt(x,y,false) < 0) {
+    return -1-(Math.floor(x/24)*300+Math.floor(y/8))*2-Number(body.ground);
+  }
+  return (Math.floor(x/5)*300+Math.floor(y/4))*6+(Math.sign(Math.round(body.vx/1.5))+1)*2+(body.ladder >= 0);
+}
 
 /* A rough map: how many steps it is from each cell of 8 pixels to the goal, through the open air. It knows the walls, so the
    search does not dig for a tunnel right below it. */
-const CELL = 8, ASIDE = 3, UP = 3, DOWN = 2;
+const CELL = 8;
 const plans = new WeakMap();
 function openCells(level) {
   const across = level.width/CELL, down = Math.floor(level.height/CELL), open = new Uint8Array(across*down);
@@ -107,21 +159,15 @@ function createMap(level, goal) {
   if (!plans.has(level)) plans.set(level,openCells(level));
   const {across, down, open} = plans.get(level), steps = new Uint16Array(open.length).fill(65535);
   const cell = (x, y) => Math.floor(level.homeY(y)/CELL)*across + Math.floor(level.home(x)/CELL);
-  const first = cell(goal.x,goal.y-10), rings = [[first],[],[],[]];
+  const first = cell(goal.x,goal.y-10), queue = new Uint32Array(open.length);
   steps[first] = 0;
-  for (let far=0, empty=0; empty<4; far++) {
-    const ring = rings[far&3];
-    rings[far&3] = [];
-    empty = ring.length ? 0 : empty+1;
-    for (const i of ring) {
-      if (steps[i] !== far) continue;
-      const x = i%across, row = i-x;
-      // The way goes from the neighbour to this cell.
-      for (const [next,cost] of [[row+(x+1)%across,ASIDE],[row+(x+across-1)%across,ASIDE],[(i+across)%open.length,UP],[(i-across+open.length)%open.length,DOWN]]) {
-        if (!open[next] || steps[next] <= far+cost) continue;
-        steps[next] = far+cost;
-        rings[(far+cost)&3].push(next);
-      }
+  queue[0] = first;
+  for (let at=0, end=1; at<end; at++) {
+    const i = queue[at], x = i%across, row = i-x;
+    for (const next of [row+(x+1)%across,row+(x+across-1)%across,(i+across)%open.length,(i-across+open.length)%open.length]) {
+      if (!open[next] || steps[next] !== 65535) continue;
+      steps[next] = steps[i]+2;
+      queue[end++] = next;
     }
   }
   return (x, y) => steps[cell(x,y-10)];
@@ -146,29 +192,50 @@ export function* findRoute(level, start, goal) {
       nearest = distance;
       best = node;
     }
-    if (goal.near(body)) {
+    if (goal.air && goal.near(body)) {
       best = node;
       break;
     }
-    for (const move of moves(level,body,goal.air)) {
+    // Let go a few steps early. Landing at a dash still carries the courier past a small target.
+    if (!goal.air && body.ground && distance < 40 && !body.dash) {
+      const stopped = {...body}, inputs = [];
+      while (stopped.ground && stopped.vx && inputs.length < 20) {
+        step(level,stopped,NONE);
+        inputs.push(NONE);
+      }
+      if (goal.near(stopped) && !stopped.vx) {
+        best = {body:stopped, from:node, inputs};
+        break;
+      }
+    }
+    for (const move of moves(level,body,goal)) {
       const after = {...body}, held = [];
       let input, i = 0, done = false;
       while (i < LONGEST && (input = move(after,i))) {
         step(level,after,input);
         held.push(input);
         i++;
-        if ((goal.air || after.ladder >= 0) && goal.near(after)) { done = true; break; }
+        if (goal.air && goal.near(after)) {
+          done = true;
+          break;
+        }
       }
-      if (!held.length || !done && !rests(after)) continue;
-      if (after.ladder >= 0 && !done && i >= LONGEST) continue;
-      const cost = node.cost + held.length + (move.cost || 0), id = key(level,after), old = seen.get(id);
-      if (old && old.cost <= cost) continue;
+      if (done) {
+        queue.push({body:after, rank:node.cost+held.length, from:node, inputs:held});
+        continue;
+      }
+      if (!held.length || !rests(after)) continue;
+      if (after.ladder >= 0 && i >= LONGEST) continue;
+      const style = goal.style ?? 0;
+      const penalty = move.style == null || move.style === style ? 0 : Math.min(5,held.length*.15);
+      const cost = node.cost + held.length + penalty, remaining = far(after), id = key(level,after,remaining), old = seen.get(id);
+      if (old && (old.cost <= cost || old.closed)) continue;
       if (old) old.closed = true;
-      const next = {body:after, cost, rank:cost + far(after)*HURRY, from:node, inputs:held};
+      const next = {body:after, cost, rank:cost + remaining*HURRY, from:node, inputs:held};
       seen.set(id,next);
       queue.push(next);
     }
-    if (tries % 12 === 0) yield;
+    if (tries % 4 === 0) yield;
   }
   const parts = [], arrived = goal.near(best.body);
   for (let node = best; node; node = node.from) parts.unshift(node.inputs);

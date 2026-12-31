@@ -7,6 +7,8 @@ from PIL import Image
 GAME=Path(__file__).resolve().parents[4]/'games/comomonos/treehouse'
 def hx(c): return tuple(int(c[i:i+2],16) for i in (0,2,4))
 RAMPS={k:np.array([hx(c) for c in v.split()],np.uint8) for k,v in dict(
+ moss='0d1814 1d2d22 33402c 495e37 8ea14e c1cf6f', iron='100c19 241827 402031 743030 c45428 ff9850',
+ sunset='701058 b82888 ec4028 f89800 f8c818 fff490', ice='041030 102458 18448c 2878bc 40bcc8 a0fff8',
  bark='1c0c08 3c1c08 682c08 984810 c8701c f0a03c', trunk='0c0406 1c0c08 301408 48200c 643010 804418', leaf='00180c 003418 005c1c 0c8c28 40c838 a8f04c',
  brick='180608 3c0c08 6c1c08 9c3410 cc5c24 f09048', violet='0c0420 200c44 3c187c 6430b8 9860f0 d8b0ff', sand='241008 502c10 88541c c08830 ecbc58 fff0a8',
  water='00062c 001460 0830a8 1064e8 28b0f8 b0f8ff', moon='282440 585070 9088a0 ccc0b0 f4ecc4 ffffff', red='2c0008 680810 b01818 ec4028 ff9464 ffd8b0', teal='001820 003c44 00706c 00b09c 60f0d0 e0fff0',
@@ -59,4 +61,5 @@ class Layer:
 SMALL={k:v.split('/') for k,v in dict(A='.#./#.#/###/#.#/#.#',C='.##/#../#../#../.##',D='##./#.#/#.#/#.#/##.',E='###/#../##./#../###',F='###/#../##./#../#..',G='.##/#../#.#/#.#/.##',H='#.#/#.#/###/#.#/#.#',I='#/#/#/#/#',
  M='#...#/##.##/#.#.#/#...#/#...#',N='#..#/##.#/#.##/#..#/#..#',O='###/#.#/#.#/#.#/###',R='##./#.#/##./#.#/#.#',S='.##/#../.#./..#/##.',T='###/.#./.#./.#./.#.',X='#.#/#.#/.#./#.#/#.#').items()}
 SMALL['2']='##./..#/.#./#../###'.split('/'); SMALL[' ']=['..']*5
+SMALL['L']='#../#../#../#../###'.split('/')
 def wide(t): return sum(len(SMALL[c][0])+1 for c in t)-1

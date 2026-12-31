@@ -37,7 +37,7 @@ const apart = (a, b) => a.x+a.w+GAP <= b.x || b.x+b.w+GAP <= a.x || a.y+a.h+GAP 
 /* names: {key:{name, color, open}}. open is for the keyboard. */
 export function createLabels(nav, names, level, view) {
   const items = Object.entries(names).map(([key,{name,color,title,open}]) => {
-    const button = document.createElement('button'), canvas = document.createElement('canvas'), {box} = level.games[key];
+    const button = document.createElement('button'), canvas = document.createElement('canvas'), {x,label} = level.games[key];
     button.setAttribute('aria-label',title);
     button.onclick = () => {
       button.blur();      // The keys belong to the courier again.
@@ -45,7 +45,7 @@ export function createLabels(nav, names, level, view) {
     };
     button.append(canvas);
     nav.append(button);
-    return {key, name, color, button, canvas, top:[(box[0]+box[2])/2,box[1]], at:null, slip:[0,0], look:''};
+    return {key, name, color, button, canvas, top:[x,label], at:null, slip:[0,0], look:''};
   });
   let hover = null, last = 0, scale = 1, ratio = 0, room = [0,0,0,0];
   const list = () => items.filter(item => item.rect);
@@ -53,9 +53,15 @@ export function createLabels(nav, names, level, view) {
   function resize() {
     const style = getComputedStyle(nav);
     ratio = devicePixelRatio || 1;
-    scale = Math.max(1,Math.round(SIZE*ratio));
+    scale = Math.max(1,Math.round((Math.min(innerWidth,innerHeight) < 500 ? 1.6 : SIZE)*ratio));
     room = ['Left','Top','Right','Bottom'].map(side => parseFloat(style['padding'+side])+EDGE);
-    for (const item of items) item.look = '';
+    for (const item of items) {
+      item.look = '';
+      item.w = (measure(item.name)+PAD*2+1)*scale/ratio;
+      item.h = (HEIGHT+4)*scale/ratio;
+      item.slip = [0,0];
+      item.goal = null;
+    }
   }
   /* The copy of a machine that is the closest to the middle of the view, or one that is in the view */
   function closest(item) {
@@ -73,7 +79,7 @@ export function createLabels(nav, names, level, view) {
     resize,
     get rects() { return list().map(({key,side,rect}) => ({name:key, side, ...rect})); },
     set hover(name) { hover = name; },
-    /* The name under a point of the page. Names can cross while they glide, and the last one is on top. */
+    /* The last name drawn wins when a finger falls between two close buttons. */
     at: (x, y, slack = 0) => list().findLast(({rect}) => x >= rect.x-slack && x < rect.x+rect.w+slack && y >= rect.y-slack && y < rect.y+rect.h+slack)?.key,
     /* near: the machine that the courier can start. Its name jumps. blocks: other things on the page, as {x, y, w, h} */
     place(near, bounce, blocks) {
@@ -82,8 +88,6 @@ export function createLabels(nav, names, level, view) {
       const [least,top,right,bottom] = room, most = innerWidth-right, low = innerHeight-bottom;
       for (const item of items) {
         const [x,y] = view.shown(...closest(item)), size = scale/ratio;
-        item.w = (measure(item.name)+PAD*2+1)*size;
-        item.h = (HEIGHT+4)*size;
         item.away = x < least || x > most || y < top || y > low+20;
         const {w,h} = item, tip = TIP*size, between = (value, from, to) => Math.max(from,Math.min(to,value));
         let side = 'down', goal;
@@ -101,18 +105,27 @@ export function createLabels(nav, names, level, view) {
         const {goal:[x,y], w, h, side, slip} = item, free = (a, b) => a >= least && a+w <= most && b >= top && b+h <= low && done.every(other => apart({x:a, y:b, w, h},other));
         let move = [0,0];
         if (!free(x,y)) {
-          const wide = side === 'up' || side === 'down' && item.away, inward = side === 'right' || side === 'down' ? -1 : 1, options = [];
-          for (let row=0; row<4; row++) for (let step=0; step<=400; step+=4) for (const way of [-1,1]) {
-            const along = step*way, deep = row*(wide ? h+GAP : w+GAP)*inward;
-            options.push(wide ? [along,deep] : [deep,along]);
+          // A nearest free place touches the edge of a previous name or the screen. Try only those
+          // positions, keeping off-screen names on their edge whenever possible.
+          const wide = side === 'up' || side === 'down', across = [x,least,most-w], down = [y,top,low-h];
+          for (const box of done) {
+            across.push(box.x-w-GAP,box.x+box.w+GAP);
+            down.push(box.y-h-GAP,box.y+box.h+GAP);
           }
-          // The shortest way, and rather the way where it already is
-          const cost = ([a,b]) => Math.abs(a)+Math.abs(b)+.15*(Math.abs(a-slip[0])+Math.abs(b-slip[1]));
-          move = options.sort((a,b) => cost(a)-cost(b)).find(([a,b]) => free(x+a,y+b)) || move;
+          let best = Infinity;
+          for (const a of across) for (const b of down) {
+            const dx = a-x, dy = b-y, inward = item.away ? Math.abs(wide ? dy : dx) : 0;
+            const cost = Math.abs(dx)+Math.abs(dy)+inward*2+.15*(Math.abs(dx-slip[0])+Math.abs(dy-slip[1]));
+            if (cost < best && free(a,b)) {
+              move = [dx,dy];
+              best = cost;
+            }
+          }
         }
         item.slip = slip.map((value,i) => Math.abs(move[i]-value) < .5 ? move[i] : value+(move[i]-value)*part);
-        done.push({x:x+move[0], y:y+move[1], w, h});
+        if (!free(x+item.slip[0],y+item.slip[1])) item.slip = move;
         item.rect = {x:x+item.slip[0], y:y+item.slip[1], w, h};
+        done.push(item.rect);
         const bright = hover === item.key || near === item.key, look = [side,bright,scale].join();
         if (look !== item.look) paint(item.canvas,item.name,item.color,side,bright,scale,ratio);
         item.look = look;

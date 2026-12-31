@@ -64,6 +64,14 @@ export function createChip(context, out) {
   return {
     step: ground => feet[ground](.55),
     jump: () => tone({from:about(250), to:560, length:.13, volume:.045}),
+    double() {
+      tone({from:480, to:1060, length:.14, volume:.045});
+      burst({from:1100, to:3800, length:.1, volume:.14});
+    },
+    dash() {
+      burst({from:4100, to:420, length:.23, volume:.38, sharp:.6});
+      tone({type:'triangle', from:320, to:65, length:.15, volume:.14});
+    },
     land(ground, speed) {
       const force = Math.min(1.5,.6+speed*.16);
       feet[ground](force);
@@ -73,9 +81,10 @@ export function createChip(context, out) {
       tone({type:'triangle', from:about(up ? 520 : 430), to:360, length:.06, volume:.07});
       burst({from:1500, to:700, length:.035, volume:.07});
     },
-    banana() {
-      tone({from:988, length:.07, volume:.04});
-      tone({at:.07, from:1319, length:.2, volume:.045});
+    banana(chain = 0) {
+      const pitch = 1+chain*.1;
+      tone({from:988*pitch, length:.07, volume:.04});
+      tone({at:.04, from:1319*pitch, length:.16, volume:.045});
     },
     all: () => tune([784,988,1175,1568,1175,1568,1976],.09,{length:.2, volume:.045}),
     splash() {
@@ -122,10 +131,6 @@ export function createChip(context, out) {
     go: () => tone({type:'triangle', from:660, to:880, length:.05, volume:.06}),
     open: () => tune([262,392,523,784,1047],.055,{length:.14, volume:.04}),
     close: () => tune([784,523,392,262],.055,{length:.13, volume:.036}),
-    below() {
-      tone({type:'triangle', from:330, to:82, length:.5, volume:.14});
-      burst({type:'lowpass', from:700, to:90, length:.5, volume:.22});
-    },
     scurry: () => { for (let i=0; i<5; i++) burst({at:i*.055, from:about(4200), to:2600, length:.025, volume:.1, sharp:2}); }
   };
 }
